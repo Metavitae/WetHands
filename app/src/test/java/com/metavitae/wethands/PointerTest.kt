@@ -132,17 +132,62 @@ class PointerTest {
 
     private fun pin(x: Float, y: Float, ratio: Float = 0.1f, reach: Float = 1.2f) = Pinch(ratio, reach, P(x, y))
 
+    /** Holds the pinch from t until the finger goes down; returns that time. */
+    private fun pinchDown(p: Pointer, from: Long, at: Pinch): Long {
+        var t = from
+        while (p.frame("OTHER", tip, t, at).drag?.touch != Pointer.Touch.DOWN) { t += 33; assert(t - from < 400) { "no finger down" } }
+        return t
+    }
+
     @Test fun pinchDragsAndLetsGo() {
         val p = Pointer()
         for (t in 0L..300L step 33) p.frame("POINT", P(0.5f, 0.5f), t)
-        val down = p.frame("OTHER", P(0.52f, 0.5f), 333, pin(0.45f, 0.55f)).drag
-        assertEquals(Pointer.Touch.DOWN, down?.touch); assertEquals(0.5f, down!!.at.x, 0.01f) // starts at the dot, no jump
+        assertNull(p.frame("OTHER", P(0.52f, 0.5f), 333, pin(0.45f, 0.55f)).drag) // not yet: must stay closed a moment
+        val t0 = pinchDown(p, 366, pin(0.45f, 0.55f))
+        assert(t0 - 333 >= 150)
         var last: Pointer.Drag? = null
-        for (i in 1..15) last = p.frame("OTHER", tip, 333 + i * 33L, pin(0.45f, 0.55f - i * 0.02f)).drag
+        for (i in 1..15) last = p.frame("OTHER", tip, t0 + i * 33L, pin(0.45f, 0.55f - i * 0.02f)).drag
         assertEquals(Pointer.Touch.MOVE, last?.touch)
         assert(last!!.at.y < 0.35f) { "drag did not follow the hand up: ${last.at.y}" }
-        val up = p.frame("POINT", tip, 900, pin(0.45f, 0.25f, ratio = 0.6f)).drag
+        val up = p.frame("POINT", tip, t0 + 600, pin(0.45f, 0.25f, ratio = 0.6f)).drag
         assertEquals(Pointer.Touch.UP, up?.touch)
+    }
+
+    @Test fun noPinchRightAfterATapOrADrag() {
+        val p = Pointer()
+        p.frame("POINT", tip, 0)
+        var t = 33L
+        while (p.frame("PEACE", tip, t).tap == null) t += 33
+        // The victory sign closes into a pinch while the hand relaxes: no finger down.
+        for (i in 1..30) assertNull(p.frame("OTHER", tip, t + i * 33L, pin(0.3f, 0.6f)).drag)
+        val q = Pointer()
+        q.frame("POINT", tip, 0)
+        val d = pinchDown(q, 33, pin(0.3f, 0.6f))
+        assertEquals(Pointer.Touch.UP, q.frame("POINT", tip, d + 33, pin(0.3f, 0.6f, ratio = 0.6f)).drag?.touch)
+        for (i in 2..10) assertNull(q.frame("OTHER", tip, d + i * 33L, pin(0.3f, 0.6f)).drag) // flicker shut again: ignored
+    }
+
+    @Test fun dragsStayOffTheEdges() {
+        val p = Pointer()
+        p.frame("POINT", P(0.5f, 0.5f), 0)
+        val d = pinchDown(p, 33, pin(0.5f, 0.5f))
+        var last: Pointer.Drag? = null
+        for (i in 1..20) last = p.frame("OTHER", tip, d + i * 33L, pin(0.5f, 0.5f - i * 0.05f)).drag
+        assert(last!!.at.y >= Pointer.EDGE_Y - 1e-4f) { "drag reached the top edge: ${last.at.y}" }
+    }
+
+    @Test fun relaxedOpenHandIsBackOnlyOnce() {
+        val p = Pointer()
+        var backs = 0
+        var t = 0L
+        repeat(5) { // open hand, flickering to "other" now and then, for ~5 s
+            for (i in 0..25) { if (p.frame("OPEN", tip, t).action != null) backs++; t += 33 }
+            p.frame("OTHER", tip, t); t += 33
+        }
+        assertEquals(1, backs)
+        for (i in 0..5) { p.frame("POINT", tip, t); t += 33 } // point again: Back is available again
+        for (i in 0..25) { if (p.frame("OPEN", tip, t).action != null) backs++; t += 33 }
+        assertEquals(2, backs)
     }
 
     @Test fun fistIsNotAPinchAndLongPinchIsNotHome() {
@@ -157,9 +202,9 @@ class PointerTest {
     @Test fun briefHandLossKeepsTheFingerDown() {
         val p = Pointer()
         p.frame("POINT", tip, 0)
-        assertEquals(Pointer.Touch.DOWN, p.frame("OTHER", tip, 33, pin(0.3f, 0.6f)).drag?.touch)
-        assertNull(p.frame(null, null, 100).drag)
-        assertNull(p.frame(null, null, 200).drag)
-        assertEquals(Pointer.Touch.UP, p.frame(null, null, 400).drag?.touch)
+        val d = pinchDown(p, 33, pin(0.3f, 0.6f))
+        assertNull(p.frame(null, null, d + 70).drag)
+        assertNull(p.frame(null, null, d + 170).drag)
+        assertEquals(Pointer.Touch.UP, p.frame(null, null, d + 370).drag?.touch)
     }
 }
