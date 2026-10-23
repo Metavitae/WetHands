@@ -33,7 +33,7 @@ class MainActivity : ComponentActivity() {
         fun button(s: String, go: () -> Unit) = Button(this).apply { text = s; isAllCaps = false; setOnClickListener { go() } }
 
         col.addView(text("Wet Hands: app control test", 22f))
-        col.addView(text("Point with your index finger to move the dot. Make the victory sign and hold it a moment to tap where the dot is. Open hand held = Back, fist held = Home. Works over other apps too.", 14f))
+        col.addView(text("Point with your index finger to move the dot. Make the victory sign and hold it a moment to tap where the dot is. Pinch (thumb on index tip) and move = drag/scroll, open the pinch to let go. Open hand held = Back, fist held = Home. Works over other apps too.", 14f))
 
         camStep = text(""); col.addView(camStep)
         camBtn = button("Allow camera") { requestPermissions(arrayOf(Manifest.permission.CAMERA, Manifest.permission.POST_NOTIFICATIONS), 1) }

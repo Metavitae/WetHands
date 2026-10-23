@@ -8,6 +8,9 @@ import kotlin.math.sqrt
 /** One hand point, 0..1 across the camera picture (z = rough depth). */
 data class P(val x: Float, val y: Float, val z: Float = 0f)
 
+/** Thumb tip to index tip, as a share of the hand (wrist to middle knuckle); how far the index tip reaches; the pinch point (0..1 picture). */
+data class Pinch(val ratio: Float, val reach: Float, val point: P)
+
 /** Point vs victory sign. Same finger test as Finger Paint Lab (copied, theirs unchanged). */
 object Gestures {
     /** Tip-to-wrist vs knuckle-to-wrist above this = finger straight. */
@@ -30,6 +33,12 @@ object Gestures {
             else -> "OTHER"
         }
     }
+
+    /** Pinch measures. In a fist the thumb also nears the index, but the index tip is curled back (reach < 1). */
+    fun pinch(lm: List<P>): Pinch = Pinch(
+        d(lm[4], lm[8]) / max(1e-6f, d(lm[0], lm[9])),
+        d(lm[0], lm[8]) / max(1e-6f, d(lm[0], lm[5])),
+        P((lm[4].x + lm[8].x) / 2, (lm[4].y + lm[8].y) / 2))
 
     /**
      * Camera point -> screen point (0..1). The middle of the picture covers the whole screen
@@ -73,15 +82,26 @@ class OneEuro(private val minCutoff: Float = 0.6f, private val beta: Float = 4f,
  * - POINT: the dot follows the index fingertip (One Euro filter, and it ignores moves smaller than [deadZone]).
  * - PEACE held for [holdMs]: one tap where the dot was just BEFORE the second finger rose
  *   (raising it nudges the index tip). The next tap needs the sign dropped first.
+ * - PINCH (thumb tip on index tip): finger down where the dot is; the drag follows the hand's movement
+ *   (not the pinch point itself, so closing the pinch doesn't jump); opening the pinch lifts the finger.
  * - OPEN hand held for [signMs] = Back, FIST held for [signMs] = Home. Once each; change sign to repeat.
  * - Anything else: the dot stays put. No hand for [hideMs]: the dot hides.
  */
 class Pointer(
     private val holdMs: Long = 200, private val rearmMs: Long = 200, private val hideMs: Long = 600,
     private val lookBackMs: Long = 150, private val signMs: Long = 500, private val deadZone: Float = 0.004f,
+    private val dragLostMs: Long = 250,
 ) {
-    enum class Look { HIDDEN, POINTING, WAITING, ARMED, TAPPED }
-    data class Out(val x: Float, val y: Float, val look: Look, val tap: P?, val action: String? = null)
+    companion object {
+        /** Pinch closes below PINCH_ON (and the index reaches out past REACH), opens above PINCH_OFF. */
+        const val PINCH_ON = 0.25f
+        const val PINCH_OFF = 0.40f
+        const val REACH = 1.05f
+    }
+    enum class Look { HIDDEN, POINTING, WAITING, ARMED, TAPPED, DRAGGING }
+    enum class Touch { DOWN, MOVE, UP }
+    data class Drag(val touch: Touch, val at: P)
+    data class Out(val x: Float, val y: Float, val look: Look, val tap: P?, val action: String? = null, val drag: Drag? = null)
 
     private var x = 0.5f; private var y = 0.5f
     private var hasDot = false
@@ -94,9 +114,41 @@ class Pointer(
     private var sign: String? = null
     private var signSince = -1L
     private var signDone = false
+    private var dragging = false
+    private var dragAnchor = P(0f, 0f)
+    private var dragStart = P(0f, 0f)
 
-    /** gesture = null when no hand is seen. tip = index fingertip in screen units (0..1). */
-    fun frame(gesture: String?, tip: P?, now: Long): Out {
+    /** gesture = null when no hand is seen. tip = index fingertip, pinch.point in screen units (0..1). */
+    fun frame(rawGesture: String?, tip: P?, now: Long, pinch: Pinch? = null): Out {
+        val pinched = rawGesture != null && pinch != null &&
+            (if (dragging) pinch.ratio < PINCH_OFF else pinch.ratio < PINCH_ON && pinch.reach > REACH)
+        val gesture = if (pinched) "PINCH" else rawGesture
+
+        if (pinched && pinch != null) {
+            sign = gesture; lastHand = now
+            peaceSince = -1
+            if (!dragging) {
+                dragging = true
+                // Start where the dot was just before the fingers closed (closing nudges the tip).
+                val before = recent.lastOrNull { it.first <= now - lookBackMs } ?: recent.firstOrNull()
+                if (before != null) { x = before.second; y = before.third }
+                if (!hasDot) { x = pinch.point.x; y = pinch.point.y; hasDot = true }
+                dragAnchor = P(x, y); dragStart = pinch.point
+                fx.reset(); fy.reset(); fx.filter(x, now); fy.filter(y, now)
+                return Out(x, y, Look.DRAGGING, null, null, Drag(Touch.DOWN, P(x, y)))
+            }
+            val tx = (dragAnchor.x + pinch.point.x - dragStart.x).coerceIn(0f, 1f)
+            val ty = (dragAnchor.y + pinch.point.y - dragStart.y).coerceIn(0f, 1f)
+            x = fx.filter(tx, now); y = fy.filter(ty, now)
+            return Out(x, y, Look.DRAGGING, null, null, Drag(Touch.MOVE, P(x, y)))
+        }
+        if (dragging && (rawGesture != null || now - lastHand > dragLostMs)) {
+            dragging = false
+            recent.clear(); recent.addLast(Triple(now, x, y))
+            return Out(x, y, Look.WAITING, null, null, Drag(Touch.UP, P(x, y)))
+        }
+        if (dragging) return Out(x, y, Look.DRAGGING, null) // hand lost a moment: keep the finger down
+
         // Back / Home: the same sign held for signMs fires once.
         var action: String? = null
         if (gesture != sign) { sign = gesture; signSince = now; signDone = false }

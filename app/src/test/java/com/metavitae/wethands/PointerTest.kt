@@ -103,4 +103,37 @@ class PointerTest {
             t += 330
         }
     }
+
+    private fun pin(x: Float, y: Float, ratio: Float = 0.1f, reach: Float = 1.2f) = Pinch(ratio, reach, P(x, y))
+
+    @Test fun pinchDragsAndLetsGo() {
+        val p = Pointer()
+        for (t in 0L..300L step 33) p.frame("POINT", P(0.5f, 0.5f), t)
+        val down = p.frame("OTHER", P(0.52f, 0.5f), 333, pin(0.45f, 0.55f)).drag
+        assertEquals(Pointer.Touch.DOWN, down?.touch); assertEquals(0.5f, down!!.at.x, 0.01f) // starts at the dot, no jump
+        var last: Pointer.Drag? = null
+        for (i in 1..15) last = p.frame("OTHER", tip, 333 + i * 33L, pin(0.45f, 0.55f - i * 0.02f)).drag
+        assertEquals(Pointer.Touch.MOVE, last?.touch)
+        assert(last!!.at.y < 0.35f) { "drag did not follow the hand up: ${last.at.y}" }
+        val up = p.frame("POINT", tip, 900, pin(0.45f, 0.25f, ratio = 0.6f)).drag
+        assertEquals(Pointer.Touch.UP, up?.touch)
+    }
+
+    @Test fun fistIsNotAPinchAndLongPinchIsNotHome() {
+        val p = Pointer()
+        p.frame("POINT", tip, 0)
+        assertNull(p.frame("FIST", tip, 33, pin(0.3f, 0.6f, reach = 0.8f)).drag)
+        val q = Pointer()
+        q.frame("POINT", tip, 0)
+        for (t in 33L..1500L step 33) assertNull(q.frame("FIST", tip, t, pin(0.3f, 0.6f)).action)
+    }
+
+    @Test fun briefHandLossKeepsTheFingerDown() {
+        val p = Pointer()
+        p.frame("POINT", tip, 0)
+        assertEquals(Pointer.Touch.DOWN, p.frame("OTHER", tip, 33, pin(0.3f, 0.6f)).drag?.touch)
+        assertNull(p.frame(null, null, 100).drag)
+        assertNull(p.frame(null, null, 200).drag)
+        assertEquals(Pointer.Touch.UP, p.frame(null, null, 400).drag?.touch)
+    }
 }
