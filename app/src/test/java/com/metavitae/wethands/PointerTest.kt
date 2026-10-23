@@ -38,15 +38,25 @@ class PointerTest {
         p.frame("POINT", tip, 0)
         var t = 33L
         while (p.frame("PEACE", tip, t).tap == null) t += 33
-        for (i in 1..5) p.frame("POINT", tip, t + i * 33) // drop the sign for 165 ms: not enough
-        t += 6 * 33
-        for (i in 0..20) assertNull(p.frame("PEACE", tip, t + i * 33).tap)
+        t += 2000 // past the quiet moment
+        for (i in 0..20) assertNull(p.frame("PEACE", tip, t + i * 33).tap) // still held: no second tap
         t += 21 * 33
-        for (i in 1..8) p.frame("POINT", tip, t + i * 33) // 264 ms: re-armed
+        for (i in 1..8) p.frame("POINT", tip, t + i * 33) // 264 ms dropped: re-armed
         t += 9 * 33
         var tapped = false
         for (i in 0..10) if (p.frame("PEACE", tip, t + i * 33).tap != null) tapped = true
         assert(tapped)
+    }
+
+    @Test fun quietMomentAfterATap() {
+        val p = Pointer()
+        p.frame("POINT", tip, 0)
+        var t = 33L
+        while (p.frame("PEACE", tip, t).tap == null) t += 33
+        val tapAt = t
+        // The hand relaxes open right after the tap: no Back during the quiet moment.
+        val acts = (1..40).mapNotNull { i -> p.frame("OPEN", tip, tapAt + i * 33L).action?.let { tapAt + i * 33L } }
+        assert(acts.all { it - tapAt >= 1500 + 500 }) { "Back fired too soon: $acts" }
     }
 
     @Test fun noDotNoTapAndHidesWhenHandGone() {
@@ -87,10 +97,26 @@ class PointerTest {
         assertEquals(1, acts.size); assertEquals("BACK", acts[0].second); assert(acts[0].first >= 500)
     }
 
-    @Test fun fistHeldIsHome() {
+    @Test fun thumbsUpHeldIsHomeAndFistIsNothing() {
         val p = Pointer()
-        val acts = (0L..800L step 33).mapNotNull { t -> p.frame("FIST", tip, t).action }
-        assertEquals(listOf("HOME"), acts)
+        assertEquals(listOf("HOME"), (0L..800L step 33).mapNotNull { t -> p.frame("THUMB", tip, t).action })
+        val q = Pointer()
+        assertEquals(emptyList<String>(), (0L..3000L step 33).mapNotNull { t -> q.frame("FIST", tip, t).action })
+    }
+
+    private fun hand(thumbTip: P, thumbMid: P, thumbBase: P): List<P> {
+        val lm = MutableList(21) { P(0.5f, 0.6f) }
+        lm[0] = P(0.5f, 0.8f)
+        lm[2] = thumbBase; lm[3] = thumbMid; lm[4] = thumbTip
+        for ((k, x) in listOf(5 to 0.45f, 9 to 0.5f, 13 to 0.55f, 17 to 0.6f)) {
+            lm[k] = P(x, 0.6f); lm[k + 1] = P(x, 0.56f); lm[k + 2] = P(x, 0.6f); lm[k + 3] = P(x, 0.66f) // curled
+        }
+        return lm
+    }
+
+    @Test fun thumbsUpVsFist() {
+        assertEquals("THUMB", Gestures.classify(hand(P(0.39f, 0.45f), P(0.40f, 0.55f), P(0.42f, 0.65f))))
+        assertEquals("FIST", Gestures.classify(hand(P(0.47f, 0.63f), P(0.43f, 0.66f), P(0.42f, 0.70f))))
     }
 
     @Test fun briefOpenOrFistDoesNothing() {

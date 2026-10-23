@@ -29,9 +29,16 @@ object Gestures {
             e[0] && !e[1] && !e[2] && !e[3] -> "POINT"
             e[0] && e[1] && !e[2] && !e[3] -> "PEACE"
             n == 4 -> "OPEN"
+            n == 0 && thumbUp(lm) -> "THUMB"
             n == 0 -> "FIST"
             else -> "OTHER"
         }
+    }
+
+    /** Thumb stretched upward (tip above its middle joint, above its base, and well above the index knuckle). In a fist it rests across the fingers. */
+    fun thumbUp(lm: List<P>): Boolean {
+        val hand = hypot(lm[9].x - lm[0].x, lm[9].y - lm[0].y)
+        return lm[4].y < lm[3].y && lm[3].y < lm[2].y && lm[5].y - lm[4].y > 0.5f * hand
     }
 
     /** Pinch measures. In a fist the thumb also nears the index, but the index tip is curled back (reach < 1). */
@@ -84,13 +91,15 @@ class OneEuro(private val minCutoff: Float = 0.6f, private val beta: Float = 4f,
  *   (raising it nudges the index tip). The next tap needs the sign dropped first.
  * - PINCH (thumb tip on index tip): finger down where the dot is; the drag follows the hand's movement
  *   (not the pinch point itself, so closing the pinch doesn't jump); opening the pinch lifts the finger.
- * - OPEN hand held for [signMs] = Back, FIST held for [signMs] = Home. Once each; change sign to repeat.
+ * - OPEN hand held for [signMs] = Back, THUMB (thumbs-up) held for [signMs] = Home. Once each; change sign to repeat.
+ *   A fist does nothing: it is what a resting hand does (it fired Home by accident in v0.2).
+ * - For [quietMs] after any tap, Back, Home or drag, no tap, Back or Home fires (the hand relaxing after a sign).
  * - Anything else: the dot stays put. No hand for [hideMs]: the dot hides.
  */
 class Pointer(
     private val holdMs: Long = 200, private val rearmMs: Long = 200, private val hideMs: Long = 600,
     private val lookBackMs: Long = 150, private val signMs: Long = 500, private val deadZone: Float = 0.004f,
-    private val dragLostMs: Long = 250,
+    private val dragLostMs: Long = 250, private val quietMs: Long = 1500,
 ) {
     companion object {
         /** Pinch closes below PINCH_ON (and the index reaches out past REACH), opens above PINCH_OFF. */
@@ -115,6 +124,7 @@ class Pointer(
     private var signSince = -1L
     private var signDone = false
     private var dragging = false
+    private var quietUntil = -1L
     private var dragAnchor = P(0f, 0f)
     private var dragStart = P(0f, 0f)
 
@@ -145,6 +155,7 @@ class Pointer(
         if (dragging && (rawGesture != null || now - lastHand > dragLostMs)) {
             dragging = false
             recent.clear(); recent.addLast(Triple(now, x, y))
+            quietUntil = now + quietMs
             return Out(x, y, Look.WAITING, null, null, Drag(Touch.UP, P(x, y)))
         }
         if (dragging) return Out(x, y, Look.DRAGGING, null) // hand lost a moment: keep the finger down
@@ -152,9 +163,10 @@ class Pointer(
         // Back / Home: the same sign held for signMs fires once.
         var action: String? = null
         if (gesture != sign) { sign = gesture; signSince = now; signDone = false }
-        else if (!signDone && now - signSince >= signMs && (gesture == "OPEN" || gesture == "FIST")) {
+        else if (!signDone && now - max(signSince, quietUntil) >= signMs && (gesture == "OPEN" || gesture == "THUMB")) {
             signDone = true
             action = if (gesture == "OPEN") "BACK" else "HOME"
+            quietUntil = now + quietMs
         }
 
         if (gesture == null || tip == null) {
@@ -174,8 +186,9 @@ class Pointer(
                 val before = recent.lastOrNull { it.first <= now - lookBackMs } ?: recent.firstOrNull()
                 if (before != null) { x = before.second; y = before.third }
             }
-            if (armed && hasDot && now - peaceSince >= holdMs) {
+            if (armed && hasDot && now - max(peaceSince, quietUntil) >= holdMs) {
                 armed = false
+                quietUntil = now + quietMs
                 return Out(x, y, Look.TAPPED, P(x, y))
             }
             return Out(x, y, if (armed) Look.ARMED else Look.WAITING, null)
