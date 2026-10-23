@@ -69,6 +69,8 @@ class HandService : AccessibilityService(), LifecycleOwner {
     @Volatile var handFrames = 0; private set
     @Volatile var taps = 0; private set
     @Volatile var buttons = 0; private set
+    @Volatile var tooClose = 0; private set
+    @Volatile var lastSize = 0f; private set
     @Volatile var gesture = "-"; private set
     @Volatile var lastError = ""; private set
     @Volatile var delegate = "?"; private set
@@ -112,7 +114,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
 
     fun startTracking() {
         if (running) return
-        running = true; frames = 0; handFrames = 0; taps = 0; buttons = 0; lastError = ""
+        running = true; frames = 0; handFrames = 0; taps = 0; buttons = 0; tooClose = 0; lastError = ""
         startForeground(1, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA)
 
         val wm = getSystemService(WindowManager::class.java)
@@ -156,7 +158,8 @@ class HandService : AccessibilityService(), LifecycleOwner {
             catch (e: Exception) { error("camera: ${e.message}") }
         }, mainExecutor)
         Log.i(TAG, "tracking started, screen ${screenW}x$screenH")
-        record("start", "", "", "${Build.MODEL} ${screenW}x$screenH")
+        record("start", "", "", "${Build.MODEL} ${screenW}x$screenH v${packageManager.getPackageInfo(packageName, 0).versionName}")
+        ToggleTile.refresh(this)
     }
 
     fun stopTracking() {
@@ -170,7 +173,8 @@ class HandService : AccessibilityService(), LifecycleOwner {
         dot = null
         @Suppress("DEPRECATION") stopForeground(true)
         Log.i(TAG, "tracking stopped: $frames frames, $handFrames with a hand, $taps taps, $buttons back/home")
-        record("stop", "", "", "$frames pictures, $handFrames with a hand, $taps taps, $buttons back/home")
+        record("stop", "", "", "$frames pictures, $handFrames with a hand, $tooClose too close, $taps taps, $buttons back/home")
+        ToggleTile.refresh(this)
     }
 
     private fun makeLandmarker(): HandLandmarker {
@@ -190,7 +194,12 @@ class HandService : AccessibilityService(), LifecycleOwner {
     private fun handle(r: HandLandmarkerResult) {
         val now = SystemClock.uptimeMillis()
         frames++
-        val lm = r.landmarks().firstOrNull()?.map { P(it.x(), it.y(), it.z()) }
+        val seen = r.landmarks().firstOrNull()?.map { P(it.x(), it.y(), it.z()) }
+        val size = seen?.let { Gestures.handSize(it) } ?: 0f
+        if (seen != null) lastSize = size
+        // A hand this big is holding or typing on the phone, not pointing at it from arm's length: ignored.
+        val lm = seen?.takeIf { size <= Gestures.TOO_CLOSE }
+        if (seen != null && lm == null) tooClose++
         val g = lm?.let { Gestures.classify(it) }
         if (lm != null) handFrames++
         gesture = g ?: "-"
@@ -290,7 +299,8 @@ class HandService : AccessibilityService(), LifecycleOwner {
 
     /** One line per event in taps.csv on the phone (Android/data/com.metavitae.wethands/files); the phone's own log forgets fast. */
     private fun record(kind: String, where: String, app: String, result: String) {
-        val line = "${SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(Date())},$kind,\"$where\",$app,$result"
+        // Last column: hand size (wrist to middle knuckle, share of the picture), to tune what "too close" is.
+        val line = "${SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(Date())},$kind,\"$where\",$app,$result,${"%.2f".format(Locale.US, lastSize)}"
         Log.i(TAG, line)
         runCatching { File(getExternalFilesDir(null), "taps.csv").appendText(line + "\n") }
     }

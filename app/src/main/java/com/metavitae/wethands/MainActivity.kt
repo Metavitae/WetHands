@@ -33,7 +33,7 @@ class MainActivity : ComponentActivity() {
         fun button(s: String, go: () -> Unit) = Button(this).apply { text = s; isAllCaps = false; setOnClickListener { go() } }
 
         col.addView(text("Wet Hands: app control test", 22f))
-        col.addView(text("Point with your index finger to move the dot. Make the victory sign and hold it a moment to tap where the dot is. Pinch (thumb on index tip) and move = drag/scroll, open the pinch to let go. Open hand held = Back, thumbs-up held = Home. Works over other apps too.", 14f))
+        col.addView(text("Point with your index finger to move the dot. Make the victory sign and hold it a moment to tap where the dot is. Pause or resume from the Wet Hands button in the quick-settings pull-down. Pinch (thumb on index tip) and move = drag/scroll, open the pinch to let go. Open hand held = Back, thumbs-up held = Home. Works over other apps too.", 14f))
 
         camStep = text(""); col.addView(camStep)
         camBtn = button("Allow camera") { requestPermissions(arrayOf(Manifest.permission.CAMERA, Manifest.permission.POST_NOTIFICATIONS), 1) }
@@ -80,7 +80,7 @@ class MainActivity : ComponentActivity() {
         startBtn.text = if (s?.running == true) "Stop" else "3. Start"
         live.text = if (s?.running == true) {
             val pct = if (s.frames == 0) 0 else 100 * s.handFrames / s.frames
-            "Pictures: ${s.frames}   hand seen: $pct%   now: ${s.gesture}   taps: ${s.taps}   back/home: ${s.buttons}   (${s.delegate})" +
+            "Pictures: ${s.frames}   hand seen: $pct%   too close: ${s.tooClose}   size: ${"%.2f".format(s.lastSize)}   now: ${s.gesture}   taps: ${s.taps}   back/home: ${s.buttons}   (${s.delegate})" +
                 if (s.lastError.isNotEmpty()) "\nProblem: ${s.lastError}" else ""
         } else ""
     }

@@ -35,9 +35,17 @@ object Gestures {
         }
     }
 
+    /**
+     * Above this hand size (wrist to middle knuckle, share of the picture) the hand is holding or typing
+     * on the phone, so it is ignored. A first guess: not measured yet (each record line logs the size).
+     */
+    const val TOO_CLOSE = 0.45f
+
+    fun handSize(lm: List<P>): Float = hypot(lm[9].x - lm[0].x, lm[9].y - lm[0].y)
+
     /** Thumb stretched upward (tip above its middle joint, above its base, and well above the index knuckle). In a fist it rests across the fingers. */
     fun thumbUp(lm: List<P>): Boolean {
-        val hand = hypot(lm[9].x - lm[0].x, lm[9].y - lm[0].y)
+        val hand = handSize(lm)
         return lm[4].y < lm[3].y && lm[3].y < lm[2].y && lm[5].y - lm[4].y > 0.5f * hand
     }
 
