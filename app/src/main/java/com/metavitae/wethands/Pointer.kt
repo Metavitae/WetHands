@@ -42,32 +42,74 @@ object Gestures {
     }
 }
 
+
 /**
- * Turns hand frames into a dot and taps.
- * - POINT: the dot follows the index fingertip (smoothed: still when the hand is still, quick when it moves).
+ * One Euro filter (Casiez et al.): heavy smoothing when the hand is nearly still (kills the jitter),
+ * light smoothing when it moves fast (no lag). One per axis.
+ */
+class OneEuro(private val minCutoff: Float = 0.6f, private val beta: Float = 4f, private val dCutoff: Float = 1f) {
+    private var prev = 0f; private var dPrev = 0f; private var tPrev = -1L
+
+    private fun alpha(cutoff: Float, dt: Float): Float {
+        val tau = 1f / (2f * Math.PI.toFloat() * cutoff)
+        return 1f / (1f + tau / dt)
+    }
+
+    fun filter(v: Float, tMs: Long): Float {
+        if (tPrev < 0) { prev = v; dPrev = 0f; tPrev = tMs; return v }
+        val dt = max(1L, tMs - tPrev) / 1000f
+        val d = (v - prev) / dt
+        dPrev += alpha(dCutoff, dt) * (d - dPrev)
+        prev += alpha(minCutoff + beta * kotlin.math.abs(dPrev), dt) * (v - prev)
+        tPrev = tMs
+        return prev
+    }
+
+    fun reset() { tPrev = -1L }
+}
+
+/**
+ * Turns hand frames into a dot, taps and phone buttons.
+ * - POINT: the dot follows the index fingertip (One Euro filter, and it ignores moves smaller than [deadZone]).
  * - PEACE held for [holdMs]: one tap where the dot was just BEFORE the second finger rose
  *   (raising it nudges the index tip). The next tap needs the sign dropped first.
+ * - OPEN hand held for [signMs] = Back, FIST held for [signMs] = Home. Once each; change sign to repeat.
  * - Anything else: the dot stays put. No hand for [hideMs]: the dot hides.
  */
-class Pointer(private val holdMs: Long = 200, private val rearmMs: Long = 200, private val hideMs: Long = 600, private val lookBackMs: Long = 150) {
+class Pointer(
+    private val holdMs: Long = 200, private val rearmMs: Long = 200, private val hideMs: Long = 600,
+    private val lookBackMs: Long = 150, private val signMs: Long = 500, private val deadZone: Float = 0.004f,
+) {
     enum class Look { HIDDEN, POINTING, WAITING, ARMED, TAPPED }
-    data class Out(val x: Float, val y: Float, val look: Look, val tap: P?)
+    data class Out(val x: Float, val y: Float, val look: Look, val tap: P?, val action: String? = null)
 
     private var x = 0.5f; private var y = 0.5f
     private var hasDot = false
+    private val fx = OneEuro(); private val fy = OneEuro()
     private val recent = ArrayDeque<Triple<Long, Float, Float>>()
     private var peaceSince = -1L
-    private var peaceAt: P? = null
     private var notPeaceSince = -1L
     private var armed = true
     private var lastHand = -1L
+    private var sign: String? = null
+    private var signSince = -1L
+    private var signDone = false
 
     /** gesture = null when no hand is seen. tip = index fingertip in screen units (0..1). */
     fun frame(gesture: String?, tip: P?, now: Long): Out {
+        // Back / Home: the same sign held for signMs fires once.
+        var action: String? = null
+        if (gesture != sign) { sign = gesture; signSince = now; signDone = false }
+        else if (!signDone && now - signSince >= signMs && (gesture == "OPEN" || gesture == "FIST")) {
+            signDone = true
+            action = if (gesture == "OPEN") "BACK" else "HOME"
+        }
+
         if (gesture == null || tip == null) {
             peaceSince = -1
             if (notPeaceSince < 0) notPeaceSince = now
             if (now - notPeaceSince >= rearmMs) armed = true
+            if (lastHand >= 0 && now - lastHand > hideMs) { fx.reset(); fy.reset() }
             val look = if (!hasDot || lastHand < 0 || now - lastHand > hideMs) Look.HIDDEN else Look.WAITING
             return Out(x, y, look, null)
         }
@@ -78,8 +120,7 @@ class Pointer(private val holdMs: Long = 200, private val rearmMs: Long = 200, p
                 peaceSince = now
                 // Where the dot was just before the second finger started rising.
                 val before = recent.lastOrNull { it.first <= now - lookBackMs } ?: recent.firstOrNull()
-                peaceAt = if (before != null) P(before.second, before.third) else P(x, y)
-                peaceAt?.let { x = it.x; y = it.y }
+                if (before != null) { x = before.second; y = before.third }
             }
             if (armed && hasDot && now - peaceSince >= holdMs) {
                 armed = false
@@ -91,14 +132,13 @@ class Pointer(private val holdMs: Long = 200, private val rearmMs: Long = 200, p
         if (notPeaceSince < 0) notPeaceSince = now
         if (now - notPeaceSince >= rearmMs) armed = true
         if (gesture == "POINT") {
-            if (!hasDot) { x = tip.x; y = tip.y; hasDot = true } else {
-                val a = min(1f, 0.2f + 20f * hypot(tip.x - x, tip.y - y))
-                x += a * (tip.x - x); y += a * (tip.y - y)
-            }
+            val sx = fx.filter(tip.x, now); val sy = fy.filter(tip.y, now)
+            if (!hasDot) { x = sx; y = sy; hasDot = true }
+            else if (hypot(sx - x, sy - y) >= deadZone) { x = sx; y = sy }
             recent.addLast(Triple(now, x, y))
             while (recent.size > 2 && now - recent.first().first > 1000) recent.removeFirst()
             return Out(x, y, Look.POINTING, null)
         }
-        return Out(x, y, if (hasDot) Look.WAITING else Look.HIDDEN, null)
+        return Out(x, y, if (hasDot) Look.WAITING else Look.HIDDEN, null, action)
     }
 }

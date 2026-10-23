@@ -62,4 +62,45 @@ class PointerTest {
         assertNotNull(s)
         assert(s.x > 0.5f) // hand on the camera's left = person's right = dot on the right
     }
+
+    @Test fun jitterIsDamped() {
+        val p = Pointer()
+        var lo = 1f; var hi = 0f
+        for (i in 0 until 60) {
+            val o = p.frame("POINT", P(0.5f + if (i % 2 == 0) 0.006f else -0.006f, 0.5f), i * 33L)
+            if (i > 5) { lo = minOf(lo, o.x); hi = maxOf(hi, o.x) }
+        }
+        assert(hi - lo < 0.005f) { "dot wandered ${hi - lo}" }
+    }
+
+    @Test fun bigMoveIsFollowedQuickly() {
+        val p = Pointer()
+        for (i in 0 until 30) p.frame("POINT", P(0.3f, 0.5f), i * 33L)
+        var o = p.frame("POINT", P(0.7f, 0.5f), 30 * 33L)
+        for (i in 31 until 40) o = p.frame("POINT", P(0.7f, 0.5f), i * 33L) // 300 ms later
+        assert(o.x > 0.65f) { "dot lagging at ${o.x}" }
+    }
+
+    @Test fun openHandHeldIsBackOnce() {
+        val p = Pointer()
+        val acts = (0L..1500L step 33).mapNotNull { t -> p.frame("OPEN", tip, t).action?.let { t to it } }
+        assertEquals(1, acts.size); assertEquals("BACK", acts[0].second); assert(acts[0].first >= 500)
+    }
+
+    @Test fun fistHeldIsHome() {
+        val p = Pointer()
+        val acts = (0L..800L step 33).mapNotNull { t -> p.frame("FIST", tip, t).action }
+        assertEquals(listOf("HOME"), acts)
+    }
+
+    @Test fun briefOpenOrFistDoesNothing() {
+        val p = Pointer()
+        var t = 0L
+        repeat(3) {
+            for (i in 0..9) assertNull(p.frame("OPEN", tip, t + i * 33).action)
+            t += 330
+            for (i in 0..9) assertNull(p.frame("FIST", tip, t + i * 33).action)
+            t += 330
+        }
+    }
 }
