@@ -9,7 +9,7 @@ import android.webkit.WebView
 import androidx.activity.ComponentActivity
 
 /**
- * The how-to-use infographic (assets/tutorial/index.html, five pages: welcome, setup, signs, TV, habits).
+ * The how-to-use safety card (assets/tutorial/index.html, the pop-up card: the painted hands stand up and paper tabs play each sign).
  * Opens by itself the first time Handloft is opened on a phone; afterwards from "How to use" on the main screen.
  */
 class TutorialActivity : ComponentActivity() {
@@ -21,7 +21,7 @@ class TutorialActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val web = WebView(this).apply {
-            setBackgroundColor(Color.rgb(16, 20, 24))
+            setBackgroundColor(Color.rgb(241, 230, 201))
             settings.javaScriptEnabled = true
             settings.allowFileAccess = false
             addJavascriptInterface(object {

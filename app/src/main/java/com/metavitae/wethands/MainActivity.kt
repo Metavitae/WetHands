@@ -44,7 +44,7 @@ class MainActivity : ComponentActivity() {
 
         col.addView(text("Handloft", 24f))
         col.addView(text("Use your phone from a distance with hand signs. The phone stands up, its front camera watches your hand, the star follows your finger.", 14f))
-        col.addView(button("How to use (pictures)") { startActivity(Intent(this, TutorialActivity::class.java)) })
+        col.addView(button("Safety card (how to use)") { startActivity(Intent(this, TutorialActivity::class.java)) })
 
         col.addView(head("Set up (once per phone)"))
         camStep = text(""); col.addView(camStep)
@@ -86,8 +86,8 @@ class MainActivity : ComponentActivity() {
 
         col.addView(head("Signs"))
         col.addView(text(
-            "• Point with your index finger: the dot follows.\n" +
-            "• Victory sign, held a moment: tap where the dot is.\n" +
+            "• Point with your index finger: the star follows.\n" +
+            "• Victory sign, held a moment: tap under the centre of the star.\n" +
             "• Pinch (thumb on index tip) and move up, down, left or right: one page that way. Open the pinch before the next.\n" +
             "• Open hand held 1.5 s: Back.\n" +
             "• Thumbs-up held: Home.\n" +

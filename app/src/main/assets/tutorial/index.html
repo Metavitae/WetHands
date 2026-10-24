@@ -1,271 +1,309 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Handloft: how to use</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Handloft Pop-up Safety Card</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+
+<!-- Handloft travel safety card, pop-up edition (CC, Oct 24 2026). Each sign is a little pop-up page: the painted hand
+     stands up out of its porthole on a paper tab, and a paper mechanism (pull tab, push button, lever, wheel, flap)
+     plays the sign's movement. One committed look: a printed card on cream paper, so a single theme by choice. -->
 <style>
-  :root {
-    --bg: #101418; --card: #1a2128; --line: #2a333c;
-    --ink: #f2f5f7; --soft: #a9b8c3; --gold: #ffdc78;
-    --skin: #e9eef2; --fold: #b9c6d0; --tap: #3ccf7a; --pinch: #50aaff; --ring: #ffd400;
-  }
-  * { box-sizing: border-box; margin: 0; }
-  html, body { height: 100%; background: var(--bg); color: var(--ink);
-    font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
-  .deck { display: flex; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
-  .deck::-webkit-scrollbar { display: none; }
-  .page { flex: 0 0 100%; height: 100%; scroll-snap-align: start; overflow-y: auto;
-    padding: max(28px, env(safe-area-inset-top)) 20px 120px; }
-  .inner { max-width: 640px; margin: 0 auto; }
-  .kicker { color: var(--gold); font-size: 13px; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; }
-  h1 { font-size: 30px; line-height: 1.15; margin: 6px 0 10px; }
-  h2 { font-size: 24px; line-height: 1.2; margin: 6px 0 14px; }
-  p.lead { color: var(--soft); font-size: 17px; margin-bottom: 18px; }
-  .hero { width: 100%; max-width: 420px; display: block; margin: 8px auto 18px; }
-  .steps { list-style: none; padding: 0; counter-reset: s; }
-  .steps li { counter-increment: s; position: relative; padding: 12px 12px 12px 56px; margin-bottom: 10px;
-    background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
-  .steps li::before { content: counter(s); position: absolute; left: 14px; top: 12px; width: 30px; height: 30px;
-    border-radius: 50%; background: var(--gold); color: #101418; font-weight: 800; display: grid; place-items: center; }
-  .steps b { display: block; }
-  .steps span { color: var(--soft); font-size: 14px; }
-  .signs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
-  .sign { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px 10px 12px; text-align: center; }
-  .sign svg { width: 100%; max-width: 150px; height: auto; display: block; margin: 0 auto 4px; }
-  .sign .do { font-weight: 800; font-size: 17px; }
-  .sign .how { color: var(--soft); font-size: 13px; }
-  .sign.rest { border-style: dashed; }
-  .tips { display: grid; gap: 10px; }
-  .tip { display: flex; gap: 12px; align-items: flex-start; background: var(--card); border: 1px solid var(--line);
-    border-radius: 14px; padding: 12px; }
-  .tip svg { flex: 0 0 44px; }
-  .tip b { display: block; }
-  .tip span { color: var(--soft); font-size: 14px; }
-  .bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 14px 20px max(18px, env(safe-area-inset-bottom));
-    background: linear-gradient(transparent, var(--bg) 35%); display: flex; align-items: center; gap: 12px; }
-  .dots { display: flex; gap: 8px; flex: 1; justify-content: center; }
-  .dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
-  .dots i.on { background: var(--gold); width: 22px; border-radius: 4px; }
-  button { font: inherit; font-weight: 700; border: 0; border-radius: 999px; padding: 14px 20px; min-width: 96px; }
-  .next { background: var(--gold); color: #101418; }
-  .back { background: transparent; color: var(--soft); }
-  .back[hidden] { visibility: hidden; display: block; }
-  @media (orientation: landscape) and (max-height: 500px) {
-    .page { padding-top: 16px; }
-    h1 { font-size: 24px; } .hero { max-width: 300px; }
-    .signs { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
-  }
+@font-face{font-family:"Jost";font-weight:400 600;src:url(jost-500.ttf)}
+/* Layout: one column of pop-up pages, each a tilted paper page in 3D with its mechanism and words below. */
+:root{
+  --navy:#0B2A4A; --sky:#5BB4E5; --pale:#CFE8F7; --orange:#FF8A3D;
+  --cream:#F1E6C9; --paper:#FBF6EA; --teal:#2E7F83; --mustard:#E3A82B; --red:#D9532B; --ink2:#2F5A80;
+  --display:"Jost",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--navy);font-family:var(--display);
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .3  0 0 0 0 .22  0 0 0 0 .1  0 0 0 .09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.wrap{max-width:460px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 40px}
+header{background:var(--navy);color:#fff;margin:0 calc(-1 * max(16px,env(safe-area-inset-left,0px)));padding:22px 20px 18px;position:relative;overflow:hidden}
+header .star{position:absolute;right:-18px;top:-14px;width:120px}
+header h1{margin:0;font-weight:500;font-size:26px;letter-spacing:.32em}
+header p{margin:6px 0 0;padding-right:96px;font-size:11px;letter-spacing:.22em;line-height:1.5;color:var(--pale)}
+.stripe{height:6px;margin:0 calc(-1 * max(16px,env(safe-area-inset-left,0px)));background:linear-gradient(90deg,var(--orange) 0 33%,var(--sky) 33% 66%,var(--pale) 66%)}
+.intro{font-size:15px;line-height:1.5;margin:18px 2px 6px}
+h2{font-weight:500;font-size:12px;letter-spacing:.26em;margin:28px 0 6px;display:flex;align-items:center;gap:10px}
+h2::after{content:"";flex:1;height:1px;background:var(--navy);opacity:.35}
+
+/* ---------- one pop-up page ---------- */
+.spread{--p:0;padding:8px 0 22px;border-bottom:1px dashed rgba(11,42,74,.25)}
+.scene{position:relative;height:300px;perspective:820px;perspective-origin:50% 0%;overflow:hidden;touch-action:pan-y}
+.page{position:absolute;left:50%;top:92px;width:292px;height:206px;margin-left:-146px;transform:rotateX(50deg);transform-style:preserve-3d;
+  background:var(--paper);border-radius:6px;box-shadow:0 0 0 1.5px var(--navy),0 30px 30px -8px rgba(11,42,74,.35)}
+.page::before{content:"";position:absolute;inset:0;border-radius:6px;background:linear-gradient(90deg,rgba(11,42,74,.10),transparent 8%,transparent 92%,rgba(11,42,74,.10))} /* the book's fold shading */
+.port{position:absolute;left:66px;top:30px;width:160px;height:118px;border-radius:50%;overflow:hidden;background:var(--teal);box-shadow:0 0 0 2px var(--navy),0 0 0 7px var(--paper),0 0 0 8.5px rgba(11,42,74,.4)}
+.port .grid{position:absolute;inset:0;background-image:linear-gradient(rgba(241,230,201,.25) 1px,transparent 1px),linear-gradient(90deg,rgba(241,230,201,.25) 1px,transparent 1px);background-size:12px 12px}
+.port .blk{position:absolute}
+.mover{position:absolute;left:146px;top:104px;width:0;height:0;transform-style:preserve-3d}
+.shadow{position:absolute;left:-58px;top:-14px;width:116px;height:28px;border-radius:50%;background:radial-gradient(closest-side,rgba(11,42,74,.45),transparent);transition:transform .9s}
+/* the pop-up piece: hinged at its foot, it stands up off the page */
+.pop{position:absolute;left:-70px;bottom:0;width:140px;height:178px;transform-origin:50% 100%;transform:rotateX(-68deg);transform-style:preserve-3d;
+  transition:transform .95s cubic-bezier(.34,1.45,.5,1)}
+.spread.flat .pop{transform:rotateX(-2deg)}
+.spread.flat .shadow{transform:scale(.5)}
+.pop img{position:absolute;left:50%;bottom:10px;height:100%;transform:translateX(-50%);filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+.pop .soon{position:absolute;left:18px;right:18px;bottom:10px;height:128px;background:var(--paper);border:1.5px solid var(--navy);border-radius:50% 50% 8px 8px;
+  display:flex;align-items:center;justify-content:center;text-align:center;font-size:10px;letter-spacing:.14em;line-height:1.5;padding:16px 10px 0}
+/* the paper tab glued in front of the wrist, like a real pop-up mount */
+.tab{position:absolute;left:24px;right:24px;bottom:0;height:30px;transform:translateZ(1px);border-radius:3px 3px 0 0;
+  background:linear-gradient(180deg,var(--paper) 0 70%,#E7DCC0);box-shadow:0 0 0 1px rgba(11,42,74,.35),0 -2px 6px rgba(11,42,74,.18)}
+.tab::after{content:"";position:absolute;left:8px;right:8px;top:9px;border-top:1px dashed rgba(11,42,74,.35)}
+.pstar{position:absolute;width:34px;height:34px;left:50%;top:-8px;margin-left:-17px;transform:translateZ(3px) rotateX(18deg);transition:opacity .3s,filter .3s}
+
+/* ---------- words ---------- */
+.words{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:start;margin-top:4px}
+.words>div{min-width:0}
+.num{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--navy);color:#fff;font-size:12px;align-items:center;justify-content:center;margin-right:8px;flex:none}
+.nick{font-size:20px;letter-spacing:.2em;font-weight:500;display:flex;align-items:center}
+.what{font-size:14.5px;line-height:1.45;margin:6px 0 4px}
+.does{font-size:13px;line-height:1.4;color:var(--ink2)}
+.pill{display:inline-block;margin-top:8px;font-size:11px;letter-spacing:.14em;border:1.5px solid var(--orange);border-radius:12px;padding:2px 9px;white-space:nowrap}
+
+/* ---------- paper mechanisms ---------- */
+.mech{display:flex;align-items:center;justify-content:center;gap:12px;margin:2px 0 6px;font-size:10.5px;letter-spacing:.2em}
+.mech .hint{opacity:.7}
+.track{position:relative;background:var(--navy);border-radius:4px;box-shadow:inset 0 2px 3px rgba(0,0,0,.4)}
+.track.x{width:210px;height:16px}
+.track.y{width:16px;height:96px;margin-right:22px}
+.knob{position:absolute;border:0;padding:0;cursor:grab;font:inherit;font-size:9.5px;letter-spacing:.16em;color:var(--navy);
+  background:var(--paper);border-radius:4px;box-shadow:0 0 0 1.5px var(--navy),0 3px 5px rgba(11,42,74,.35);touch-action:none}
+.knob:focus-visible,.push:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+.track.x .knob{top:-9px;width:58px;height:34px;left:calc(var(--p) * (100% - 58px))}
+.track.y .knob{left:-21px;width:58px;height:34px;top:calc((1 - var(--p)) * (100% - 34px))}
+.knob::before{content:"";position:absolute;inset:5px;border:1px dashed rgba(11,42,74,.35);border-radius:2px}
+.push{width:78px;height:78px;border-radius:50%;border:0;cursor:pointer;font:inherit;font-size:11px;letter-spacing:.2em;color:#fff;background:var(--red);
+  box-shadow:0 0 0 1.5px var(--navy),0 6px 0 #8E3416,0 8px 10px rgba(11,42,74,.35);transition:transform .08s,box-shadow .08s;touch-action:manipulation}
+.push:active,.push.down{transform:translateY(5px);box-shadow:0 0 0 1.5px var(--navy),0 1px 0 #8E3416,0 2px 4px rgba(11,42,74,.35)}
+.dial{position:relative;width:104px;height:104px;border-radius:50%;background:conic-gradient(var(--mustard) 0 calc(var(--p) * 180deg),var(--paper) 0);box-shadow:0 0 0 1.5px var(--navy),0 4px 8px rgba(11,42,74,.3);touch-action:none;cursor:grab}
+.dial .face{position:absolute;inset:14px;border-radius:50%;background:var(--paper);box-shadow:0 0 0 1px rgba(11,42,74,.35);transform:rotate(calc(var(--p) * 180deg))}
+.dial .face::before{content:"";position:absolute;left:50%;top:4px;width:6px;height:26px;margin-left:-3px;border-radius:3px;background:var(--navy)}
+.dial .face::after{content:"";position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;border-radius:50%;background:var(--orange)}
+.dial .lab{position:absolute;font-size:9px;letter-spacing:.14em}
+.lever{position:relative;width:120px;height:88px;touch-action:none;cursor:grab}
+.lever .base{position:absolute;left:30px;right:30px;bottom:0;height:22px;border-radius:30px 30px 4px 4px;background:var(--navy)}
+.lever .arm{position:absolute;left:50%;bottom:10px;width:12px;height:70px;margin-left:-6px;border-radius:6px;background:var(--paper);box-shadow:0 0 0 1.5px var(--navy);
+  transform-origin:50% 100%;transform:rotate(calc(-40deg + var(--p) * 80deg))}
+.lever .arm::after{content:"";position:absolute;left:-9px;top:-14px;width:30px;height:30px;border-radius:50%;background:var(--red);box-shadow:0 0 0 1.5px var(--navy)}
+
+/* ---------- each sign's movement (all driven by --p, 0..1) ---------- */
+#s1 .mover{transform:translateX(calc((var(--p) - .5) * 130px))}
+#s2 .pop{transform:rotateX(calc(-68deg + var(--p) * 22deg)) scale(calc(1 + var(--p) * .06))}
+#s2 .ripple{position:absolute;left:50%;top:9px;width:20px;height:20px;margin:-10px;border-radius:50%;border:3px solid var(--orange);opacity:0;transform:translateZ(4px)}
+#s2.hit .ripple{animation:rip .8s ease-out}
+#s2.hit .pstar{filter:drop-shadow(0 0 8px var(--orange))}
+@keyframes rip{0%{opacity:1;width:20px;height:20px;margin:-10px}100%{opacity:0;width:110px;height:110px;margin:-55px}}
+#s3 .mover{transform:translateY(calc(var(--p) * -70px))}
+#s3 .mini{position:absolute;right:16px;top:30px;width:44px;height:58px;transform-style:preserve-3d}
+#s3 .mini i{position:absolute;inset:0;background:#fff;border:1.5px solid var(--navy);border-radius:2px;
+  background-image:repeating-linear-gradient(180deg,transparent 0 7px,rgba(11,42,74,.25) 7px 8px);background-size:70% 100%;background-repeat:no-repeat;background-position:50% 8px}
+#s3 .mini i.leaf{transform-origin:50% 0;transform:translateZ(1px) rotateX(calc(var(--p) * 178deg));background-color:var(--pale)}
+#s4 .pop{transform:rotateX(calc(-68deg + var(--p) * 10deg)) rotateZ(calc((var(--p) - .5) * 16deg))}
+#s4 .arrow{position:absolute;left:24px;top:22px;font-size:30px;line-height:1;color:var(--orange);transform:translateX(calc(var(--p) * -14px)) rotateX(-50deg);opacity:calc(.25 + var(--p) * .75)}
+#s5 .mover{transform:translateY(calc(var(--p) * 22px))}
+#s5 .pad{position:absolute;left:96px;top:136px;width:100px;height:14px;border-radius:7px;background:var(--orange);opacity:calc(.25 + var(--p) * .75);box-shadow:0 0 0 1.5px var(--navy)}
+#s5 .homeword{position:absolute;left:0;right:0;top:174px;text-align:center;font-size:11px;letter-spacing:.3em;opacity:calc(var(--p) * var(--p))}
+#s6 .flier{position:absolute;left:146px;top:104px;transform-style:preserve-3d;transform:translateX(calc(var(--p) * 108px))}
+#s6 .flier .pstar{position:absolute;left:-17px;top:-140px;margin:0;transform:rotateX(-50deg)}
+#s6 .flier .trail{position:absolute;right:14px;top:-126px;height:6px;width:calc(var(--p) * 100px);border-radius:3px;background:linear-gradient(270deg,var(--orange),var(--sky) 55%,transparent);transform:rotateX(-50deg)}
+#s6 .tv{position:absolute;right:6px;top:22px;width:58px;height:44px;transform-origin:50% 100%;transform:rotateX(-60deg);background:var(--navy);border-radius:5px;padding:5px}
+#s6 .tv i{display:block;height:100%;border-radius:2px;background:#3B4F66;transition:background .3s}
+#s6.lit .tv i{background:var(--sky)}
+#s7 .night{position:absolute;left:0;right:0;top:-130px;height:130px;transform-origin:50% 100%;transform:rotateX(calc(-90deg * var(--p)));opacity:min(1,calc(var(--p) * 5));background:#0E2238;border-radius:6px 6px 0 0;
+  background-image:radial-gradient(1.5px 1.5px at 20% 30%,#fff 50%,transparent),radial-gradient(1px 1px at 70% 20%,#fff 50%,transparent),radial-gradient(1.5px 1.5px at 45% 60%,var(--pale) 50%,transparent),radial-gradient(1px 1px at 85% 55%,#fff 50%,transparent);
+  box-shadow:0 0 0 1.5px var(--navy)}
+#s7 .night b{position:absolute;right:26px;top:26px;width:22px;height:22px;border-radius:50%;box-shadow:-6px 4px 0 0 var(--cream)}
+#s7 .pstar{opacity:calc(1 - var(--p) * .55);filter:saturate(calc(1 - var(--p)))}
+
+.note{background:var(--navy);color:#fff;border-radius:14px;padding:14px 16px;margin-top:20px;font-size:14px;line-height:1.5}
+.note b{font-weight:500;letter-spacing:.14em;font-size:12px;display:block;color:var(--orange);margin-bottom:4px}
+.list{margin:0;padding:0;list-style:none;counter-reset:s}
+.list li{counter-increment:s;display:grid;grid-template-columns:30px 1fr;gap:8px;padding:9px 0;font-size:14.5px;line-height:1.45;border-bottom:1px dashed rgba(11,42,74,.2)}
+.list li::before{content:counter(s);width:24px;height:24px;border-radius:50%;border:1.5px solid var(--navy);display:flex;align-items:center;justify-content:center;font-size:12px}
+.list b{font-weight:500}
+footer{text-align:center;font-size:10.5px;letter-spacing:.24em;margin-top:26px;opacity:.75}
+@media (prefers-reduced-motion:reduce){.pop,.shadow{transition:none}#s2.hit .ripple{animation:none}}
+.board{border:0;font:inherit;font-size:14px;letter-spacing:.2em;color:#fff;background:var(--navy);border-radius:28px;padding:14px 26px;box-shadow:0 4px 10px rgba(11,42,74,.3)}
 </style>
-</head>
-<body>
-<div class="deck" id="deck">
 
-  <section class="page"><div class="inner">
-    <div class="kicker">Welcome</div>
-    <h1>Use your phone without touching it.</h1>
-    <p class="lead">Stand the phone up. Its front camera watches your hand, and a dot on the screen follows your finger. Wet, floury or busy hands welcome.</p>
-    <svg class="hero" viewBox="0 0 360 220" id="hero"></svg>
-    <p class="lead">Keep your hand <b style="color:var(--ink)">30 to 60 cm (1 to 2 ft)</b> from the phone, in good light. Everything stays on the phone: the camera picture never leaves it.</p>
-  </div></section>
+</head><body>
+<div class="wrap">
+<header>
+  <svg class="star" viewBox="0 0 400 400" aria-hidden="true"><g class="pts"></g><circle cx="200" cy="200" r="26" fill="#FF8A3D" opacity=".28"/><circle cx="200" cy="200" r="14" fill="#FF8A3D"/></svg>
+  <h1>HANDLOFT</h1>
+  <p>SAFETY INFORMATION · PLEASE READ BEFORE DEPARTURE</p>
+</header>
+<div class="stripe"></div>
 
-  <section class="page"><div class="inner">
-    <div class="kicker">Set up · once per phone</div>
-    <h2>Three switches, then you're ready.</h2>
-    <ol class="steps">
-      <li><b>Allow the camera</b><span>Tap "Allow camera and notifications", then "While using the app".</span></li>
-      <li><b>Turn on Handloft in Accessibility</b><span>This lets the dot tap other apps. Settings › Downloaded apps › Handloft › On › Allow. If it says "Restricted setting", use "Open Handloft app info" › ⋮ › Allow restricted settings.</span></li>
-      <li><b>Add the on/off button</b><span>Tap "Add the Handloft button", then "Add tile". It lives in the quick-settings pull-down: Watching or Paused.</span></li>
-    </ol>
-    <svg class="hero" viewBox="0 0 360 150" id="tile"></svg>
-  </div></section>
+<p class="intro">Welcome aboard. Stand your phone up, step back up to an arm's length, and let your hand do the flying. Each page below pops up: pull the tabs, press the button and turn the wheel to see how each sign moves.</p>
 
-  <section class="page"><div class="inner">
-    <div class="kicker">The signs</div>
-    <h2>Six signs do everything.</h2>
-    <div class="signs" id="signs"></div>
-  </div></section>
+<h2>THE SEVEN SIGNS</h2>
 
-  <section class="page"><div class="inner">
-    <div class="kicker">Cast to a TV</div>
-    <h2>Three fingers send your screen to the TV.</h2>
-    <svg class="hero" viewBox="0 0 360 200" id="cast"></svg>
-    <ol class="steps">
-      <li><b>Once on the TV</b><span>Roku: Settings › System › Screen mirroring › Always allow. LG needs nothing.</span></li>
-      <li><b>Once on the phone</b><span>In Handloft tap "Open the phone's Cast screen" and pick your TV. It's remembered.</span></li>
-      <li><b>From then on</b><span>Hold up three fingers for 1.5 s: it connects. Do it again to stop.</span></li>
-    </ol>
-  </div></section>
+<section class="spread" id="s1">
+  <div class="scene"><div class="page">
+    <div class="port"><div class="blk" style="left:-10%;top:58%;width:120%;height:60%;background:var(--sky);opacity:.55"></div><div class="grid"></div></div>
+    <div class="mover"><div class="shadow"></div><div class="pop"><img src="img/point.webp" alt="Index finger pointing up"><svg class="pstar" viewBox="0 0 400 400" aria-hidden="true"></svg><div class="tab"></div></div></div>
+  </div></div>
+  <div class="mech"><span class="hint">PULL</span><div class="track x"><button class="knob" role="slider" aria-label="Move the hand" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">TAB</button></div></div>
+  <div class="words"><div><div class="nick"><span class="num">1</span>NAVIGATE</div>
+    <div class="what">Point with your index finger.</div>
+    <div class="does">The star follows your fingertip wherever you go.</div></div></div>
+</section>
 
-  <section class="page"><div class="inner">
-    <div class="kicker">Good habits</div>
-    <h2>A few things that make it work better.</h2>
-    <div class="tips" id="tips"></div>
-  </div></section>
+<section class="spread" id="s2">
+  <div class="scene"><div class="page">
+    <div class="port"><div class="blk" style="left:18%;top:10%;width:64%;height:50%;border-radius:50%;background:var(--mustard)"></div><div class="grid"></div></div>
+    <div class="mover"><div class="shadow"></div><div class="pop"><img src="img/victory.webp" alt="Victory sign"><svg class="pstar" viewBox="0 0 400 400" aria-hidden="true"></svg><span class="ripple"></span><div class="tab"></div></div></div>
+  </div></div>
+  <div class="mech"><button class="push" aria-label="Press to make the victory sign tap">PUSH</button></div>
+  <div class="words"><div><div class="nick"><span class="num">2</span>CLEARED</div>
+    <div class="what">Make the victory sign, fingers clearly apart, and hold it a moment.</div>
+    <div class="does">A tap, right under the centre of the star. Fingers held together, as with a cigarette, do nothing.</div></div><span class="pill">HOLD 0.2 S</span></div>
+</section>
 
-</div>
+<section class="spread" id="s3">
+  <div class="scene"><div class="page">
+    <div class="port" style="background:#245F66"><div class="blk" style="left:0;top:0;width:50%;height:100%;background:var(--red);opacity:.85"></div><div class="grid"></div></div>
+    <div class="mini"><i></i><i class="leaf"></i></div>
+    <div class="mover"><div class="shadow"></div><div class="pop"><img src="img/pinch.webp" alt="Thumb tip touching index tip"><div class="tab"></div></div></div>
+  </div></div>
+  <div class="mech"><div class="track y"><button class="knob" role="slider" aria-label="Pinch and move up" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">UP</button></div><span class="hint">PULL UP<br>TO TURN</span></div>
+  <div class="words"><div><div class="nick"><span class="num">3</span>TURN THE PAGE</div>
+    <div class="what">Pinch thumb and index, then move up, down or sideways.</div>
+    <div class="does">One page that way. Open your fingers before the next.</div></div></div>
+</section>
 
-<div class="bar">
-  <button class="back" id="back" hidden>Back</button>
-  <div class="dots" id="dots"></div>
-  <button class="next" id="next">Next</button>
+<section class="spread" id="s4">
+  <div class="scene"><div class="page">
+    <div class="port"><div class="blk" style="left:20%;top:16%;width:60%;height:60%;border-radius:50%;border:10px solid var(--cream);opacity:.5"></div><div class="grid"></div></div>
+    <span class="arrow" aria-hidden="true">←</span>
+    <div class="mover"><div class="shadow"></div><div class="pop"><div class="soon">OPEN HAND<br>PAINTING<br>ON ITS WAY</div><div class="tab"></div></div></div>
+  </div></div>
+  <div class="mech"><span class="hint">LEVER</span><div class="lever" role="slider" tabindex="0" aria-label="Swing the open hand" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="arm"></div><div class="base"></div></div></div>
+  <div class="words"><div><div class="nick"><span class="num">4</span>HOLD</div>
+    <div class="what">Show your open hand, palm to the phone.</div>
+    <div class="does">Back, like the phone's own back button.</div></div><span class="pill">HOLD 1.5 S</span></div>
+</section>
+
+<section class="spread" id="s5">
+  <div class="scene"><div class="page">
+    <div class="port"><div class="blk" style="left:-6%;top:62%;width:112%;height:14%;background:var(--mustard)"></div><div class="grid"></div></div>
+    <div class="pad"></div><div class="homeword">HOME</div>
+    <div class="mover"><div class="shadow"></div><div class="pop"><img src="img/thumbsup.webp" alt="Thumbs-up" style="height:82%"><div class="tab"></div></div></div>
+  </div></div>
+  <div class="mech"><div class="dial" role="slider" tabindex="0" aria-label="Turn the wheel to home" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="face"></div><span class="lab" style="left:-34px;top:44px">FLY</span><span class="lab" style="right:-42px;top:44px">HOME</span></div></div>
+  <div class="words"><div><div class="nick"><span class="num">5</span>RETURN TO BASE</div>
+    <div class="what">Give a thumbs-up.</div>
+    <div class="does">Home: back to your home screen.</div></div><span class="pill">HOLD 0.5 S</span></div>
+</section>
+
+<section class="spread" id="s6">
+  <div class="scene"><div class="page">
+    <div class="port" style="background:#7A2A16"><div class="blk" style="left:0;top:60%;width:100%;height:40%;background:var(--red)"></div><div class="grid"></div></div>
+    <div class="tv"><i></i></div>
+    <div class="mover" style="transform:translateX(-40px)"><div class="shadow"></div><div class="pop"><div class="soon">THREE FINGERS<br>PAINTING<br>ON ITS WAY</div><div class="tab"></div></div></div>
+    <div class="flier"><span class="trail"></span><svg class="pstar" viewBox="0 0 400 400" aria-hidden="true"></svg></div>
+  </div></div>
+  <div class="mech"><span class="hint">SLIDE</span><div class="track x"><button class="knob" role="slider" aria-label="Send the screen to the TV" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">TV</button></div></div>
+  <div class="words"><div><div class="nick"><span class="num">6</span>DEPARTURE</div>
+    <div class="what">Hold up three fingers: index, middle and ring.</div>
+    <div class="does">Your screen goes to the TV. Again to come back.</div></div><span class="pill">HOLD 1.5 S</span></div>
+</section>
+
+<section class="spread" id="s7">
+  <div class="scene"><div class="page">
+    <div class="night"><b></b></div>
+    <div class="port" style="background:#1E4D63"><div class="blk" style="left:30%;top:20%;width:40%;height:40%;border-radius:50%;background:var(--navy);opacity:.6"></div><div class="grid"></div></div>
+    <div class="mover"><div class="shadow"></div><div class="pop"><div class="soon">CLOSED FIST<br>PAINTING<br>ON ITS WAY</div><svg class="pstar" viewBox="0 0 400 400" aria-hidden="true" style="top:2px"></svg><div class="tab"></div></div></div>
+  </div></div>
+  <div class="mech"><div class="track y"><button class="knob" role="slider" aria-label="Pull the night down" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">NIGHT</button></div><span class="hint">PULL UP<br>FOR NIGHT</span></div>
+  <div class="words"><div><div class="nick"><span class="num">7</span>LIGHTS OUT</div>
+    <div class="what">Hold a closed fist for 2 seconds.</div>
+    <div class="does">Handloft sleeps: nothing happens, and the star folds up and fades away. The same fist held 2 seconds wakes it.</div></div><span class="pill">HOLD 2 S</span></div>
+</section>
+
+<div class="note"><b>AT REST</b>A quick fist does nothing. Rest your hand any time; the star waits for you.</div>
+
+<h2>BEFORE DEPARTURE</h2>
+<ol class="list">
+  <li><span><b>Camera.</b> Allow it once. The picture never leaves your phone.</span></li>
+  <li><span><b>Accessibility.</b> Switch on Handloft, so the star can tap other apps.</span></li>
+  <li><span><b>Your on/off switch.</b> The star button in the quick-settings pull-down, or the star widget on your home screen.</span></li>
+</ol>
+
+<h2>DURING THE FLIGHT</h2>
+<ol class="list">
+  <li><span>Pause Handloft before you touch the screen with your fingers.</span></li>
+  <li><span>Good light and an arm's length work best. Sideways works too.</span></li>
+  <li><span>Prefer stillness? Turn on Calm mode on the main screen.</span></li>
+</ol>
+
+<p style="text-align:center;margin-top:26px"><button class="board" onclick="finish()">READY FOR DEPARTURE</button></p>
+<footer>A KITHE PRODUCT · THANK YOU FOR FLYING HANDLOFT</footer>
 </div>
 
 <script>
-const NS = 'http://www.w3.org/2000/svg';
-const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const C = { skin: css('--skin'), fold: css('--fold'), gold: css('--gold'), tap: css('--tap'), pinch: css('--pinch'),
-  ring: css('--ring'), soft: css('--soft'), line: css('--line'), card: css('--card'), bg: css('--bg'), ink: css('--ink') };
-const el = (tag, a = {}, kids = []) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); kids.forEach(k => e.appendChild(k)); return e };
-const finger = (d, color = C.skin, w = 13) => el('path', { d, stroke: color, 'stroke-width': w, 'stroke-linecap': 'round', fill: 'none' });
+function finish(){ try { WH.done() } catch (e) { location.hash = "done" } }
 
-// A hand seen palm-on, in a 120 x 140 box. f = [thumb, index, middle, ring, pinky]: 'up', 'down' (folded) or special shapes.
-function hand(f, extra = []) {
-  const g = el('g');
-  g.appendChild(el('rect', { x: 32, y: 62, width: 58, height: 56, rx: 18, fill: C.skin }));
-  g.appendChild(el('rect', { x: 42, y: 108, width: 38, height: 26, rx: 10, fill: C.skin })); // wrist
-  const base = [[0], [40, 66], [54, 64], [68, 66], [82, 70]];
-  const len = [0, 40, 46, 40, 30];
-  for (let i = 1; i <= 4; i++) {
-    const [x, y] = base[i];
-    if (f[i] === 'up') g.appendChild(finger(`M${x} ${y} L${x + (i - 2.5) * 2} ${y - len[i]}`));
-    else if (f[i] === 'down') g.appendChild(finger(`M${x} ${y + 2} L${x} ${y - 6}`, C.fold));
-    else if (f[i] === 'pinch') g.appendChild(finger(`M${x} ${y} Q${x - 2} ${y - 26} ${x - 14} ${y - 24}`));
+// the compass star's facets (the logo's own geometry), drawn into every star on the card
+var P=[[200,30],[182.4,157.5],[126.5,126.5],[157.5,182.4],[30,200],[157.5,217.6],[126.5,273.5],[182.4,242.5],[200,370],[217.6,242.5],[273.5,273.5],[242.5,217.6],[370,200],[242.5,182.4],[273.5,126.5],[217.6,157.5]],facets="";
+for(var i=0;i<16;i+=2){var t=P[i],l=P[(i+15)%16],r=P[(i+1)%16];
+  facets+='<polygon fill="#FFFFFF" points="200,200 '+l+' '+t+'"/><polygon fill="#5BB4E5" points="200,200 '+t+' '+r+'"/>';}
+document.querySelector("header .pts").innerHTML=facets;
+var rimmed='<g stroke="#FFFFFF" stroke-width="68" stroke-linejoin="round">'+facets+'</g><g stroke="#0B2A4A" stroke-width="38" stroke-linejoin="round">'+facets+'</g>'+facets+
+  '<circle cx="200" cy="200" r="42" fill="#fff"/><circle cx="200" cy="200" r="34" fill="#0B2A4A"/><circle cx="200" cy="200" r="22" fill="#FF8A3D"/>';
+document.querySelectorAll(".pstar").forEach(function(s){s.innerHTML=rimmed;});
+
+var reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function setP(sp,p){
+  p=Math.max(0,Math.min(1,p)); sp.style.setProperty("--p",p.toFixed(3)); sp._p=p;
+  var ctl=sp.querySelector("[role=slider]"); if(ctl) ctl.setAttribute("aria-valuenow",Math.round(p*100));
+  if(sp.id==="s6") sp.classList.toggle("lit",p>.85);
+  if(sp.id==="s3"&&p<.05) sp._turned=false;
+}
+// drag helper: turns a pointer drag on el into 0..1 through fn(event) -> p
+function drag(el,sp,fn){
+  el.addEventListener("pointerdown",function(e){
+    e.preventDefault(); el.setPointerCapture(e.pointerId); sp._touched=true; setP(sp,fn(e));
+    function mv(e){setP(sp,fn(e));}
+    function up(){el.removeEventListener("pointermove",mv);el.removeEventListener("pointerup",up);el.removeEventListener("pointercancel",up);}
+    el.addEventListener("pointermove",mv);el.addEventListener("pointerup",up);el.addEventListener("pointercancel",up);
+  });
+  el.addEventListener("keydown",function(e){
+    var d={ArrowRight:.1,ArrowUp:.1,ArrowLeft:-.1,ArrowDown:-.1}[e.key]; if(d===undefined) return;
+    e.preventDefault(); sp._touched=true; setP(sp,(sp._p||0)+d);
+  });
+}
+document.querySelectorAll(".spread").forEach(function(sp){
+  var tr=sp.querySelector(".track"), lev=sp.querySelector(".lever"), dial=sp.querySelector(".dial"), push=sp.querySelector(".push");
+  setP(sp,sp.id==="s1"?.5:0);
+  if(tr){var y=tr.classList.contains("y"), knob=tr.querySelector(".knob");
+    drag(knob,sp,function(e){var b=tr.getBoundingClientRect(); return y?1-(e.clientY-b.top-17)/(b.height-34):(e.clientX-b.left-29)/(b.width-58);});}
+  if(lev) drag(lev,sp,function(e){var b=lev.getBoundingClientRect(); var a=Math.atan2(e.clientX-(b.left+b.width/2),(b.bottom-10)-e.clientY)*180/Math.PI; return (a+40)/80;});
+  if(dial) drag(dial,sp,function(e){var b=dial.getBoundingClientRect(); var a=Math.atan2(e.clientX-(b.left+b.width/2),(b.top+b.height/2)-e.clientY)*180/Math.PI; if(a<0) a=(sp._p||0)>.5?180:0; return a/180;});
+  if(push){
+    function press(){ if(sp._busy) return; sp._busy=true; sp._touched=true; push.classList.add("down");
+      var t0=performance.now();
+      (function f(now){var k=(now-t0)/420; setP(sp,k<.5?k*2:2-k*2); if(k<1) requestAnimationFrame(f); else {setP(sp,0); push.classList.remove("down"); sp._busy=false;}
+        if(k>=.45&&!sp.classList.contains("hit")){sp.classList.add("hit"); setTimeout(function(){sp.classList.remove("hit");},820);} })(t0);
+    }
+    push.addEventListener("click",press);
   }
-  if (f[0] === 'side') g.appendChild(finger('M36 100 L16 74'));
-  else if (f[0] === 'fold') g.appendChild(finger('M38 98 Q50 92 62 90', C.fold));
-  else if (f[0] === 'up') g.appendChild(finger('M34 70 L34 30'));
-  else if (f[0] === 'pinch') g.appendChild(finger('M36 100 Q18 80 26 44'));
-  extra.forEach(e => g.appendChild(e));
-  return g;
-}
-const arrow = (x1, y1, x2, y2, c = C.gold) => {
-  const a = Math.atan2(y2 - y1, x2 - x1), h = 8;
-  return el('g', {}, [el('line', { x1, y1, x2, y2, stroke: c, 'stroke-width': 4, 'stroke-linecap': 'round' }),
-    el('path', { d: `M${x2} ${y2} L${x2 - h * Math.cos(a - .5)} ${y2 - h * Math.sin(a - .5)} M${x2} ${y2} L${x2 - h * Math.cos(a + .5)} ${y2 - h * Math.sin(a + .5)}`,
-      stroke: c, 'stroke-width': 4, 'stroke-linecap': 'round', fill: 'none' })]);
-};
-// "hold" ring with a label, drawn around the hand
-const hold = (label) => el('g', {}, [
-  el('circle', { cx: 60, cy: 82, r: 70, fill: 'none', stroke: C.line, 'stroke-width': 5 }),
-  el('circle', { cx: 60, cy: 82, r: 70, fill: 'none', stroke: C.ring, 'stroke-width': 5, 'stroke-dasharray': '330 440',
-    transform: 'rotate(-90 60 82)', 'stroke-linecap': 'round' }),
-  text(label, 60, 168, 15, C.ring)]);
-function text(s, x, y, size = 14, fill = C.ink, anchor = 'middle', weight = 700) {
-  const t = el('text', { x, y, 'font-size': size, fill, 'text-anchor': anchor, 'font-weight': weight, 'font-family': 'system-ui, sans-serif' }); t.textContent = s; return t;
-}
-const dot = (x, y, c = '#fff') => el('g', {}, [el('circle', { cx: x, cy: y, r: 7, fill: c, stroke: '#000', 'stroke-width': 2 })]);
-
-// ---- the six signs (plus the fist that does nothing) ----
-const SIGNS = [
-  { do: 'Move the dot', how: 'Point with your index finger', f: ['fold', 'up', 'down', 'down', 'down'],
-    extra: [dot(108, 18), el('path', { d: 'M96 30 Q104 22 106 22', stroke: C.soft, 'stroke-width': 2, fill: 'none', 'stroke-dasharray': '3 4' })] },
-  { do: 'Tap', how: 'Victory sign, hold a moment', f: ['fold', 'up', 'up', 'down', 'down'],
-    extra: [el('circle', { cx: 104, cy: 16, r: 7, fill: C.tap }), el('circle', { cx: 104, cy: 16, r: 14, fill: 'none', stroke: C.tap, 'stroke-width': 2.5, opacity: .7 })] },
-  { do: 'One page', how: 'Pinch, then move up, down or sideways', f: ['pinch', 'pinch', 'up', 'up', 'up'],
-    extra: [el('circle', { cx: 26, cy: 43, r: 7, fill: C.pinch, opacity: .9 }), arrow(8, 30, 8, 4, C.pinch), arrow(8, 56, 8, 82, C.pinch),
-      arrow(-2, 43, -14, 43, C.pinch), arrow(112, 43, 126, 43, C.pinch)] },
-  { do: 'Back', how: 'Open hand, hold 1.5 s', f: ['side', 'up', 'up', 'up', 'up'], hold: '1.5 s' },
-  { do: 'Home', how: 'Thumbs-up, hold a moment', f: ['up', 'down', 'down', 'down', 'down'], hold: '½ s' },
-  { do: 'Cast to TV', how: 'Three fingers, hold 1.5 s', f: ['fold', 'up', 'up', 'up', 'down'], hold: '1.5 s' },
-  { do: 'Nothing', how: 'A fist or a resting hand is ignored', f: ['fold', 'down', 'down', 'down', 'down'], rest: true },
-];
-const signs = document.getElementById('signs');
-SIGNS.forEach(s => {
-  const svg = el('svg', { viewBox: s.hold ? '-14 -2 148 180' : '-10 -6 140 150' });
-  if (s.hold) svg.appendChild(hold(s.hold));
-  svg.appendChild(hand(s.f, s.extra || []));
-  const card = document.createElement('div'); card.className = 'sign' + (s.rest ? ' rest' : '');
-  card.appendChild(svg);
-  card.insertAdjacentHTML('beforeend', `<div class="do">${s.do}</div><div class="how">${s.how}</div>`);
-  signs.appendChild(card);
 });
-
-// ---- hero: phone on a stand, the hand, the distance ----
-(function hero() {
-  const h = document.getElementById('hero');
-  h.appendChild(el('rect', { x: 0, y: 196, width: 360, height: 4, rx: 2, fill: C.line }));
-  // stand + phone
-  h.appendChild(el('path', { d: 'M40 196 L64 150 L88 196', stroke: C.soft, 'stroke-width': 5, fill: 'none', 'stroke-linejoin': 'round' }));
-  h.appendChild(el('rect', { x: 52, y: 40, width: 64, height: 126, rx: 10, fill: C.card, stroke: C.soft, 'stroke-width': 3, transform: 'rotate(-8 84 103)' }));
-  h.appendChild(el('circle', { cx: 86, cy: 50, r: 3, fill: C.gold, transform: 'rotate(-8 84 103)' }));
-  h.appendChild(dot(90, 100));
-  // camera view cone
-  h.appendChild(el('path', { d: 'M88 50 L250 20 L250 150 Z', fill: C.gold, opacity: .08 }));
-  // hand, pointing at the phone, scaled
-  const g = hand(['fold', 'up', 'down', 'down', 'down']); g.setAttribute('transform', 'translate(232 50) scale(.9) rotate(-75 60 80)');
-  h.appendChild(g);
-  // distance
-  h.appendChild(arrow(130, 182, 236, 182)); h.appendChild(arrow(236, 182, 130, 182));
-  h.appendChild(text('30–60 cm', 183, 175, 15, C.gold));
-})();
-
-// ---- quick-settings button ----
-(function tile() {
-  const t = document.getElementById('tile');
-  const tileAt = (x, on, label) => {
-    t.appendChild(el('rect', { x, y: 30, width: 150, height: 64, rx: 32, fill: on ? C.gold : C.card, stroke: C.line, 'stroke-width': 2 }));
-    t.appendChild(el('circle', { cx: x + 32, cy: 62, r: 14, fill: 'none', stroke: on ? C.bg : C.soft, 'stroke-width': 3 }));
-    t.appendChild(el('circle', { cx: x + 32, cy: 62, r: 5, fill: on ? C.bg : C.soft }));
-    t.appendChild(text('Handloft', x + 54, 58, 14, on ? C.bg : C.ink, 'start'));
-    t.appendChild(text(label, x + 54, 77, 12, on ? C.bg : C.soft, 'start', 500));
-  };
-  tileAt(14, true, 'Watching'); tileAt(196, false, 'Paused');
-  t.appendChild(text('Swipe down from the top, tap to switch', 180, 130, 13, C.soft, 'middle', 500));
-})();
-
-// ---- cast ----
-(function cast() {
-  const c = document.getElementById('cast');
-  c.appendChild(el('rect', { x: 170, y: 20, width: 176, height: 108, rx: 8, fill: C.card, stroke: C.soft, 'stroke-width': 3 }));
-  c.appendChild(el('rect', { x: 238, y: 128, width: 40, height: 10, fill: C.soft }));
-  c.appendChild(el('rect', { x: 220, y: 138, width: 76, height: 5, rx: 2, fill: C.soft }));
-  c.appendChild(el('rect', { x: 186, y: 34, width: 144, height: 80, rx: 4, fill: '#20303c' }));
-  c.appendChild(dot(258, 74));
-  c.appendChild(el('rect', { x: 120, y: 92, width: 34, height: 64, rx: 6, fill: C.card, stroke: C.soft, 'stroke-width': 2.5 }));
-  [0, 1, 2].forEach(i => c.appendChild(el('path', { d: `M${150 + i * 9} ${84 - i * 9} q 10 -8 20 0`, stroke: C.gold, 'stroke-width': 3, fill: 'none', 'stroke-linecap': 'round' })));
-  const g = hand(['fold', 'up', 'up', 'up', 'down']); g.setAttribute('transform', 'translate(4 40) scale(.95)'); c.appendChild(g);
-  c.appendChild(text('hold 1.5 s', 62, 192, 14, C.ring));
-})();
-
-// ---- tips ----
-const TIPS = [
-  ['Pause before you touch', 'Tap the quick-settings button so it says Paused before using the phone with your fingers.', 'pause'],
-  ['Arm\'s length, good light', 'About 30 to 60 cm away, light on your hand, not a bright window behind you.', 'sun'],
-  ['Sideways works too', 'Turn the phone (auto-rotate on): the dot and the taps turn with it.', 'turn'],
-  ['YouTube buttons stuck on?', 'YouTube › your picture › Settings › Accessibility › turn off Accessibility player.', 'play'],
-  ['Self-test', 'On the main screen: "Start the self-test". Normal use is not the test: press that button. 16 short steps, about 3 minutes, alone.', 'check'],
-];
-const icon = k => {
-  const s = el('svg', { viewBox: '0 0 44 44', width: 44, height: 44 });
-  s.appendChild(el('rect', { x: 0, y: 0, width: 44, height: 44, rx: 12, fill: '#232c34' }));
-  const P = { stroke: C.gold, 'stroke-width': 3, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
-  if (k === 'pause') { s.appendChild(el('line', { x1: 17, y1: 13, x2: 17, y2: 31, ...P })); s.appendChild(el('line', { x1: 27, y1: 13, x2: 27, y2: 31, ...P })) }
-  if (k === 'sun') { s.appendChild(el('circle', { cx: 22, cy: 22, r: 6, ...P })); [0, 45, 90, 135, 180, 225, 270, 315].forEach(a => { const r = a * Math.PI / 180;
-    s.appendChild(el('line', { x1: 22 + 10 * Math.cos(r), y1: 22 + 10 * Math.sin(r), x2: 22 + 14 * Math.cos(r), y2: 22 + 14 * Math.sin(r), ...P })) }) }
-  if (k === 'turn') { s.appendChild(el('rect', { x: 10, y: 15, width: 24, height: 14, rx: 3, ...P })); s.appendChild(el('path', { d: 'M14 11 q8 -6 16 0', ...P })) }
-  if (k === 'play') { s.appendChild(el('path', { d: 'M17 13 L31 22 L17 31 Z', ...P })) }
-  if (k === 'check') { s.appendChild(el('path', { d: 'M12 23 l7 7 l13 -15', ...P })) }
-  return s;
-};
-const tips = document.getElementById('tips');
-TIPS.forEach(([b, t, k]) => { const d = document.createElement('div'); d.className = 'tip'; d.appendChild(icon(k));
-  d.insertAdjacentHTML('beforeend', `<div><b>${b}</b><span>${t}</span></div>`); tips.appendChild(d) });
-
-// ---- paging ----
-const deck = document.getElementById('deck'), pages = [...document.querySelectorAll('.page')];
-const dots = document.getElementById('dots'), next = document.getElementById('next'), back = document.getElementById('back');
-pages.forEach(() => dots.appendChild(document.createElement('i')));
-const at = () => Math.round(deck.scrollLeft / deck.clientWidth);
-function draw() { const i = at(); [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i));
-  back.hidden = i === 0; next.textContent = i === pages.length - 1 ? 'Start' : 'Next' }
-const go = i => deck.scrollTo({ left: i * deck.clientWidth, behavior: 'smooth' });
-deck.addEventListener('scroll', () => requestAnimationFrame(draw));
-window.addEventListener('resize', () => { deck.scrollLeft = at() * deck.clientWidth; draw() });
-next.onclick = () => { const i = at(); if (i < pages.length - 1) go(i + 1); else finish() };
-back.onclick = () => go(Math.max(0, at() - 1));
-function finish() { try { WH.done() } catch (e) { location.hash = 'done' } }
-draw();
+// pop-ups: each page folds flat until it scrolls into view, then its piece stands up, and its mechanism shows itself once
+var io="IntersectionObserver" in window && !reduce ? new IntersectionObserver(function(es){es.forEach(function(e){
+  var sp=e.target; if(!e.isIntersecting) return; io.unobserve(sp);
+  setTimeout(function(){sp.classList.remove("flat");},120);
+  setTimeout(function(){ if(sp._touched) return;
+    if(sp.querySelector(".push")){sp.querySelector(".push").click(); return;}
+    var a=sp._p||0, peak=sp.id==="s1"?.85:.75, t0=performance.now();
+    (function f(now){ if(sp._touched) return; var k=Math.min(1,(now-t0)/1600); var w=Math.sin(k*Math.PI); setP(sp,a+(peak-a)*w); if(k<1) requestAnimationFrame(f);})(t0);
+  },1100);
+});},{threshold:.55}) : null;
+if(io) document.querySelectorAll(".spread").forEach(function(sp){
+  var r=sp.getBoundingClientRect(); if(r.top>innerHeight*.8){sp.classList.add("flat"); io.observe(sp);} });
 </script>
-</body>
-</html>
+
+</body></html>

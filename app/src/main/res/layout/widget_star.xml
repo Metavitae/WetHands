@@ -1,19 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The star widget: a round ocean-blue button with the compass star. Any size: the circle stays round and centred. -->
+<!-- The star widget: one square picture (disc, ring, star) fitted in the middle, so it stays a perfect circle at any size. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
-    <ImageView
-        android:id="@+id/widget_bg"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:scaleType="fitCenter"
-        android:src="@drawable/widget_bg_off" />
+    android:layout_height="match_parent"
+    android:padding="4dp">
     <ImageView
         android:id="@+id/widget_star"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:layout_gravity="center"
+        android:adjustViewBounds="false"
         android:scaleType="fitCenter"
-        android:src="@drawable/ic_launcher_foreground" />
+        android:src="@drawable/widget_preview" />
 </FrameLayout>

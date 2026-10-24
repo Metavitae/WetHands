@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shown in the widget list before the first update: the same round button. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/widget_bg_off" />
+    <item android:drawable="@drawable/ic_launcher_foreground" />
+</layer-list>

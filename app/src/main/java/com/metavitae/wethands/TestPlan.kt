@@ -20,12 +20,12 @@ object TestPlan {
     const val HOLD_MS = 1_000L
 
     val STEPS = listOf(
-        Step("P1", Kind.POINT, "Point: move the dot into the circle and keep it there 1 second.", P(0.5f, 0.5f)),
-        Step("P2", Kind.POINT, "Point: move the dot into the circle and keep it there 1 second.", P(0.2f, 0.2f)),
-        Step("P3", Kind.POINT, "Point: move the dot into the circle and keep it there 1 second.", P(0.8f, 0.85f)),
-        Step("T1", Kind.TAP, "Tap: put the dot on the circle and make the victory sign.", P(0.75f, 0.3f)),
-        Step("T2", Kind.TAP, "Tap: put the dot on the circle and make the victory sign.", P(0.25f, 0.75f)),
-        Step("T3", Kind.TAP, "Tap: put the dot on the circle and make the victory sign.", P(0.5f, 0.92f)),
+        Step("P1", Kind.POINT, "Point: move the star into the circle and keep it there 1 second.", P(0.5f, 0.5f)),
+        Step("P2", Kind.POINT, "Point: move the star into the circle and keep it there 1 second.", P(0.2f, 0.2f)),
+        Step("P3", Kind.POINT, "Point: move the star into the circle and keep it there 1 second.", P(0.8f, 0.85f)),
+        Step("T1", Kind.TAP, "Tap: put the star on the circle and make the victory sign.", P(0.75f, 0.3f)),
+        Step("T2", Kind.TAP, "Tap: put the star on the circle and make the victory sign.", P(0.25f, 0.75f)),
+        Step("T3", Kind.TAP, "Tap: put the star on the circle and make the victory sign.", P(0.5f, 0.92f)),
         Step("S1", Kind.PAGE, "Page UP: pinch, then move your hand up.", expect = "UP"),
         Step("S2", Kind.PAGE, "Page DOWN: pinch, then move your hand down.", expect = "DOWN"),
         Step("S3", Kind.PAGE, "Page LEFT: pinch, then move your hand to the left.", expect = "LEFT"),
