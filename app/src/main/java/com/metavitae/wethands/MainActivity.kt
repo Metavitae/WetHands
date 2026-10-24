@@ -43,6 +43,7 @@ class MainActivity : ComponentActivity() {
 
         col.addView(text("Wet Hands", 24f))
         col.addView(text("Use your phone from a distance with hand signs. The phone stands up, its front camera watches your hand, a dot follows your finger.", 14f))
+        col.addView(button("How to use (pictures)") { startActivity(Intent(this, TutorialActivity::class.java)) })
 
         col.addView(head("Set up (once per phone)"))
         camStep = text(""); col.addView(camStep)
@@ -96,6 +97,8 @@ class MainActivity : ComponentActivity() {
             "• Wet Hands reads the screen only to find your TV on the Cast screen. The camera picture never leaves the phone.", 13f))
 
         setContentView(ScrollView(this).apply { setBackgroundColor(Color.rgb(16, 20, 24)); addView(col) })
+        // First time on this phone: the how-to-use pictures open by themselves.
+        if (savedInstanceState == null && !TutorialActivity.seen(this)) startActivity(Intent(this, TutorialActivity::class.java))
     }
 
     private fun addTile() {

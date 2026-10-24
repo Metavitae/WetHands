@@ -20,6 +20,12 @@
             </intent-filter>
         </activity>
 
+        <!-- The how-to-use pictures: first launch, then from the main screen. Follows the phone's turn. -->
+        <activity
+            android:name=".TutorialActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
         <!-- The self-test: follows the phone's turn so it can run in landscape too. -->
         <activity
             android:name=".TestActivity"
