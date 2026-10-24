@@ -11,8 +11,8 @@ android {
         applicationId = "com.metavitae.wethands"
         minSdk = 30
         targetSdk = 34
-        versionCode = 4
-        versionName = "0.4"
+        versionCode = 5
+        versionName = "0.5"
     }
 
     // Test-only key (not a release key) kept in the repo so every CI build can

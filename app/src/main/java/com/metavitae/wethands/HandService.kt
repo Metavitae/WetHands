@@ -165,7 +165,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
     fun stopTracking() {
         if (!running) return
         running = false
-        stroke = null; piecesBusy = false
+        stroke = null; piecesBusy = false; rescueFrom = null
         registry.currentState = Lifecycle.State.CREATED // releases the camera
         runCatching { ProcessCameraProvider.getInstance(this).get().unbindAll() }
         exec.execute { landmarker?.close(); landmarker = null }
@@ -182,7 +182,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
             HandLandmarker.HandLandmarkerOptions.builder()
                 .setBaseOptions(BaseOptions.builder().setModelAssetPath("hand_landmarker.task").setDelegate(d).build())
                 .setNumHands(1)
-                .setMinHandDetectionConfidence(0.4f).setMinHandPresenceConfidence(0.4f).setMinTrackingConfidence(0.4f)
+                .setMinHandDetectionConfidence(0.6f).setMinHandPresenceConfidence(0.6f).setMinTrackingConfidence(0.5f)
                 .setRunningMode(RunningMode.LIVE_STREAM)
                 .setResultListener { r, _ -> handle(r) }
                 .setErrorListener { e -> error("tracker: ${e.message}") }
@@ -197,8 +197,9 @@ class HandService : AccessibilityService(), LifecycleOwner {
         val seen = r.landmarks().firstOrNull()?.map { P(it.x(), it.y(), it.z()) }
         val size = seen?.let { Gestures.handSize(it) } ?: 0f
         if (seen != null) lastSize = size
-        // A hand this big is holding or typing on the phone, not pointing at it from arm's length: ignored.
-        val lm = seen?.takeIf { size <= Gestures.TOO_CLOSE }
+        // A hand this big is holding or typing on the phone; this small is not the pointing hand (far away, or
+        // something else read as a hand). Both ignored.
+        val lm = seen?.takeIf { size <= Gestures.TOO_CLOSE && size >= Gestures.TOO_SMALL }
         if (seen != null && lm == null) tooClose++
         val g = lm?.let { Gestures.classify(it) }
         if (lm != null) handFrames++
@@ -236,6 +237,8 @@ class HandService : AccessibilityService(), LifecycleOwner {
     private var dragApp = ""
     private var piecesBusy = false
     private var lifting = false
+    // If Android cancels a drag midway, the rest is sent as one quick swipe when the pinch opens.
+    private var rescueFrom: FloatArray? = null
 
     private fun px(p: P) = floatArrayOf((p.x * screenW).coerceIn(1f, screenW - 1f), (p.y * screenH).coerceIn(1f, screenH - 1f))
 
@@ -244,14 +247,14 @@ class HandService : AccessibilityService(), LifecycleOwner {
         when (d.touch) {
             Pointer.Touch.DOWN -> {
                 if (stroke != null) return
-                lifting = false; dragTarget = at; strokeEnd = at
+                lifting = false; dragTarget = at; strokeEnd = at; rescueFrom = null
                 dragFrom = "${at[0].toInt()},${at[1].toInt()}"; dragApp = topApp
                 val s = GestureDescription.StrokeDescription(Path().apply { moveTo(at[0], at[1]) }, 0, 30, true)
                 stroke = s
                 send(s, false)
             }
             Pointer.Touch.MOVE -> { dragTarget = at; pump() }
-            Pointer.Touch.UP -> { dragTarget = at; lifting = true; pump() }
+            Pointer.Touch.UP -> { dragTarget = at; lifting = true; if (rescueFrom != null) rescue() else pump() }
         }
     }
 
@@ -278,9 +281,25 @@ class HandService : AccessibilityService(), LifecycleOwner {
             override fun onCancelled(g: GestureDescription?) {
                 piecesBusy = false; stroke = null
                 record("drag", "$dragFrom to ${strokeEnd[0].toInt()},${strokeEnd[1].toInt()}", dragApp, "CANCELLED")
+                if (last) rescueFrom = null else { rescueFrom = strokeEnd; if (lifting) rescue() }
             }
         }, null)
         if (!ok) { piecesBusy = false; stroke = null; record("drag", dragFrom, dragApp, "REFUSED") }
+    }
+
+    /** The rest of a cancelled drag, as one quick swipe from where it was cut to where the pinch opened. */
+    private fun rescue() {
+        val from = rescueFrom ?: return
+        rescueFrom = null
+        val to = dragTarget
+        if (kotlin.math.hypot(to[0] - from[0], to[1] - from[1]) < 20f) return
+        val path = Path().apply { moveTo(from[0], from[1]); lineTo(to[0], to[1]) }
+        val where = "${from[0].toInt()},${from[1].toInt()} to ${to[0].toInt()},${to[1].toInt()}"
+        dispatchGesture(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path, 0, 200)).build(),
+            object : AccessibilityService.GestureResultCallback() {
+                override fun onCompleted(g: GestureDescription?) { record("rescue", where, dragApp, "done") }
+                override fun onCancelled(g: GestureDescription?) { record("rescue", where, dragApp, "CANCELLED") }
+            }, null)
     }
 
     /** BACK or HOME, as if the phone's own button was pressed. */

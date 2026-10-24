@@ -132,11 +132,29 @@ class PointerTest {
 
     private fun pin(x: Float, y: Float, ratio: Float = 0.1f, reach: Float = 1.2f) = Pinch(ratio, reach, P(x, y))
 
-    /** Holds the pinch from t until the finger goes down; returns that time. */
+    /** Holds the pinch from t, starting to move it, until the finger goes down; returns that time. */
     private fun pinchDown(p: Pointer, from: Long, at: Pinch): Long {
         var t = from
-        while (p.frame("OTHER", tip, t, at).drag?.touch != Pointer.Touch.DOWN) { t += 33; assert(t - from < 400) { "no finger down" } }
+        var k = 0
+        while (p.frame("OTHER", tip, t, at.copy(point = P(at.point.x, at.point.y - 0.004f * k))).drag?.touch != Pointer.Touch.DOWN) {
+            t += 33; k++; assert(t - from < 500) { "no finger down" }
+        }
         return t
+    }
+
+    @Test fun stillPinchNeverTouches() {
+        val p = Pointer()
+        p.frame("POINT", tip, 0)
+        for (t in 33L..1500L step 33) assertNull(p.frame("OTHER", tip, t, pin(0.3f, 0.6f)).drag)
+        assertNull(p.frame("POINT", tip, 1533, pin(0.3f, 0.6f, ratio = 0.6f)).drag) // opened: no lift, nothing was down
+        var tapped = false
+        for (t in 1566L..1900L step 33) if (p.frame("PEACE", tip, t).tap != null) tapped = true
+        assert(tapped) { "a still pinch must not block the next tap" }
+    }
+
+    @Test fun lowerScreenNeedsHandOnlyAtTwoThirdsOfThePicture() {
+        assertEquals(1f, Gestures.toScreen(P(0.5f, 0.68f)).y, 1e-4f)
+        assertEquals(0f, Gestures.toScreen(P(0.5f, 0.08f)).y, 1e-4f)
     }
 
     @Test fun pinchDragsAndLetsGo() {

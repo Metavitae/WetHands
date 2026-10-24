@@ -41,6 +41,9 @@ object Gestures {
      */
     const val TOO_CLOSE = 0.45f
 
+    /** Below this size it is not the user's pointing hand (that measured 0.08-0.19 in v0.4); stray Backs fired at 0.04-0.07. */
+    const val TOO_SMALL = 0.08f
+
     fun handSize(lm: List<P>): Float = hypot(lm[9].x - lm[0].x, lm[9].y - lm[0].y)
 
     /** Thumb stretched upward (tip above its middle joint, above its base, and well above the index knuckle). In a fist it rests across the fingers. */
@@ -56,12 +59,20 @@ object Gestures {
         P((lm[4].x + lm[8].x) / 2, (lm[4].y + lm[8].y) / 2))
 
     /**
+     * The screen's top and bottom edges match these heights in the camera picture. Kept high so that
+     * reaching the bottom of the screen doesn't push the wrist out of the picture (v0.4 used 0.2-0.8
+     * and drags in the lower half of the screen failed).
+     */
+    const val TOP = 0.08f
+    const val BOTTOM = 0.68f
+
+    /**
      * Camera point -> screen point (0..1). The middle of the picture covers the whole screen
      * (so the dot reaches the edges without the hand leaving the picture), and left/right is
      * mirrored so the dot moves the way the hand moves when the front camera faces the person.
      */
-    fun toScreen(p: P, margin: Float = 0.2f): P {
-        val x = (p.x - margin) / (1 - 2 * margin); val y = (p.y - margin) / (1 - 2 * margin)
+    fun toScreen(p: P, margin: Float = 0.2f, top: Float = TOP, bottom: Float = BOTTOM): P {
+        val x = (p.x - margin) / (1 - 2 * margin); val y = (p.y - top) / (bottom - top)
         return P(min(1f, max(0f, 1 - x)), min(1f, max(0f, y)))
     }
 }
@@ -97,8 +108,9 @@ class OneEuro(private val minCutoff: Float = 0.6f, private val beta: Float = 4f,
  * - POINT: the dot follows the index fingertip (One Euro filter, and it ignores moves smaller than [deadZone]).
  * - PEACE held for [holdMs]: one tap where the dot was just BEFORE the second finger rose
  *   (raising it nudges the index tip). The next tap needs the sign dropped first.
- * - PINCH (thumb tip on index tip): finger down where the dot is; the drag follows the hand's movement
- *   (not the pinch point itself, so closing the pinch doesn't jump); opening the pinch lifts the finger.
+ * - PINCH (thumb tip on index tip) and MOVE: the finger goes down where the dot is only once the hand starts
+ *   moving, so the app can't take it for a press-and-hold; the drag follows the hand's movement (not the pinch
+ *   point itself, so closing the pinch doesn't jump); opening the pinch lifts the finger. A still pinch does nothing.
  * - OPEN hand held for [signMs] = Back, THUMB (thumbs-up) held for [signMs] = Home. Once each; change sign to repeat.
  *   A fist does nothing: it is what a resting hand does (it fired Home by accident in v0.2).
  * - For [quietMs] after any tap, Back, Home or drag, no tap, Back, Home or new pinch fires (the hand relaxing after
@@ -124,6 +136,8 @@ class Pointer(
         /** Drags are kept inside these screen shares, away from the edges. */
         const val EDGE_X = 0.02f
         const val EDGE_Y = 0.04f
+        /** How far (share of the screen) the pinched hand moves before the finger goes down. */
+        const val START_MOVE = 0.01f
     }
     enum class Look { HIDDEN, POINTING, WAITING, ARMED, TAPPED, DRAGGING }
     enum class Touch { DOWN, MOVE, UP }
@@ -148,6 +162,7 @@ class Pointer(
     private var pinchSince = -1L
     private var pinchGapUntil = -1L
     private var actionLock = false
+    private var touched = false
 
     /** gesture = null when no hand is seen. tip = index fingertip, pinch.point in screen units (0..1). */
     fun frame(rawGesture: String?, tip: P?, now: Long, pinch: Pinch? = null): Out {
@@ -170,18 +185,26 @@ class Pointer(
                 x = x.coerceIn(EDGE_X, 1 - EDGE_X); y = y.coerceIn(EDGE_Y, 1 - EDGE_Y)
                 dragAnchor = P(x, y); dragStart = pinch.point
                 fx.reset(); fy.reset(); fx.filter(x, now); fy.filter(y, now)
-                return Out(x, y, Look.DRAGGING, null, null, Drag(Touch.DOWN, P(x, y)))
+                touched = false
+                return Out(x, y, Look.DRAGGING, null)
             }
             val tx = (dragAnchor.x + pinch.point.x - dragStart.x).coerceIn(EDGE_X, 1 - EDGE_X)
             val ty = (dragAnchor.y + pinch.point.y - dragStart.y).coerceIn(EDGE_Y, 1 - EDGE_Y)
-            x = fx.filter(tx, now); y = fy.filter(ty, now)
+            val sx = fx.filter(tx, now); val sy = fy.filter(ty, now)
+            if (!touched) {
+                if (hypot(tx - dragAnchor.x, ty - dragAnchor.y) < START_MOVE) return Out(x, y, Look.DRAGGING, null)
+                touched = true
+                return Out(x, y, Look.DRAGGING, null, null, Drag(Touch.DOWN, dragAnchor))
+            }
+            x = sx; y = sy
             return Out(x, y, Look.DRAGGING, null, null, Drag(Touch.MOVE, P(x, y)))
         }
         if (dragging && (rawGesture != null || now - lastHand > dragLostMs)) {
             dragging = false
             recent.clear(); recent.addLast(Triple(now, x, y))
-            quietUntil = now + quietMs
             pinchGapUntil = now + pinchGapMs
+            if (!touched) return Out(x, y, Look.WAITING, null) // a still pinch: nothing touched
+            quietUntil = now + quietMs
             return Out(x, y, Look.WAITING, null, null, Drag(Touch.UP, P(x, y)))
         }
         if (dragging) return Out(x, y, Look.DRAGGING, null) // hand lost a moment: keep the finger down
