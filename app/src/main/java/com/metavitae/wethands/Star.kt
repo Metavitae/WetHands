@@ -292,6 +292,7 @@ class StarView(c: Context) : View(c) {
                 star(canvas); core(canvas); canvas.restore()
                 if (p in 0.4f..0.95f) core(canvas, 0.6f, 160)     // keep the tap spot marked while the star is away
             }
+            Sign.WAKE -> { lockedStar(canvas, true, 0f) }   // drawn in onDraw; never reaches here
         }
     }
 }
