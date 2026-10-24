@@ -15,7 +15,8 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:screenOrientation="portrait">
+            android:screenOrientation="portrait"
+            android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -23,6 +24,11 @@
         </activity>
 
         <!-- The how-to-use pictures: first launch, then from the main screen. Follows the phone's turn. -->
+        <!-- The old setup screen with live numbers, for the test phones (long-press the brand on Home). -->
+        <activity
+            android:name=".LabActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
         <activity
             android:name=".TutorialActivity"
             android:exported="false"

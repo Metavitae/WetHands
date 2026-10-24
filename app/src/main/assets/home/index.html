@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Handloft</title>
+<!-- Handloft Home and setup (CC, Oct 24 2026), copied from Chat's board "Home and setup" (Compass Star Logo artifact, Home.dc.html,
+     version 18 with the compass dial and N E S W). Same classes and values as the board; only the phone frame is gone and the
+     pieces are wired to the app through HL (MainActivity). Three looks: BOARDING PASS (setup gates), FLIGHT DECK (resting),
+     IN FLIGHT (watching); ASLEEP added for the fist pause. Colours: the Look Guide tokens only. -->
+<style>
+@font-face{font-family:'Jost';src:url(jost.ttf);font-weight:100 900}
+html,body{margin:0;height:100%;background:#F1E6C9;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.pl{fill:#FFFFFF}.pd{fill:#5BB4E5}
+.k1 .pl,.k1 .pd{fill:#FFFFFF;stroke:#FFFFFF;stroke-width:68;stroke-linejoin:round}
+.k2 .pl,.k2 .pd{fill:#0B2A4A;stroke:#0B2A4A;stroke-width:38;stroke-linejoin:round}
+.bd{position:relative;font-family:'Jost','Futura','Century Gothic',sans-serif;color:#0B2A4A;height:100%}
+.bd *{box-sizing:border-box}
+.pc{min-height:100%;padding:0 20px 20px;display:flex;flex-direction:column;color:#0B2A4A}
+.band{margin:0 -20px;padding-top:10px}
+.band i{display:block;height:7px;background:#0B2A4A}
+.band i+i{height:4px;margin-top:3px;background:#5BB4E5}
+.band i+i+i{height:4px;margin-top:3px;background:#FF8A3D}
+.brand{display:flex;align-items:center;justify-content:space-between;margin-top:14px;font-weight:600;font-size:14px;letter-spacing:.22em}
+.brand div{display:flex;align-items:center;gap:9px}
+.brand span{font-size:10.5px;letter-spacing:.2em;color:#2F5A80}
+.eb{font-size:11px;letter-spacing:.26em;color:#2F5A80;font-weight:600}
+.h1{margin:4px 0 6px;font-size:27px;font-weight:600;line-height:1.08;letter-spacing:.01em}
+.p{margin:0;font-size:13px;line-height:1.4;color:#2F5A80}
+.tk{position:relative;display:flex;gap:11px;align-items:center;padding:11px 12px 11px 14px;background:#FBF6EA;border-radius:14px;box-shadow:inset 0 0 0 1.5px #0B2A4A}
+.tk::before,.tk::after{content:'';position:absolute;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:#F1E6C9;box-shadow:inset 0 0 0 1.5px #0B2A4A}
+.tk::before{left:-8px;clip-path:inset(0 0 0 50%)}
+.tk::after{right:-8px;clip-path:inset(0 50% 0 0)}
+.tk.act{box-shadow:inset 0 0 0 2.5px #FF8A3D}
+.gate{flex:none;width:44px;text-align:center;border-right:1.5px dashed #0B2A4A;padding-right:11px;font-size:9.5px;letter-spacing:.18em;font-weight:600;line-height:1.1;color:#2F5A80}
+.gate b{display:block;font-size:24px;letter-spacing:0;color:#0B2A4A}
+.st{display:flex;flex-direction:column;gap:2px;min-width:0}
+.st b{font-size:15px;font-weight:600;letter-spacing:.08em}
+.st span{font-size:12px;line-height:1.3;color:#2F5A80}
+.stamp{align-self:flex-start;margin-top:2px;padding:2px 9px;border-radius:10px;font-size:10px;font-weight:600;letter-spacing:.18em}
+.cl{background:#5BB4E5;color:#0B2A4A}
+.bo{background:#FF8A3D;color:#0B2A4A}
+.pill{align-self:flex-start;margin-top:6px;padding:0 14px;height:30px;border-radius:15px;display:flex;align-items:center;background:#0B2A4A;font-size:11px;font-weight:600;letter-spacing:.16em;color:#F1E6C9;border:0;font-family:inherit}
+.btn1{height:54px;border-radius:27px;background:#0B2A4A;color:#F1E6C9;font-weight:600;letter-spacing:.16em;font-size:15px;display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 24px}
+.btn1 s{width:38px;height:38px;border-radius:50%;background:#FF8A3D;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.btn1.off{opacity:.45}
+.btn2{height:54px;border-radius:27px;box-shadow:inset 0 0 0 2.5px #0B2A4A;color:#0B2A4A;font-weight:600;letter-spacing:.16em;font-size:15px;display:flex;align-items:center;justify-content:center}
+.lnk{font-size:12.5px;color:#2F5A80;text-decoration:underline;text-align:center}
+.row2{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 4px;border-top:1.5px dashed #0B2A4A}
+.row2 b{display:block;font-size:13px;font-weight:600;letter-spacing:.14em}
+.row2 span{font-size:12px;color:#2F5A80}
+.tg{flex:none;width:44px;height:26px;border-radius:13px;box-shadow:inset 0 0 0 2px #0B2A4A;position:relative;transition:background .2s}
+.tg::after{content:'';position:absolute;left:4px;top:4px;width:18px;height:18px;border-radius:50%;background:#0B2A4A;transition:left .2s,background .2s}
+.tg.on{background:#0B2A4A}
+.tg.on::after{left:22px;background:#F1E6C9}
+.win{align-self:center;margin-top:20px;position:relative;width:240px;height:240px;border-radius:50%;background:#0B2A4A;padding:28px;box-shadow:0 0 0 3px #F1E6C9,0 0 0 5px #0B2A4A}
+.cp{position:absolute;z-index:2;display:block;width:26px;height:26px;border-radius:50%;background:#F1E6C9;color:#0B2A4A;text-align:center;font-size:16px;line-height:26px;font-weight:600;letter-spacing:0;box-shadow:0 0 0 1.5px #0B2A4A}
+.win::before{content:'';position:absolute;inset:3px;border-radius:50%;background:repeating-conic-gradient(#F1E6C9 0 1.2deg,transparent 1.2deg 7.5deg)}
+.win div{position:relative;width:184px;height:184px;border-radius:50%;overflow:hidden;background:linear-gradient(#4FA9E0,#A9D8F2 62%,#E1F1FB)}
+.win svg{position:absolute;left:0;top:0}
+.flap{display:flex;justify-content:center;gap:3px;margin-top:16px}
+.flap b{width:23px;height:32px;border-radius:4px;background:#0B2A4A;color:#F1E6C9;font-size:20px;font-weight:600;display:flex;align-items:center;justify-content:center;position:relative}
+.flap b::after{content:'';position:absolute;left:0;right:0;top:50%;height:1px;background:#F1E6C9;opacity:.35}
+.flap.o b{background:#FF8A3D;color:#0B2A4A}
+.say{margin:10px 0 0;text-align:center;font-size:14.5px;line-height:1.35;color:#2F5A80}
+
+/* App-only pieces (not on the board, same language): a flap tile turning, the help ticket, the asleep star, tap feedback. */
+.flap b.turn{animation:turn .32s ease-in-out}
+@keyframes turn{0%{transform:scaleY(1)}50%{transform:scaleY(.08)}100%{transform:scaleY(1)}}
+.btn1,.btn2,.row2,.pill,.win,.lnk{cursor:pointer}
+.btn1:active,.btn2:active,.pill:active{transform:scale(.98)}
+.row2:active{background:rgba(11,42,74,.06)}
+.help{display:flex;flex-direction:column;gap:8px;margin-top:12px;padding:14px;background:#FBF6EA;border-radius:14px;box-shadow:inset 0 0 0 1.5px #0B2A4A;font-size:12.5px;line-height:1.4;color:#2F5A80}
+.help b{color:#0B2A4A;font-weight:600;letter-spacing:.14em;font-size:11px}
+.help ol{margin:0;padding-left:18px}
+.warn{padding:10px 12px;border-radius:12px;background:#FF8A3D;color:#0B2A4A;font-size:12.5px;line-height:1.35}
+.warn b{display:block;font-weight:600;letter-spacing:.14em;font-size:11px;margin-bottom:2px}
+#starG{transition:transform .5s,opacity .5s}
+.asleep #starG{opacity:.45}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="bd">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="tailG" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#FF8A3D" stop-opacity=".95"/><stop offset=".45" stop-color="#FFFFFF" stop-opacity=".8"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
+<g id="ptsG"><polygon class="pl" points="200,200 200.0,30.0 182.4,157.5"/><polygon class="pd" points="200,200 200.0,30.0 217.6,157.5"/><polygon class="pl" points="200,200 273.5,126.5 217.6,157.5"/><polygon class="pd" points="200,200 273.5,126.5 242.5,182.4"/><polygon class="pl" points="200,200 370.0,200.0 242.5,182.4"/><polygon class="pd" points="200,200 370.0,200.0 242.5,217.6"/><polygon class="pl" points="200,200 273.5,273.5 242.5,217.6"/><polygon class="pd" points="200,200 273.5,273.5 217.6,242.5"/><polygon class="pl" points="200,200 200.0,370.0 217.6,242.5"/><polygon class="pd" points="200,200 200.0,370.0 182.4,242.5"/><polygon class="pl" points="200,200 126.5,273.5 182.4,242.5"/><polygon class="pd" points="200,200 126.5,273.5 157.5,217.6"/><polygon class="pl" points="200,200 30.0,200.0 157.5,217.6"/><polygon class="pd" points="200,200 30.0,200.0 157.5,182.4"/><polygon class="pl" points="200,200 126.5,126.5 157.5,182.4"/><polygon class="pd" points="200,200 126.5,126.5 182.4,157.5"/></g>
+<g id="starFull"><g class="k1"><use href="#ptsG"/></g><g class="k2"><use href="#ptsG"/></g><use href="#ptsG"/></g>
+<g id="core"><circle cx="200" cy="200" r="42" fill="#FFFFFF"/><circle cx="200" cy="200" r="34" fill="#0B2A4A"/><circle cx="200" cy="200" r="22" fill="#FF8A3D"/></g>
+</defs></svg>
+
+<!-- BOARDING PASS: the three gates -->
+<div class="pc" id="pass">
+<div class="band"><i></i><i></i><i></i></div>
+<div class="brand"><div class="logo"><svg width="24" height="24" viewBox="0 0 400 400" style="overflow:visible"><use href="#starFull"/><use href="#core"/></svg>HANDLOFT</div><span>BOARDING PASS</span></div>
+<div class="eb" style="margin-top:20px">ALL ABOARD</div>
+<div class="h1">Three gates to take-off</div>
+<p class="p">Handloft watches your hand through the front camera, so you can fly your phone without touching it. The picture stays on your phone.</p>
+<div style="display:flex;flex-direction:column;gap:10px;margin-top:16px">
+<div class="tk" id="g1"><div class="gate">GATE<b>1</b></div><div class="st"><b>CAMERA</b><span>Your hand is seen here, only here.</span><div class="stamp"></div><button class="pill" data-do="allowCamera">ALLOW CAMERA</button></div></div>
+<div class="tk" id="g2"><div class="gate">GATE<b>2</b></div><div class="st"><b>ACCESSIBILITY</b><span>Lets the star tap and scroll for you.</span><div class="stamp"></div><button class="pill" data-do="openAccessibility">OPEN SETTINGS</button></div></div>
+<div class="tk" id="g3"><div class="gate">GATE<b>3</b></div><div class="st"><b>QUICK BUTTON</b><span>Start or pause from the swipe-down shade.</span><div class="stamp"></div><button class="pill" data-do="addTile">ADD THE BUTTON</button></div></div>
+</div>
+<div class="warn" id="dropped" hidden style="margin-top:12px"><b>GATE 2 CLOSED BY THE PHONE</b>The phone closed Handloft in the background and switched it off. Open settings, turn Handloft off and on again.</div>
+<div class="help" id="help" hidden>
+<b>TROUBLE AT GATE 2</b>
+<ol>
+<li>Tap OPEN SETTINGS, then "Downloaded apps" (or "Installed apps"), then Handloft. Turn it on, then Allow.</li>
+<li>If it says "Restricted setting": tap APP INFO below, then the ⋮ menu at the top right, then "Allow restricted settings", and try again.</li>
+<li>So the phone does not close it later: tap KEEP RUNNING and choose Allow. On Xiaomi and POCO also set App info › Battery saver › No restrictions, and turn on Autostart.</li>
+</ol>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pill" data-do="appInfo">APP INFO</button><button class="pill" data-do="keepRunning">KEEP RUNNING</button></div>
+</div>
+<div style="flex:1;min-height:16px"></div>
+<div class="btn1" id="go1" data-do="start">START WATCHING<s><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 8h9M8 4l4 4-4 4" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></s></div>
+<div class="lnk" style="margin-top:12px" id="helpLink">Trouble at Gate 2? Tap for help.</div>
+</div>
+
+<!-- FLIGHT DECK (resting) and IN FLIGHT (watching): one screen, three states -->
+<div class="pc" id="deck" hidden>
+<div class="band"><i></i><i></i><i></i></div>
+<div class="brand"><div class="logo"><svg width="24" height="24" viewBox="0 0 400 400" style="overflow:visible"><use href="#starFull"/><use href="#core"/></svg>HANDLOFT</div><span id="where">FLIGHT DECK</span></div>
+<div class="win" data-do="toggle"><b class="cp" style="left:107px;top:1px;background:#FF8A3D">N</b><b class="cp" style="left:107px;bottom:1px">S</b><b class="cp" style="top:107px;right:1px">E</b><b class="cp" style="top:107px;left:1px">W</b><div>
+<svg width="184" height="184" viewBox="0 0 184 184"><g fill="#FFFFFF" opacity=".85" id="clouds"><ellipse cx="40" cy="158" rx="52" ry="14"/><ellipse cx="120" cy="168" rx="64" ry="16"/><ellipse cx="150" cy="38" rx="34" ry="8" opacity=".7"/></g>
+<g id="starG" transform="translate(92 92) scale(.36) translate(-200 -200)"><path id="trail" d="M200,200 L-260,160 L-260,240 Z" fill="url(#tailG)" opacity="0"/><g id="lean" transform="rotate(0 200 200)"><use href="#starFull"/></g><use href="#core"/></g></svg>
+</div></div>
+<div class="flap" id="flap"></div>
+<p class="say" id="say">Tap the star to start watching.</p>
+<div style="flex:1;min-height:16px"></div>
+<div class="btn1" id="go2" data-do="toggle">START WATCHING<s><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 8h9M8 4l4 4-4 4" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></s></div>
+<div class="btn2" id="pause" data-do="toggle" hidden>PAUSE</div>
+<div style="margin-top:12px">
+<div class="row2" data-do="calm"><div><b>CALM MODE</b><span>The star keeps perfectly still.</span></div><div class="tg" id="calm"></div></div>
+<div class="row2" data-do="safetyCard"><div><b>SAFETY CARD</b><span>How each sign works.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<div class="row2" data-do="cast"><div><b>YOUR TV</b><span id="tv">Pick it once on the phone's Cast screen.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+</div>
+</div>
+</div>
+<script>
+var $=function(id){return document.getElementById(id)}, S={}, shown="", busy=false;
+function hl(){ return window.HL || null; }
+document.addEventListener("click",function(e){
+  var el=e.target.closest("[data-do]"); if(!el||!hl()) return;
+  var d=el.dataset.do;
+  if(d==="start"){ if(!(S.cam&&S.acc)) return; HL.boarded(); HL.toggle(); }
+  else if(d==="calm") HL.setCalm(!S.calm);
+  else HL[d]();
+  setTimeout(read,250);
+});
+$("helpLink").addEventListener("click",function(){ $("help").hidden=!$("help").hidden; });
+// the old lab screen stays reachable on the test phones: long-press the brand
+document.querySelectorAll(".logo").forEach(function(l){ var t; l.addEventListener("touchstart",function(){t=setTimeout(function(){hl()&&HL.lab();},1200);}); l.addEventListener("touchend",function(){clearTimeout(t);}); });
+
+function stamp(g,done,next){ var s=$(g).querySelector(".stamp"), p=$(g).querySelector(".pill");
+  $(g).classList.toggle("act",!done&&next); s.className="stamp"+(done?" cl":next?" bo":""); s.textContent=done?"CLEARED":next?"NOW BOARDING":""; s.hidden=!done&&!next; p.hidden=done||!next; }
+// split-flap tiles: each letter turns when the word changes
+function flap(word,orange){ var f=$("flap"); f.className="flap"+(orange?" o":"");
+  if(f.dataset.word===word) return; f.dataset.word=word; f.innerHTML="";
+  word.split("").forEach(function(ch,i){var b=document.createElement("b"); b.textContent=ch; f.appendChild(b); setTimeout(function(){b.classList.add("turn");},i*40);}); }
+function render(){
+  var deck=S.cam&&S.acc&&(S.boarded||S.tile);
+  $("pass").hidden=deck; $("deck").hidden=!deck;
+  stamp("g1",S.cam,!S.cam); stamp("g2",S.acc,S.cam&&!S.acc); stamp("g3",S.tile,S.cam&&S.acc&&!S.tile);
+  $("dropped").hidden=!(S.cam&&!S.acc&&S.accListed);
+  $("go1").classList.toggle("off",!(S.cam&&S.acc));
+  var watching=S.running&&!S.asleep, asleep=S.running&&S.asleep;
+  $("where").textContent=S.running?"IN FLIGHT":"FLIGHT DECK";
+  flap(asleep?"ASLEEP":S.running?"WATCHING":"READY",watching);
+  $("say").textContent=asleep?"Hold a fist for 2 seconds to wake it.":watching?"Show your hand to the camera.":"Tap the star to start watching.";
+  $("go2").hidden=S.running; $("pause").hidden=!S.running;
+  $("deck").classList.toggle("asleep",asleep);
+  // in flight the star leans 12 degrees with its trail across the sky, as on the board
+  $("starG").setAttribute("transform",(watching?"translate(108 92)":"translate(92 92)")+" scale("+(asleep?".22":".36")+") translate(-200 -200)");
+  $("lean").setAttribute("transform","rotate("+(watching?12:0)+" 200 200)"); $("trail").setAttribute("opacity",watching?1:0);
+  $("clouds").setAttribute("transform",watching?"translate(-10 0)":"");
+  $("calm").classList.toggle("on",!!S.calm);
+  $("tv").textContent=S.tv?("Three fingers send your screen to "+S.tv+"."):"Pick it once on the phone's Cast screen.";
+}
+function read(){ try{ if(hl()){ S=JSON.parse(HL.state()); render(); } }catch(e){} }
+read(); setInterval(read,500);
+if(!hl()){ S={cam:true,acc:true,tile:true,boarded:true,running:false}; render(); } // preview outside the app
+</script>
+</body>
+</html>

@@ -66,6 +66,8 @@ class HandService : AccessibilityService(), LifecycleOwner {
     override val lifecycle: Lifecycle get() = registry
 
     @Volatile var running = false; private set
+    /** Paused with the fist (the camera still watches for the wake fist). */
+    val asleep: Boolean get() = pointer.asleep
     @Volatile var frames = 0; private set
     @Volatile var handFrames = 0; private set
     @Volatile var taps = 0; private set
