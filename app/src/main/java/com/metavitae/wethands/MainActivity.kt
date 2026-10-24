@@ -88,7 +88,7 @@ class MainActivity : ComponentActivity() {
         col.addView(text(
             "• Point with your index finger: the star follows.\n" +
             "• Victory sign, held a moment: tap under the centre of the star.\n" +
-            "• Pinch (thumb on index tip) and move up, down, left or right: one page that way. Open the pinch before the next.\n" +
+            "• OK ring (thumb and index tips touching, other three fingers up) and move up, down, left or right: one page that way. Open the ring before the next. The star stays where it was.\n" +
             "• Open hand held 1.5 s: Back.\n" +
             "• Thumbs-up held: Home.\n" +
             "• Three fingers (index, middle, ring) held 1.5 s: cast to the TV. Again: stop casting.\n" +

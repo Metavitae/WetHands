@@ -294,4 +294,25 @@ class PointerTest {
         val acts = (1..90).mapNotNull { i -> p.frame("FIST", tip, i * 33L, pin).action }
         assertEquals(emptyList<String>(), acts)
     }
+
+    @Test fun okRingPagesEasierThanTheCurledPinch() {
+        fun pages(ok: Boolean): List<String> {
+            val p = Pointer()
+            p.frame("POINT", tip, 0)
+            return (1..40).mapNotNull { i -> val t = 500L + i * 33; p.frame("OTHER", tip, t, Pinch(0.36f, 0.9f, P(0.5f, 0.5f - i * 0.006f), ok)).flick }
+        }
+        assertEquals(listOf("UP"), pages(true))      // ring at 0.36 with the other fingers up: a page
+        assertEquals(emptyList<String>(), pages(false)) // the same gap with the fingers curled: not a pinch
+    }
+
+    @Test fun starGoesBackWhenTheRingCloses() {
+        val p = Pointer()
+        for (t in 0L..600L step 33) p.frame("POINT", P(0.3f, 0.6f), t)
+        // the index curls in: the star is dragged down a little before the ring is read
+        for (t in 633L..800L step 33) p.frame("POINT", P(0.3f, 0.6f + (t - 600) * 0.0005f), t)
+        var o = p.frame("OTHER", tip, 833, Pinch(0.2f, 0.9f, P(0.5f, 0.5f), true))
+        for (t in 866L..1100L step 33) o = p.frame("OTHER", tip, t, Pinch(0.2f, 0.9f, P(0.5f, 0.5f), true))
+        assertEquals(Pointer.Look.DRAGGING, o.look)
+        assertEquals(0.6f, o.y, 0.02f)
+    }
 }

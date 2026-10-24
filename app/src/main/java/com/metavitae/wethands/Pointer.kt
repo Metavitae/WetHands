@@ -9,8 +9,11 @@ import kotlin.math.sqrt
 /** One hand point, 0..1 across the camera picture (z = rough depth). */
 data class P(val x: Float, val y: Float, val z: Float = 0f)
 
-/** Thumb tip to index tip, as a share of the hand (wrist to middle knuckle); how far the index tip reaches; the pinch point (0..1 picture). */
-data class Pinch(val ratio: Float, val reach: Float, val point: P)
+/**
+ * Thumb tip to index tip, as a share of the hand (wrist to middle knuckle); how far the index tip reaches; the pinch point
+ * (0..1 picture); ok = the OK sign (middle, ring and little finger up), the clear way to pinch.
+ */
+data class Pinch(val ratio: Float, val reach: Float, val point: P, val ok: Boolean = false)
 
 /** Point vs victory sign. Same finger test as Finger Paint Lab (copied, theirs unchanged). */
 object Gestures {
@@ -73,7 +76,14 @@ object Gestures {
     fun pinch(lm: List<P>): Pinch = Pinch(
         d(lm[4], lm[8]) / max(1e-6f, d(lm[0], lm[9])),
         d(lm[0], lm[8]) / max(1e-6f, d(lm[0], lm[5])),
-        P((lm[4].x + lm[8].x) / 2, (lm[4].y + lm[8].y) / 2))
+        P((lm[4].x + lm[8].x) / 2, (lm[4].y + lm[8].y) / 2),
+        okSign(lm))
+
+    /**
+     * The OK sign: middle, ring and little finger straight up. With the other three fingers curled, a pinch looks almost like a
+     * fist to the camera and was hard to read (founder, Oct 24); with them up the ring of thumb and index is clear.
+     */
+    fun okSign(lm: List<P>): Boolean = FINGERS.drop(1).all { (knuckle, tip) -> d(lm[0], lm[tip]) / max(1e-6f, d(lm[0], lm[knuckle])) > EXTEND_RATIO }
 
     /**
      * The screen's top and bottom edges match these heights in the camera picture. Kept high so that
@@ -165,6 +175,11 @@ class Pointer(
         const val PINCH_ON = 0.30f
         const val PINCH_OFF = 0.40f
         const val REACH = 1.05f
+        /** The OK-sign ring closes below OK_ON and opens above OK_OFF: easier than the curled pinch, it can't be mistaken for a fist. */
+        const val OK_ON = 0.40f
+        const val OK_OFF = 0.50f
+        /** When the ring closes, the star goes back to where it was this long before (the index moves as it curls in). */
+        const val PINCH_LOOK_BACK_MS = 300L
         /** How far (share of the screen) the pinched hand must move for a page. */
         const val FLICK_MOVE = 0.10f
     }
@@ -200,8 +215,11 @@ class Pointer(
 
     /** gesture = null when no hand is seen. tip = index fingertip, pinch.point in screen units (0..1). */
     fun frame(rawGesture: String?, tip: P?, now: Long, pinch: Pinch? = null): Out {
-        val closed = rawGesture != null && pinch != null &&
-            (if (dragging) pinch.ratio < PINCH_OFF else pinch.ratio < PINCH_ON && pinch.reach > REACH)
+        val closed = rawGesture != null && pinch != null && when {
+            pinch.ok -> pinch.ratio < (if (dragging) OK_OFF else OK_ON)
+            dragging -> pinch.ratio < PINCH_OFF
+            else -> pinch.ratio < PINCH_ON && pinch.reach > REACH
+        }
         // The pause sign. A hand lost for a moment keeps the count; a new fist after the hand was away starts again.
         // A closed pinch is never the fist (Oct 24: a pinch read as a fist slept the app and paged at the same moment).
         if (rawGesture == "FIST" && !closed) {
@@ -224,7 +242,12 @@ class Pointer(
         if (pinched && pinch != null) {
             sign = gesture; lastHand = now
             peaceSince = -1
-            if (!dragging) { dragging = true; flicked = false; dragStart = pinch.point; return Out(x, y, Look.DRAGGING, null) }
+            if (!dragging) {
+                dragging = true; flicked = false; dragStart = pinch.point
+                // The star goes back to where it was before the index curled in to make the ring.
+                recent.lastOrNull { it.first <= pinchSince - PINCH_LOOK_BACK_MS }?.let { x = it.second; y = it.third }
+                return Out(x, y, Look.DRAGGING, null)
+            }
             val dx = pinch.point.x - dragStart.x; val dy = pinch.point.y - dragStart.y
             if (!flicked && max(abs(dx), abs(dy)) >= FLICK_MOVE) {
                 flicked = true
