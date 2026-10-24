@@ -132,66 +132,9 @@ class PointerTest {
 
     private fun pin(x: Float, y: Float, ratio: Float = 0.1f, reach: Float = 1.2f) = Pinch(ratio, reach, P(x, y))
 
-    /** Holds the pinch from t, starting to move it, until the finger goes down; returns that time. */
-    private fun pinchDown(p: Pointer, from: Long, at: Pinch): Long {
-        var t = from
-        var k = 0
-        while (p.frame("OTHER", tip, t, at.copy(point = P(at.point.x, at.point.y - 0.004f * k))).drag?.touch != Pointer.Touch.DOWN) {
-            t += 33; k++; assert(t - from < 500) { "no finger down" }
-        }
-        return t
-    }
-
-    @Test fun stillPinchNeverTouches() {
-        val p = Pointer()
-        p.frame("POINT", tip, 0)
-        for (t in 33L..1500L step 33) assertNull(p.frame("OTHER", tip, t, pin(0.3f, 0.6f)).drag)
-        assertNull(p.frame("POINT", tip, 1533, pin(0.3f, 0.6f, ratio = 0.6f)).drag) // opened: no lift, nothing was down
-        var tapped = false
-        for (t in 1566L..1900L step 33) if (p.frame("PEACE", tip, t).tap != null) tapped = true
-        assert(tapped) { "a still pinch must not block the next tap" }
-    }
-
     @Test fun lowerScreenNeedsHandOnlyAtTwoThirdsOfThePicture() {
         assertEquals(1f, Gestures.toScreen(P(0.5f, 0.68f)).y, 1e-4f)
         assertEquals(0f, Gestures.toScreen(P(0.5f, 0.08f)).y, 1e-4f)
-    }
-
-    @Test fun pinchDragsAndLetsGo() {
-        val p = Pointer()
-        for (t in 0L..300L step 33) p.frame("POINT", P(0.5f, 0.5f), t)
-        assertNull(p.frame("OTHER", P(0.52f, 0.5f), 333, pin(0.45f, 0.55f)).drag) // not yet: must stay closed a moment
-        val t0 = pinchDown(p, 366, pin(0.45f, 0.55f))
-        assert(t0 - 333 >= 150)
-        var last: Pointer.Drag? = null
-        for (i in 1..15) last = p.frame("OTHER", tip, t0 + i * 33L, pin(0.45f, 0.55f - i * 0.02f)).drag
-        assertEquals(Pointer.Touch.MOVE, last?.touch)
-        assert(last!!.at.y < 0.35f) { "drag did not follow the hand up: ${last.at.y}" }
-        val up = p.frame("POINT", tip, t0 + 600, pin(0.45f, 0.25f, ratio = 0.6f)).drag
-        assertEquals(Pointer.Touch.UP, up?.touch)
-    }
-
-    @Test fun noPinchRightAfterATapOrADrag() {
-        val p = Pointer()
-        p.frame("POINT", tip, 0)
-        var t = 33L
-        while (p.frame("PEACE", tip, t).tap == null) t += 33
-        // The victory sign closes into a pinch while the hand relaxes: no finger down.
-        for (i in 1..30) assertNull(p.frame("OTHER", tip, t + i * 33L, pin(0.3f, 0.6f)).drag)
-        val q = Pointer()
-        q.frame("POINT", tip, 0)
-        val d = pinchDown(q, 33, pin(0.3f, 0.6f))
-        assertEquals(Pointer.Touch.UP, q.frame("POINT", tip, d + 33, pin(0.3f, 0.6f, ratio = 0.6f)).drag?.touch)
-        for (i in 2..10) assertNull(q.frame("OTHER", tip, d + i * 33L, pin(0.3f, 0.6f)).drag) // flicker shut again: ignored
-    }
-
-    @Test fun dragsStayOffTheEdges() {
-        val p = Pointer()
-        p.frame("POINT", P(0.5f, 0.5f), 0)
-        val d = pinchDown(p, 33, pin(0.5f, 0.5f))
-        var last: Pointer.Drag? = null
-        for (i in 1..20) last = p.frame("OTHER", tip, d + i * 33L, pin(0.5f, 0.5f - i * 0.05f)).drag
-        assert(last!!.at.y >= Pointer.EDGE_Y - 1e-4f) { "drag reached the top edge: ${last.at.y}" }
     }
 
     @Test fun relaxedOpenHandIsBackOnlyOnce() {
@@ -211,18 +154,62 @@ class PointerTest {
     @Test fun fistIsNotAPinchAndLongPinchIsNotHome() {
         val p = Pointer()
         p.frame("POINT", tip, 0)
-        assertNull(p.frame("FIST", tip, 33, pin(0.3f, 0.6f, reach = 0.8f)).drag)
+        assertNull(p.frame("FIST", tip, 33, pin(0.3f, 0.6f, reach = 0.8f)).flick)
         val q = Pointer()
         q.frame("POINT", tip, 0)
         for (t in 33L..1500L step 33) assertNull(q.frame("FIST", tip, t, pin(0.3f, 0.6f)).action)
     }
 
-    @Test fun briefHandLossKeepsTheFingerDown() {
+
+    /** Pinch held at `at` from t until it counts (0.15 s), then moved by (dx, dy) over 0.3 s; returns the flicks. */
+    private fun pinchMove(p: Pointer, from: Long, at: P, dx: Float, dy: Float, settle: Int = 6): List<String> {
+        val out = mutableListOf<String>()
+        var t = from
+        repeat(settle) { p.frame("OTHER", tip, t, pin(at.x, at.y)).flick?.let { out += it }; t += 33 }
+        for (i in 1..10) { p.frame("OTHER", tip, t, pin(at.x + dx * i / 10, at.y + dy * i / 10)).flick?.let { out += it }; t += 33 }
+        for (i in 1..10) { p.frame("OTHER", tip, t, pin(at.x + dx, at.y + dy)).flick?.let { out += it }; t += 33 }
+        return out
+    }
+
+    @Test fun pinchAndMoveIsOnePageThatWay() {
+        assertEquals(listOf("UP"), pinchMove(Pointer().also { it.frame("POINT", tip, 0) }, 33, P(0.5f, 0.6f), 0f, -0.3f))
+        assertEquals(listOf("DOWN"), pinchMove(Pointer().also { it.frame("POINT", tip, 0) }, 33, P(0.5f, 0.3f), 0.02f, 0.3f))
+        assertEquals(listOf("LEFT"), pinchMove(Pointer().also { it.frame("POINT", tip, 0) }, 33, P(0.6f, 0.5f), -0.3f, 0.05f))
+        assertEquals(listOf("RIGHT"), pinchMove(Pointer().also { it.frame("POINT", tip, 0) }, 33, P(0.3f, 0.5f), 0.3f, 0f))
+    }
+
+    @Test fun stillOrSmallPinchDoesNothing() {
         val p = Pointer()
         p.frame("POINT", tip, 0)
-        val d = pinchDown(p, 33, pin(0.3f, 0.6f))
-        assertNull(p.frame(null, null, d + 70).drag)
-        assertNull(p.frame(null, null, d + 170).drag)
-        assertEquals(Pointer.Touch.UP, p.frame(null, null, d + 370).drag?.touch)
+        assertEquals(emptyList<String>(), pinchMove(p, 33, P(0.5f, 0.5f), 0f, 0f, settle = 40))
+        val q = Pointer()
+        q.frame("POINT", tip, 0)
+        assertEquals(emptyList<String>(), pinchMove(q, 33, P(0.5f, 0.5f), 0.05f, -0.05f))
+    }
+
+    @Test fun onePagePerPinch() {
+        val p = Pointer()
+        p.frame("POINT", tip, 0)
+        // Keeps moving a long way while still pinched: still one page.
+        assertEquals(listOf("UP"), pinchMove(p, 33, P(0.5f, 0.9f), 0f, -0.8f))
+    }
+
+    @Test fun noPageRightAfterATap() {
+        val p = Pointer()
+        p.frame("POINT", tip, 0)
+        var t = 33L
+        while (p.frame("PEACE", tip, t).tap == null) t += 33
+        // The victory sign closes onto the thumb and the hand moves while relaxing: no page.
+        assertEquals(emptyList<String>(), pinchMove(p, t + 33, P(0.5f, 0.6f), 0f, -0.3f))
+    }
+
+    @Test fun nextPageNeedsThePinchOpened() {
+        val p = Pointer()
+        p.frame("POINT", tip, 0)
+        assertEquals(listOf("UP"), pinchMove(p, 33, P(0.5f, 0.7f), 0f, -0.3f))
+        var t = 33L + 26 * 33
+        for (i in 0..5) { p.frame("POINT", tip, t, pin(0.5f, 0.4f, ratio = 0.6f)); t += 33 } // open
+        t += 1600 // past the quiet moment
+        assertEquals(listOf("UP"), pinchMove(p, t, P(0.5f, 0.7f), 0f, -0.3f))
     }
 }

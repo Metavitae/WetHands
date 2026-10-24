@@ -11,6 +11,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -83,6 +84,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
     private val pointer = Pointer()
     private var dot: DotView? = null
     private var screenW = 1; private var screenH = 1
+    private var imageAnalysis: ImageAnalysis? = null
 
     private val stopReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) = stopTracking()
@@ -102,6 +104,22 @@ class HandService : AccessibilityService(), LifecycleOwner {
     }
 
     override fun onInterrupt() {}
+
+    /** Landscape and back: the dot layer, the touch positions and the camera picture follow the screen. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (!running) return
+        val wm = getSystemService(WindowManager::class.java)
+        val b = wm.currentWindowMetrics.bounds
+        if (b.width() == screenW && b.height() == screenH) return
+        screenW = b.width(); screenH = b.height()
+        dot?.let { v -> (v.layoutParams as? WindowManager.LayoutParams)?.let { lp ->
+            lp.width = screenW; lp.height = screenH; runCatching { wm.updateViewLayout(v, lp) }
+        } }
+        @Suppress("DEPRECATION")
+        imageAnalysis?.targetRotation = wm.defaultDisplay.rotation
+        record("turn", "", "", "${screenW}x$screenH")
+    }
 
     override fun onDestroy() {
         stopTracking()
@@ -154,6 +172,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
                 val ts = maxOf(lastTs + 1, SystemClock.uptimeMillis()); lastTs = ts
                 try { lmk.detectAsync(BitmapImageBuilder(upright).build(), ts) } catch (e: Exception) { error("tracker: ${e.message}") }
             }
+            imageAnalysis = analysis
             try { provider.bindToLifecycle(this, CameraSelector.DEFAULT_FRONT_CAMERA, analysis) }
             catch (e: Exception) { error("camera: ${e.message}") }
         }, mainExecutor)
@@ -165,7 +184,6 @@ class HandService : AccessibilityService(), LifecycleOwner {
     fun stopTracking() {
         if (!running) return
         running = false
-        stroke = null; piecesBusy = false; rescueFrom = null
         registry.currentState = Lifecycle.State.CREATED // releases the camera
         runCatching { ProcessCameraProvider.getInstance(this).get().unbindAll() }
         exec.execute { landmarker?.close(); landmarker = null }
@@ -210,7 +228,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
             dot?.show(out)
             out.tap?.let { tap(it) }
             out.action?.let { button(it) }
-            out.drag?.let { drag(it) }
+            out.flick?.let { page(it) }
         }
     }
 
@@ -228,78 +246,33 @@ class HandService : AccessibilityService(), LifecycleOwner {
         buzz()
     }
 
-    // A drag is one long finger-down, sent in short pieces: each piece starts where the last ended,
-    // and the next is sent only when the last is done (sending early would cancel it).
-    private var stroke: GestureDescription.StrokeDescription? = null
-    private var strokeEnd = floatArrayOf(0f, 0f)
-    private var dragTarget = floatArrayOf(0f, 0f)
-    private var dragFrom = ""
-    private var dragApp = ""
-    private var piecesBusy = false
-    private var lifting = false
-    // If Android cancels a drag midway, the rest is sent as one quick swipe when the pinch opens.
-    private var rescueFrom: FloatArray? = null
-
-    private fun px(p: P) = floatArrayOf((p.x * screenW).coerceIn(1f, screenW - 1f), (p.y * screenH).coerceIn(1f, screenH - 1f))
-
-    private fun drag(d: Pointer.Drag) {
-        val at = px(d.at)
-        when (d.touch) {
-            Pointer.Touch.DOWN -> {
-                if (stroke != null) return
-                lifting = false; dragTarget = at; strokeEnd = at; rescueFrom = null
-                dragFrom = "${at[0].toInt()},${at[1].toInt()}"; dragApp = topApp
-                val s = GestureDescription.StrokeDescription(Path().apply { moveTo(at[0], at[1]) }, 0, 30, true)
-                stroke = s
-                send(s, false)
-            }
-            Pointer.Touch.MOVE -> { dragTarget = at; pump() }
-            Pointer.Touch.UP -> { dragTarget = at; lifting = true; if (rescueFrom != null) rescue() else pump() }
+    /**
+     * About one page in [dir] (UP, DOWN, LEFT, RIGHT = the way the hand moved, like a finger swipe): the finger
+     * slides 70% of the screen, then rests still for a moment before lifting so the app gets no fling and
+     * stops after one page. Kept off the edges (top edge = notification shade, sides and bottom = phone gestures).
+     */
+    private fun page(dir: String) {
+        val w = screenW.toFloat(); val h = screenH.toFloat()
+        val (from, to) = when (dir) {
+            "UP" -> (w / 2 to h * 0.85f) to (w / 2 to h * 0.15f)
+            "DOWN" -> (w / 2 to h * 0.15f) to (w / 2 to h * 0.85f)
+            "LEFT" -> (w * 0.85f to h / 2) to (w * 0.15f to h / 2)
+            else -> (w * 0.15f to h / 2) to (w * 0.85f to h / 2)
         }
-    }
-
-    private fun pump() {
-        val prev = stroke ?: return
-        if (piecesBusy) return
-        val moved = dragTarget[0] != strokeEnd[0] || dragTarget[1] != strokeEnd[1]
-        if (!moved && !lifting) return
-        val path = Path().apply { moveTo(strokeEnd[0], strokeEnd[1]); if (moved) lineTo(dragTarget[0], dragTarget[1]) }
-        val next = prev.continueStroke(path, 0, 30, !lifting)
-        strokeEnd = dragTarget
-        stroke = next
-        send(next, lifting)
-    }
-
-    private fun send(s: GestureDescription.StrokeDescription, last: Boolean) {
-        piecesBusy = true
-        val ok = dispatchGesture(GestureDescription.Builder().addStroke(s).build(), object : AccessibilityService.GestureResultCallback() {
+        val app = topApp
+        val slide = GestureDescription.StrokeDescription(Path().apply { moveTo(from.first, from.second); lineTo(to.first, to.second) }, 0, 450, true)
+        fun done(result: String) = record("page ${dir.lowercase()}", "", app, result)
+        dispatchGesture(GestureDescription.Builder().addStroke(slide).build(), object : AccessibilityService.GestureResultCallback() {
             override fun onCompleted(g: GestureDescription?) {
-                piecesBusy = false
-                if (last) { stroke = null; record("drag", "$dragFrom to ${strokeEnd[0].toInt()},${strokeEnd[1].toInt()}", dragApp, "done") }
-                else pump()
+                val rest = slide.continueStroke(Path().apply { moveTo(to.first, to.second) }, 0, 150, false)
+                dispatchGesture(GestureDescription.Builder().addStroke(rest).build(), object : AccessibilityService.GestureResultCallback() {
+                    override fun onCompleted(g: GestureDescription?) = done("done")
+                    override fun onCancelled(g: GestureDescription?) = done("CANCELLED at the end")
+                }, null)
             }
-            override fun onCancelled(g: GestureDescription?) {
-                piecesBusy = false; stroke = null
-                record("drag", "$dragFrom to ${strokeEnd[0].toInt()},${strokeEnd[1].toInt()}", dragApp, "CANCELLED")
-                if (last) rescueFrom = null else { rescueFrom = strokeEnd; if (lifting) rescue() }
-            }
+            override fun onCancelled(g: GestureDescription?) = done("CANCELLED")
         }, null)
-        if (!ok) { piecesBusy = false; stroke = null; record("drag", dragFrom, dragApp, "REFUSED") }
-    }
-
-    /** The rest of a cancelled drag, as one quick swipe from where it was cut to where the pinch opened. */
-    private fun rescue() {
-        val from = rescueFrom ?: return
-        rescueFrom = null
-        val to = dragTarget
-        if (kotlin.math.hypot(to[0] - from[0], to[1] - from[1]) < 20f) return
-        val path = Path().apply { moveTo(from[0], from[1]); lineTo(to[0], to[1]) }
-        val where = "${from[0].toInt()},${from[1].toInt()} to ${to[0].toInt()},${to[1].toInt()}"
-        dispatchGesture(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path, 0, 200)).build(),
-            object : AccessibilityService.GestureResultCallback() {
-                override fun onCompleted(g: GestureDescription?) { record("rescue", where, dragApp, "done") }
-                override fun onCancelled(g: GestureDescription?) { record("rescue", where, dragApp, "CANCELLED") }
-            }, null)
+        buzz()
     }
 
     /** BACK or HOME, as if the phone's own button was pressed. */
