@@ -200,8 +200,11 @@ class Pointer(
 
     /** gesture = null when no hand is seen. tip = index fingertip, pinch.point in screen units (0..1). */
     fun frame(rawGesture: String?, tip: P?, now: Long, pinch: Pinch? = null): Out {
+        val closed = rawGesture != null && pinch != null &&
+            (if (dragging) pinch.ratio < PINCH_OFF else pinch.ratio < PINCH_ON && pinch.reach > REACH)
         // The pause sign. A hand lost for a moment keeps the count; a new fist after the hand was away starts again.
-        if (rawGesture == "FIST") {
+        // A closed pinch is never the fist (Oct 24: a pinch read as a fist slept the app and paged at the same moment).
+        if (rawGesture == "FIST" && !closed) {
             if (fistSince < 0 || now - fistSeen > dragLostMs) { fistSince = now; fistDone = false }
             fistSeen = now
             if (!fistDone && now - fistSince >= sleepMs) {
@@ -210,11 +213,9 @@ class Pointer(
                 quietUntil = now + quietMs
                 return Out(x, y, if (asleep) Look.ASLEEP else Look.WAITING, null, if (asleep) "SLEEP" else "WAKE")
             }
-        } else if (rawGesture != null) { fistSince = -1; fistDone = false }
+        } else if (rawGesture != null || closed) { fistSince = -1; fistDone = false }
         if (asleep) return Out(x, y, Look.ASLEEP, null)
 
-        val closed = rawGesture != null && pinch != null &&
-            (if (dragging) pinch.ratio < PINCH_OFF else pinch.ratio < PINCH_ON && pinch.reach > REACH)
         if (!closed) pinchSince = -1 else if (pinchSince < 0) pinchSince = now
         val pinched = closed && (dragging ||
             (now - pinchSince >= pinchHoldMs && now >= quietUntil && now >= pinchGapUntil))

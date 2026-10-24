@@ -25,6 +25,8 @@ import kotlin.math.min
  * - SIGN MADE: one short flourish per sign (victory, pinch, open hand, thumbs-up, three fingers); point has none.
  * - SLEEPING (paused with the fist): the star dims and its points fold in, only a small orange centre, no motion
  *   (Chat's description; the board's own drawing is still to come). Waking = one short brighten.
+ * - Out of the way (founder, Oct 24: "it should go away, not block the view"): with no hand for [awayMs], or [sleepShowMs]
+ *   after falling asleep, the star fades out; it comes back as soon as a hand (or the wake fist) is seen.
  * - Calm mode: no motion at all; each state keeps its own look and a sign made just brightens once.
  * The centre never moves off the tap spot.
  */
@@ -70,6 +72,18 @@ class StarView(c: Context) : View(c) {
     private var lastFrame = 0L
     private var asleep = false
     private var sleptAt = 0L
+    private var seenAt = 0L
+    private var away = false
+    private val awayMs = 4000L
+    private val sleepShowMs = 1600L
+
+    /** Fade out of the way, or back in. */
+    private fun goAway(go: Boolean) {
+        if (go == away) return
+        away = go
+        animate().cancel()
+        if (calm) alpha = if (go) 0f else 1f else animate().alpha(if (go) 0f else 1f).setDuration(if (go) 500 else 150).start()
+    }
     /** Frames drawn while moving and the time they took: the stop line in taps.csv reports the star's frame rate. */
     var animFrames = 0; private set
     var animMs = 0L; private set
@@ -92,10 +106,14 @@ class StarView(c: Context) : View(c) {
         if (o.look == Pointer.Look.ASLEEP) {           // asleep: stays where it is, whatever the hand does
             if (!asleep) { asleep = true; sleptAt = now; sign = null }
             if (x < 0) { x = w / 2f; y = h / 2f }
+            goAway(now - sleptAt > sleepShowMs)
             tx = x; ty = y; visible = true
             postInvalidateOnAnimation(); return
         }
-        if (asleep) { asleep = false; sign = Sign.WAKE; signAt = now }
+        if (asleep) { asleep = false; sign = Sign.WAKE; signAt = now; seenAt = now }
+        if (o.look != Pointer.Look.HIDDEN) seenAt = now
+        else if (seenAt == 0L) seenAt = now                      // no hand yet: start counting from now
+        goAway(now - seenAt > awayMs)
         if (o.look == Pointer.Look.HIDDEN) {
             locked = false
             if (x < 0) { x = w / 2f; y = h / 2f; tx = x; ty = y }   // no hand yet: search from the middle

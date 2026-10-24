@@ -90,6 +90,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
     private var followedAt = 0L
     private val pointer = Pointer()
     private var dot: StarView? = null
+    private var handView: HandView? = null
     var screenW = 1; private set
     var screenH = 1; private set
     /** Set by the self-test screen while it runs. */
@@ -173,6 +174,15 @@ class HandService : AccessibilityService(), LifecycleOwner {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         })
         dot = v
+        if (getSharedPreferences("app", Context.MODE_PRIVATE).getBoolean("handview", false)) {
+            val d = resources.displayMetrics.density
+            val hv = HandView(this)
+            wm.addView(hv, WindowManager.LayoutParams((120 * d).toInt(), (170 * d).toInt(),
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                PixelFormat.TRANSLUCENT).apply { gravity = Gravity.BOTTOM or Gravity.START; x = (8 * d).toInt(); y = (90 * d).toInt() })
+            handView = hv
+        }
         main.postDelayed(starStats, 30_000)
 
         registry.currentState = Lifecycle.State.RESUMED
@@ -218,6 +228,8 @@ class HandService : AccessibilityService(), LifecycleOwner {
         val starFps = dot?.takeFps()?.let { "%.1f".format(Locale.US, it) } ?: "-"
         dot?.let { runCatching { getSystemService(WindowManager::class.java).removeView(it) } }
         dot = null
+        handView?.let { runCatching { getSystemService(WindowManager::class.java).removeView(it) } }
+        handView = null
         @Suppress("DEPRECATION") stopForeground(true)
         Log.i(TAG, "tracking stopped: $frames frames, $handFrames with a hand, $taps taps, $buttons back/home")
         record("stop", "", "", "$frames pictures, $handFrames with a hand, $tooClose too close, $taps taps, $buttons back/home, star $starFps fps while moving")
@@ -266,6 +278,8 @@ class HandService : AccessibilityService(), LifecycleOwner {
         // Not held to the screen's edges: a page started near an edge still measures the whole move.
         val pin = pinchNow?.let { it.copy(point = Gestures.toScreen(it.point, clamp = false)) }
         val out = pointer.frame(g, lm?.let { Gestures.toScreen(it[8]) }, now, pin)
+        handView?.set(seen, if (seen == null) "no hand" else (g ?: "ignored") + (if (lm != null) "  V %.0f°".format(Locale.US, Gestures.spread(lm, aspect)) else "") +
+            if (pointer.asleep) "  zz" else "")
         main.post {
             dot?.show(out)
             // Self-test running: only report what was understood; nothing is really tapped, paged or pressed.

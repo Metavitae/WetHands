@@ -286,4 +286,12 @@ class PointerTest {
         assert(Gestures.spread(hand(4.0)) < Gestures.V_MIN)
         assert(Gestures.spread(hand(25.0)) > Gestures.V_MIN)
     }
+
+    @Test fun aHeldPinchIsNotThePause() {
+        val p = Pointer()
+        val pin = Pinch(0.1f, 1.3f, P(0.5f, 0.5f))
+        // the tracker reads the pinching hand's fingers as folded (FIST) while thumb and index touch
+        val acts = (1..90).mapNotNull { i -> p.frame("FIST", tip, i * 33L, pin).action }
+        assertEquals(emptyList<String>(), acts)
+    }
 }
