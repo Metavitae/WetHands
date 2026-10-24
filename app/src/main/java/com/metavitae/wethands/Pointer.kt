@@ -98,11 +98,25 @@ object Gestures {
      * (so the dot reaches the edges without the hand leaving the picture), and left/right is
      * mirrored so the dot moves the way the hand moves when the front camera faces the person.
      */
-    fun toScreen(p: P, margin: Float = 0.2f, top: Float = TOP, bottom: Float = BOTTOM, clamp: Boolean = true): P {
-        val x = (p.x - margin) / (1 - 2 * margin); val y = (p.y - top) / (bottom - top)
+    fun toScreen(p: P, margin: Float = 0.2f, top: Float = TOP, bottom: Float = BOTTOM, clamp: Boolean = true, gain: Float = 1f): P {
+        // gain > 1 shrinks the part of the picture that covers the screen, around its middle (see [reach])
+        val mid = (top + bottom) / 2
+        val x = 0.5f + (p.x - 0.5f) * gain / (1 - 2 * margin); val y = 0.5f + (p.y - mid) * gain / (bottom - top)
         if (!clamp) return P(1 - x, y)
         return P(min(1f, max(0f, 1 - x)), min(1f, max(0f, y)))
     }
+
+    /** Hand size (wrist to middle knuckle) at which the whole mapping above is used; a smaller (farther) hand gets more reach. */
+    const val REACH_SIZE = 0.20f
+    const val REACH_MAX = 2.5f
+
+    /**
+     * Automatic reach (founder, Oct 24: from a metre away he had to move his whole arm): the farther the hand (the smaller it
+     * looks), the less it has to move to cross the screen, so a wrist-sized movement does it at any distance. Never less than
+     * today's mapping (close up nothing changes), at most [REACH_MAX] times.
+     */
+    fun reach(smoothedSize: Float): Float = (REACH_SIZE / max(1e-3f, smoothedSize)).coerceIn(1f, REACH_MAX)
+
 
     /**
      * Two hands in view: which one to follow. The one nearest where the followed hand last was (wrist, picture

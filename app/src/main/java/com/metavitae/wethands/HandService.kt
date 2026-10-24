@@ -81,6 +81,8 @@ class HandService : AccessibilityService(), LifecycleOwner {
     private var vMin = Gestures.V_MIN
     private var narrowSeen = false
     private var lastSpread = 0f
+    /** Hand size smoothed over about a second, for the automatic reach (a pose change must not make the star jump). */
+    private var sizeAvg = 0f
 
     private val main = Handler(Looper.getMainLooper())
     private val exec = Executors.newSingleThreadExecutor()
@@ -276,10 +278,12 @@ class HandService : AccessibilityService(), LifecycleOwner {
         if (lm != null) handFrames++
         gesture = g ?: "-"
         // Not held to the screen's edges: a page started near an edge still measures the whole move.
-        val pin = pinchNow?.let { it.copy(point = Gestures.toScreen(it.point, clamp = false)) }
-        val out = pointer.frame(g, lm?.let { Gestures.toScreen(it[8]) }, now, pin)
+        if (lm != null) sizeAvg = if (sizeAvg == 0f) size else sizeAvg + (size - sizeAvg) * 0.05f
+        val gain = Gestures.reach(sizeAvg)
+        val pin = pinchNow?.let { it.copy(point = Gestures.toScreen(it.point, clamp = false, gain = gain)) }
+        val out = pointer.frame(g, lm?.let { Gestures.toScreen(it[8], gain = gain) }, now, pin)
         handView?.set(seen, if (seen == null) "no hand" else (g ?: "ignored") + (if (lm != null) "  V %.0f°".format(Locale.US, Gestures.spread(lm, aspect)) else "") +
-            if (pointer.asleep) "  zz" else "")
+            "  x%.1f".format(Locale.US, gain) + if (pointer.asleep) "  zz" else "")
         main.post {
             dot?.show(out)
             // Self-test running: only report what was understood; nothing is really tapped, paged or pressed.

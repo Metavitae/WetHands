@@ -315,4 +315,13 @@ class PointerTest {
         assertEquals(Pointer.Look.DRAGGING, o.look)
         assertEquals(0.6f, o.y, 0.02f)
     }
+
+    @Test fun fartherHandNeedsLessMovement() {
+        assertEquals(1f, Gestures.reach(0.25f), 1e-4f)          // close: unchanged
+        assertEquals(2f, Gestures.reach(0.10f), 1e-4f)          // about twice as far: twice the reach
+        assertEquals(Gestures.REACH_MAX, Gestures.reach(0.03f), 1e-4f)
+        val near = Gestures.toScreen(P(0.4f, 0.38f)); val far = Gestures.toScreen(P(0.4f, 0.38f), gain = 2f)
+        assertEquals(0.667f, near.x, 0.01f); assertEquals(0.833f, far.x, 0.01f)
+        assertEquals(0.5f, far.y, 1e-4f)                         // the middle stays the middle
+    }
 }
