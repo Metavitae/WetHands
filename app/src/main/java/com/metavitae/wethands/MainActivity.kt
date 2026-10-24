@@ -33,9 +33,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val cream = Color.rgb(241, 230, 201)
         @Suppress("DEPRECATION") run { window.statusBarColor = cream; window.navigationBarColor = cream }
-        window.insetsController?.setSystemBarsAppearance(
-            WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
-            WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS)
         val web = WebView(this).apply {
             setBackgroundColor(cream)
             settings.javaScriptEnabled = true
@@ -45,6 +42,10 @@ class MainActivity : ComponentActivity() {
             loadUrl("file:///android_asset/home/index.html")
         }
         setContentView(web)
+        // dark icons on the cream bars (only once the window has its view: before that it crashed, v0.17)
+        window.insetsController?.setSystemBarsAppearance(
+            WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+            WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS)
         // First time on this phone: the safety card opens by itself.
         if (savedInstanceState == null && !TutorialActivity.seen(this)) startActivity(Intent(this, TutorialActivity::class.java))
     }
