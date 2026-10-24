@@ -174,63 +174,180 @@ class TestActivity : ComponentActivity() {
         getSystemService(VibratorManager::class.java).defaultVibrator.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE))
     }
 
+    /**
+     * The self-test drawn in Handloft's own look (founder, Oct 24: tests must look exactly like the app): cream paper, the
+     * ocean / sky / orange band, Jost, boarding-pass tickets, split-flap tiles and the compass ring as the target.
+     * Same values as the Home board (assets/home/index.html); only the sizes of the step words are bigger, to be read from
+     * the stand.
+     */
     private inner class TestView(c: Context) : View(c) {
-        private val text = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 54f }
-        private val small = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(170, 190, 200); textSize = 38f }
-        private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 10f; color = Color.YELLOW }
-        private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(60, 255, 220, 0) }
-        private val box = Paint().apply { color = Color.rgb(40, 48, 56) }
+        private val d = resources.displayMetrics.density
+        private val OCEAN = Color.parseColor("#0B2A4A"); private val SKY = Color.parseColor("#5BB4E5")
+        private val ORANGE = Color.parseColor("#FF8A3D"); private val CREAM = Color.parseColor("#F1E6C9")
+        private val PAPER = Color.parseColor("#FBF6EA"); private val INK2 = Color.parseColor("#2F5A80")
+        private fun jost(w: Int) = runCatching {
+            android.graphics.Typeface.Builder(c.assets, "home/jost.ttf").setFontVariationSettings("'wght' $w").build()
+        }.getOrDefault(android.graphics.Typeface.SANS_SERIF)
+        private val j400 = jost(400); private val j600 = jost(600)
+        private fun tp(size: Float, col: Int, face: android.graphics.Typeface, spacing: Float = 0f) =
+            TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = size * d; color = col; typeface = face; letterSpacing = spacing }
+        private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
         private val loc = IntArray(2)
-        private val rowTop = 0.30f; private val rowH = 0.13f
+        /** Ticket rows on the CHOOSE screen (top, bottom in px), filled while drawing: 0-2 distances, 3 = start over. */
+        private val rows = Array(4) { FloatArray(2) }
 
-        init { setBackgroundColor(Color.rgb(16, 20, 24)) }
+        init { setBackgroundColor(CREAM) }
 
-        /** Which choice row a finger tapped on the CHOOSE screen (0-2 = distances, 3 = start over). */
-        fun choiceAt(y: Float): Int? { val r = ((y / height - rowTop) / rowH).toInt(); return if (y / height >= rowTop && r in 0..3) r else null }
+        fun choiceAt(y: Float): Int? = rows.indexOfFirst { y >= it[0] && y <= it[1] }.takeIf { it >= 0 }
 
         override fun onTouchEvent(e: MotionEvent): Boolean { if (e.action == MotionEvent.ACTION_UP) fingerTap(e.x, e.y); return true }
 
-        private fun para(c: Canvas, s: String, y: Float, p: TextPaint = text) {
-            val l = StaticLayout.Builder.obtain(s, 0, s.length, p, width - 80).setAlignment(Layout.Alignment.ALIGN_CENTER).build()
-            c.save(); c.translate(40f, y); l.draw(c); c.restore()
+        private fun para(c: Canvas, s: String, x: Float, y: Float, w: Float, p: TextPaint, center: Boolean = false): Float {
+            val l = StaticLayout.Builder.obtain(s, 0, s.length, p, w.toInt()).setAlignment(if (center) Layout.Alignment.ALIGN_CENTER else Layout.Alignment.ALIGN_NORMAL)
+                .setLineSpacing(0f, 1.3f).build()
+            c.save(); c.translate(x, y); l.draw(c); c.restore(); return l.height.toFloat()
+        }
+
+        /** The band and the brand row, as on Home; [label] on the right (SELF-TEST, STEP 3 OF 16 ...). Returns the y below. */
+        private fun header(c: Canvas, label: String): Float {
+            var y = 10 * d
+            fill.color = OCEAN; c.drawRect(0f, y, width.toFloat(), y + 7 * d, fill); y += 10 * d
+            fill.color = SKY; c.drawRect(0f, y, width.toFloat(), y + 4 * d, fill); y += 7 * d
+            fill.color = ORANGE; c.drawRect(0f, y, width.toFloat(), y + 4 * d, fill); y += 4 * d + 14 * d
+            val brand = tp(14f, OCEAN, j600, .22f)
+            starMark(c, 32 * d, y + 9 * d, 12 * d)
+            c.drawText("HANDLOFT", 53 * d, y + 14 * d, brand)
+            val lab = tp(10.5f, INK2, j600, .2f)
+            c.drawText(label, width - 20 * d - lab.measureText(label), y + 14 * d, lab)
+            return y + 40 * d
+        }
+
+        /** The small compass star of the brand row (white and sky facets, ocean rim, orange centre). */
+        private fun starMark(c: Canvas, cx: Float, cy: Float, r: Float) {
+            val k = r / 170f
+            val pts = listOf(200f to 30f, 182.4f to 157.5f, 126.5f to 126.5f, 157.5f to 182.4f, 30f to 200f, 157.5f to 217.6f, 126.5f to 273.5f, 182.4f to 242.5f,
+                200f to 370f, 217.6f to 242.5f, 273.5f to 273.5f, 242.5f to 217.6f, 370f to 200f, 242.5f to 182.4f, 273.5f to 126.5f, 217.6f to 157.5f)
+            fun pt(i: Int) = (cx + (pts[i % 16].first - 200) * k) to (cy + (pts[i % 16].second - 200) * k)
+            for (i in 0 until 16 step 2) for ((a, col) in listOf((i + 15) to Color.WHITE, (i + 1) to SKY)) {
+                val path = android.graphics.Path(); path.moveTo(cx, cy)
+                val t = pt(i); val s2 = pt(a); path.lineTo(s2.first, s2.second); path.lineTo(t.first, t.second); path.close()
+                fill.color = col; c.drawPath(path, fill)
+                line.color = OCEAN; line.strokeWidth = 0.8f * d; c.drawPath(path, line)
+            }
+            fill.color = ORANGE; c.drawCircle(cx, cy, r * 0.13f, fill)
+        }
+
+        /** A boarding-pass ticket: paper, ocean outline (orange when [act]), side notches, a stub left of a dashed line. */
+        private fun ticket(c: Canvas, top: Float, h: Float, stubTop: String, stubBig: String, title: String, sub: String, act: Boolean = false, stamp: Pair<String, Int>? = null, titleSize: Float = 15f) {
+            val l = 20 * d; val r = width - 20 * d
+            fill.color = PAPER; c.drawRoundRect(l, top, r, top + h, 14 * d, 14 * d, fill)
+            line.color = if (act) ORANGE else OCEAN; line.strokeWidth = (if (act) 2.5f else 1.5f) * d
+            c.drawRoundRect(l + line.strokeWidth / 2, top + line.strokeWidth / 2, r - line.strokeWidth / 2, top + h - line.strokeWidth / 2, 14 * d, 14 * d, line)
+            for (x in listOf(l, r)) { fill.color = CREAM; c.drawCircle(x, top + h / 2, 7 * d, fill); line.color = OCEAN; line.strokeWidth = 1.5f * d; c.drawArc(x - 7 * d, top + h / 2 - 7 * d, x + 7 * d, top + h / 2 + 7 * d, if (x == l) -90f else 90f, 180f, false, line) }
+            val stubW = 58 * d
+            line.color = OCEAN; line.strokeWidth = 1.5f * d; line.pathEffect = android.graphics.DashPathEffect(floatArrayOf(4 * d, 3 * d), 0f)
+            c.drawLine(l + stubW + 6 * d, top + 12 * d, l + stubW + 6 * d, top + h - 12 * d, line); line.pathEffect = null
+            val small = tp(9.5f, INK2, j600, .18f); val big = tp(24f, OCEAN, j600)
+            c.drawText(stubTop, l + 6 * d + (stubW - small.measureText(stubTop)) / 2, top + h / 2 - 8 * d, small)
+            c.drawText(stubBig, l + 6 * d + (stubW - big.measureText(stubBig)) / 2, top + h / 2 + 16 * d, big)
+            val tx = l + stubW + 18 * d; val tw = r - tx - 14 * d
+            var y = top + 12 * d
+            y += para(c, title, tx, y, tw, tp(titleSize, OCEAN, j600, if (titleSize > 15f) .02f else .08f))
+            if (sub.isNotEmpty()) y += para(c, sub, tx, y + 2 * d, tw, tp(12f, INK2, j400)) + 2 * d
+            stamp?.let { (txt, col) ->
+                val sp = tp(10f, OCEAN, j600, .18f); val sw = sp.measureText(txt) + 18 * d
+                fill.color = col; c.drawRoundRect(tx, y + 4 * d, tx + sw, y + 22 * d, 10 * d, 10 * d, fill)
+                c.drawText(txt, tx + 9 * d, y + 17.5f * d, sp)
+            }
+        }
+
+        /** Split-flap tiles, as on the Home departure board. */
+        private fun flap(c: Canvas, word: String, cy: Float, orange: Boolean) {
+            val tw = 23 * d; val th = 32 * d; val gap = 3 * d
+            var x = (width - (word.length * tw + (word.length - 1) * gap)) / 2
+            val f = tp(20f, if (orange) OCEAN else CREAM, j600)
+            for (ch in word) {
+                fill.color = if (orange) ORANGE else OCEAN; c.drawRoundRect(x, cy - th / 2, x + tw, cy + th / 2, 4 * d, 4 * d, fill)
+                val s = ch.toString(); c.drawText(s, x + (tw - f.measureText(s)) / 2, cy + 7 * d, f)
+                line.color = if (orange) OCEAN else CREAM; line.alpha = 90; line.strokeWidth = 1f; c.drawLine(x, cy, x + tw, cy, line); line.alpha = 255
+                x += tw + gap
+            }
+        }
+
+        /** The pill buttons of Home: filled ocean (main) or outlined. */
+        private fun pill(c: Canvas, top: Float, label: String, filled: Boolean): FloatArray {
+            val l = 20 * d; val r = width - 20 * d; val h = 54 * d
+            if (filled) { fill.color = OCEAN; c.drawRoundRect(l, top, r, top + h, h / 2, h / 2, fill) }
+            else { line.color = OCEAN; line.strokeWidth = 2.5f * d; c.drawRoundRect(l + 1.25f * d, top + 1.25f * d, r - 1.25f * d, top + h - 1.25f * d, h / 2, h / 2, line) }
+            val t = tp(15f, if (filled) CREAM else OCEAN, j600, .16f)
+            c.drawText(label, (width - t.measureText(label)) / 2, top + h / 2 + 5.5f * d, t)
+            return floatArrayOf(top, top + h)
         }
 
         override fun onDraw(c: Canvas) {
             val svc = HandService.instance
+            val total = TestPlan.STEPS.size
             when (phase) {
                 Phase.CHOOSE -> {
-                    para(c, "Handloft self-test", height * 0.06f)
-                    para(c, if (svc == null) "Turn Handloft on in Accessibility first (see the main screen)."
-                        else "Tap with your FINGER how far your hand will be from the phone. " +
-                            (if (index in 1 until TestPlan.STEPS.size) "It carries on at " + TestPlan.STEPS[index].code + "." else "It starts at P1."),
-                        height * 0.14f, small)
-                    (distances + "START OVER FROM P1").forEachIndexed { i, s ->
-                        val top = height * (rowTop + i * rowH)
-                        c.drawRect(40f, top + 10, width - 40f, top + height * rowH - 10, box)
-                        para(c, s, top + height * rowH / 2 - 30)
+                    var y = header(c, "SELF-TEST")
+                    c.drawText("PRE-FLIGHT CHECK", 20 * d, y + 8 * d, tp(11f, INK2, j600, .26f)); y += 16 * d
+                    y += para(c, "$total steps, about 3 minutes", 20 * d, y, width - 40 * d, tp(27f, OCEAN, j600)) + 6 * d
+                    y += para(c, if (svc == null) "Gate 2 first: switch on Handloft in Accessibility (see Home)."
+                        else "The screen says what to do and checks it. Nothing is really tapped while it runs. Tap with your finger how far your hand will be." +
+                            (if (index in 1 until total) " It carries on at " + TestPlan.STEPS[index].code + "." else ""),
+                        20 * d, y, width - 40 * d, tp(13f, INK2, j400)) + 16 * d
+                    val dist = listOf(Triple("30", "CLOSE", "About 30 cm (1 ft)"), Triple("60", "ARM'S LENGTH", "About 60 cm (2 ft)"), Triple("1 M", "FAR", "About 1 m (3 ft)"))
+                    dist.forEachIndexed { i, (n, t, sub) ->
+                        val h = 74 * d
+                        val chosen = distance == distances[i] && index in 1 until total
+                        ticket(c, y, h, "CM".takeIf { i < 2 } ?: "", n, t, sub, act = chosen, stamp = if (chosen) "CARRY ON" to ORANGE else null)
+                        rows[i][0] = y; rows[i][1] = y + h; y += h + 10 * d
                     }
+                    val b = pill(c, height - 74 * d, "START OVER FROM " + TestPlan.STEPS[0].code, false)
+                    rows[3][0] = b[0]; rows[3][1] = b[1]
                 }
                 Phase.COUNTDOWN -> {
-                    para(c, "Put the phone in its stand.", height * 0.3f)
-                    para(c, "Starts in $count s. Tap to cancel.", height * 0.45f, small)
+                    header(c, "SELF-TEST")
+                    flap(c, "%02d".format(count + 1), height * 0.36f, true)
+                    para(c, "Put the phone in its stand.", 20 * d, height * 0.36f + 34 * d, width - 40 * d, tp(22f, OCEAN, j600), center = true)
+                    para(c, "Tap with your finger to cancel.", 20 * d, height * 0.36f + 74 * d, width - 40 * d, tp(14.5f, INK2, j400), center = true)
                 }
-                Phase.PAUSED -> para(c, "Paused at " + TestPlan.STEPS.getOrNull(index)?.code + ". Tap to carry on.", height * 0.4f)
+                Phase.PAUSED -> {
+                    header(c, "STEP " + (index + 1) + " OF " + total)
+                    flap(c, "PAUSED", height * 0.38f, false)
+                    para(c, "At " + TestPlan.STEPS.getOrNull(index)?.code + ". Tap with your finger to carry on.", 20 * d, height * 0.38f + 34 * d, width - 40 * d, tp(16f, INK2, j400), center = true)
+                }
                 Phase.DONE -> {
-                    para(c, "Self-test done.", height * 0.3f)
-                    para(c, summary(), height * 0.42f, small)
-                    para(c, "Saved. Tell Claude \"read the self-test\". Tap to go back to the start.", height * 0.6f, small)
+                    var y = header(c, "SELF-TEST")
+                    flap(c, "LANDED", y + 40 * d, false); y += 80 * d
+                    y += para(c, "Self-test done", 20 * d, y, width - 40 * d, tp(27f, OCEAN, j600), center = true) + 8 * d
+                    y += para(c, summary(), 20 * d, y, width - 40 * d, tp(15f, OCEAN, j400), center = true) + 12 * d
+                    para(c, "Saved on the phone. Tell Claude \"read the self-test\". Tap with your finger to go back to the start.", 20 * d, y, width - 40 * d, tp(13f, INK2, j400), center = true)
                 }
                 Phase.RUNNING, Phase.BETWEEN -> {
-                    val step = TestPlan.STEPS.getOrNull(if (phase == Phase.BETWEEN) index - 1 else index) ?: return
+                    val shown = if (phase == Phase.BETWEEN) index - 1 else index
+                    val step = TestPlan.STEPS.getOrNull(shown) ?: return
+                    header(c, "STEP " + (shown + 1) + " OF " + total)
                     getLocationOnScreen(loc)
                     val sw = (svc?.screenW ?: width).toFloat(); val sh = (svc?.screenH ?: height).toFloat()
+                    // the target: a compass ring like the dial on Home (ocean ring, cream ticks, sky face, orange centre)
                     step.at?.let {
                         val x = it.x * sw - loc[0]; val y = it.y * sh - loc[1]; val r = TestPlan.RADIUS * sw
-                        c.drawCircle(x, y, r, fill); c.drawCircle(x, y, r, ring)
+                        fill.color = SKY; fill.alpha = 110; c.drawCircle(x, y, r, fill); fill.alpha = 255
+                        line.color = OCEAN; line.strokeWidth = 7 * d; c.drawCircle(x, y, r, line)
+                        line.color = CREAM; line.strokeWidth = 1.5f * d
+                        for (a in 0 until 360 step 30) { val rad = Math.toRadians(a.toDouble()); val cs = Math.cos(rad).toFloat(); val sn = Math.sin(rad).toFloat()
+                            c.drawLine(x + cs * (r - 3 * d), y + sn * (r - 3 * d), x + cs * (r + 3 * d), y + sn * (r + 3 * d), line) }
+                        fill.color = ORANGE; c.drawCircle(x, y, 5 * d, fill)
                     }
-                    val textY = if ((step.at?.y ?: 1f) < 0.5f) height * 0.6f else height * 0.15f
-                    para(c, step.code + ". " + step.say, textY)
-                    para(c, if (phase == Phase.BETWEEN) note else "Tap with your finger to pause.", textY + 220, small)
+                    val result = if (phase == Phase.BETWEEN) note else ""
+                    val pass = result.startsWith("✓")
+                    val h = 190 * d
+                    val top = if ((step.at?.y ?: 1f) < 0.5f) height * 0.62f else height * 0.2f
+                    val stamp = if (phase == Phase.BETWEEN) (if (pass) "CLEARED" to SKY else "MISSED" to ORANGE) else "NOW BOARDING" to ORANGE
+                    ticket(c, top, h, "STEP", step.code, step.say, result.removePrefix("✓ ").removePrefix("✗ "), act = phase == Phase.RUNNING, stamp = stamp, titleSize = 19f)
+                    if (phase == Phase.RUNNING) para(c, "Tap with your finger to pause.", 20 * d, top + h + 12 * d, width - 40 * d, tp(13f, INK2, j400), center = true)
                 }
             }
         }
