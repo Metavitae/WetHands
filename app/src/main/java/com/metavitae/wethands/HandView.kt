@@ -29,7 +29,8 @@ class HandView(c: Context) : View(c) {
         canvas.drawText(label, 8f, height - 10f, text)
         val lm = hand ?: return
         val w = width.toFloat(); val h = height - text.textSize - 14f
-        fun px(p: P) = (1 - p.x) * w; fun py(p: P) = p.y * h
+        fun px(p: P) = (1 - p.x) * w
+        fun py(p: P) = p.y * h
         for ((a, b) in bones) canvas.drawLine(px(lm[a]), py(lm[a]), px(lm[b]), py(lm[b]), line)
         for (p in lm) canvas.drawCircle(px(p), py(p), 5f, dot)
     }
