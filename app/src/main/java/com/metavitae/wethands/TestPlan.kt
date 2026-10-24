@@ -1,0 +1,98 @@
+package com.metavitae.wethands
+
+import kotlin.math.hypot
+
+/**
+ * The self-test (same idea as LightComm's TEST button, Oct 18): one list of coded steps the person runs
+ * alone; the app says what to do, judges what the hand did, and writes every result to tests.csv.
+ * While it runs nothing is really tapped, paged or pressed: it only checks what Wet Hands understood.
+ * Codes match the printed plan in the project's CC/Log.
+ */
+object TestPlan {
+    enum class Kind { POINT, TAP, PAGE, SIGN, REST, TAP_RELAX }
+
+    /** at = target centre in screen shares; expect = page direction or BACK/HOME/CAST; seconds = REST/RELAX length. */
+    data class Step(val code: String, val kind: Kind, val say: String, val at: P? = null, val expect: String = "", val seconds: Int = 0)
+
+    /** Target radius, as a share of the screen width (about a fingertip-sized button). */
+    const val RADIUS = 0.09f
+    const val TIMEOUT_MS = 20_000L
+    const val HOLD_MS = 1_000L
+
+    val STEPS = listOf(
+        Step("P1", Kind.POINT, "Point: move the dot into the circle and keep it there 1 second.", P(0.5f, 0.5f)),
+        Step("P2", Kind.POINT, "Point: move the dot into the circle and keep it there 1 second.", P(0.2f, 0.2f)),
+        Step("P3", Kind.POINT, "Point: move the dot into the circle and keep it there 1 second.", P(0.8f, 0.85f)),
+        Step("T1", Kind.TAP, "Tap: put the dot on the circle and make the victory sign.", P(0.75f, 0.3f)),
+        Step("T2", Kind.TAP, "Tap: put the dot on the circle and make the victory sign.", P(0.25f, 0.75f)),
+        Step("T3", Kind.TAP, "Tap: put the dot on the circle and make the victory sign.", P(0.5f, 0.92f)),
+        Step("S1", Kind.PAGE, "Page UP: pinch, then move your hand up.", expect = "UP"),
+        Step("S2", Kind.PAGE, "Page DOWN: pinch, then move your hand down.", expect = "DOWN"),
+        Step("S3", Kind.PAGE, "Page LEFT: pinch, then move your hand to the left.", expect = "LEFT"),
+        Step("S4", Kind.PAGE, "Page RIGHT: pinch, then move your hand to the right.", expect = "RIGHT"),
+        Step("B1", Kind.SIGN, "Back: hold your open hand up for 1.5 seconds.", expect = "BACK"),
+        Step("H1", Kind.SIGN, "Home: hold a thumbs-up.", expect = "HOME"),
+        Step("C1", Kind.SIGN, "Cast: hold up three fingers for 1.5 seconds (it won't really cast now).", expect = "CAST"),
+        Step("R1", Kind.REST, "Rest: keep your hand in view, relaxed, like watching a video. Do nothing for 20 seconds.", seconds = 20),
+        Step("R2", Kind.TAP_RELAX, "Tap the circle with the victory sign, then just relax your hand for 10 seconds.", P(0.5f, 0.4f), seconds = 10),
+        Step("R3", Kind.REST, "Take your hand away and bring it back, twice, slowly. Nothing should happen. 20 seconds.", seconds = 20),
+    )
+
+    /** What Wet Hands understood at one moment. dot = screen shares; action = TAP, UP/DOWN/LEFT/RIGHT, BACK/HOME/CAST. */
+    data class Seen(val now: Long, val dot: P?, val action: String? = null, val tapAt: P? = null)
+
+    data class Result(val pass: Boolean, val got: String, val ms: Long, val missPx: Int = -1, val strays: Int = 0)
+
+    /**
+     * Judges one step from what Wet Hands understood. [aspect] = screen height / width, so distances on a tall
+     * screen are measured in true proportion. Returns null while the step is still going.
+     */
+    class Judge(private val step: Step, private val start: Long, private val widthPx: Int, private val aspect: Float) {
+        private var inSince = -1L
+        private var tapped: Long = -1
+        private var tapMiss = -1
+        private var strays = 0
+        private val actions = mutableListOf<String>()
+
+        private fun dist(a: P, b: P) = hypot(a.x - b.x, (a.y - b.y) * aspect)
+
+        fun see(s: Seen): Result? {
+            val ms = s.now - start
+            val a = s.action
+            if (a != null) actions += a
+            when (step.kind) {
+                Kind.POINT -> {
+                    if (a != null) strays++
+                    val inside = s.dot != null && dist(s.dot, step.at!!) <= RADIUS
+                    if (!inside) inSince = -1 else if (inSince < 0) inSince = s.now
+                    if (inSince >= 0 && s.now - inSince >= HOLD_MS) return Result(true, "held inside", ms, strays = strays)
+                }
+                Kind.TAP -> if (a != null) {
+                    if (a != "TAP" || s.tapAt == null) return Result(false, a, ms)
+                    val miss = dist(s.tapAt, step.at!!)
+                    return Result(miss <= RADIUS, "TAP", ms, (miss * widthPx).toInt())
+                }
+                Kind.PAGE, Kind.SIGN -> if (a != null) return Result(a == step.expect, a, ms)
+                Kind.REST -> {
+                    if (a != null) strays++
+                    if (ms >= step.seconds * 1000L) return Result(strays == 0, if (strays == 0) "nothing" else actions.joinToString(" "), ms, strays = strays)
+                    return null
+                }
+                Kind.TAP_RELAX -> {
+                    if (a != null) {
+                        if (tapped < 0 && a == "TAP" && s.tapAt != null) {
+                            val miss = dist(s.tapAt, step.at!!)
+                            tapMiss = (miss * widthPx).toInt()
+                            if (miss > RADIUS) return Result(false, "TAP outside", ms, tapMiss)
+                            tapped = s.now
+                        } else strays++
+                    }
+                    if (tapped >= 0 && s.now - tapped >= step.seconds * 1000L)
+                        return Result(strays == 0, if (strays == 0) "TAP then nothing" else actions.joinToString(" "), ms, tapMiss, strays)
+                }
+            }
+            if (ms >= TIMEOUT_MS + step.seconds * 1000L) return Result(false, "timed out" + if (actions.isEmpty()) "" else " (" + actions.joinToString(" ") + ")", ms, tapMiss, strays)
+            return null
+        }
+    }
+}

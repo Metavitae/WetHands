@@ -83,7 +83,10 @@ class HandService : AccessibilityService(), LifecycleOwner {
     private var lastTs = 0L
     private val pointer = Pointer()
     private var dot: DotView? = null
-    private var screenW = 1; private var screenH = 1
+    var screenW = 1; private set
+    var screenH = 1; private set
+    /** Set by the self-test screen while it runs. */
+    @Volatile var testSink: ((TestPlan.Seen) -> Unit)? = null
     private var imageAnalysis: ImageAnalysis? = null
     private val caster by lazy { Caster(this) { where, result -> record("cast", where, topApp, result) } }
 
@@ -229,6 +232,12 @@ class HandService : AccessibilityService(), LifecycleOwner {
         val out = pointer.frame(g, lm?.let { Gestures.toScreen(it[8]) }, now, pin)
         main.post {
             dot?.show(out)
+            // Self-test running: only report what was understood; nothing is really tapped, paged or pressed.
+            testSink?.let { sink ->
+                val action = when { out.tap != null -> "TAP"; out.flick != null -> out.flick; else -> out.action }
+                sink(TestPlan.Seen(now, if (out.look == Pointer.Look.HIDDEN) null else P(out.x, out.y), action, out.tap))
+                return@post
+            }
             out.tap?.let { tap(it) }
             out.action?.let { button(it) }
             out.flick?.let { page(it) }

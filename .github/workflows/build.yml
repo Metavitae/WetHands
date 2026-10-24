@@ -23,7 +23,7 @@ jobs:
         with:
           gradle-version: "8.7"
 
-      - name: Checks (dot and tap rules, computer only)
+      - name: Checks (sign rules and self-test judge, computer only)
         run: gradle testDebugUnitTest --no-daemon
 
       - name: Build APK

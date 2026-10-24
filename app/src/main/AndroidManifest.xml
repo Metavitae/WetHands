@@ -20,6 +20,13 @@
             </intent-filter>
         </activity>
 
+        <!-- The self-test: follows the phone's turn so it can run in landscape too. -->
+        <activity
+            android:name=".TestActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
+
         <!-- Invisible: the quick-settings button opens it for an instant, so Android lets the camera start. -->
         <activity
             android:name=".StartActivity"
