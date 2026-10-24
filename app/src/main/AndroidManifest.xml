@@ -24,6 +24,13 @@
         </activity>
 
         <!-- The how-to-use pictures: first launch, then from the main screen. Follows the phone's turn. -->
+        <!-- The opening (Kithe out of the cloud, with its tune). -->
+        <activity
+            android:name=".OpeningActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
         <!-- The old setup screen with live numbers, for the test phones (long-press the brand on Home). -->
         <activity
             android:name=".LabActivity"

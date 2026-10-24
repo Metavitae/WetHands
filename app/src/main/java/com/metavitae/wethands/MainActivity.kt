@@ -48,8 +48,13 @@ class MainActivity : ComponentActivity() {
         window.insetsController?.setSystemBarsAppearance(
             WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
             WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS)
-        // First time on this phone: the safety card opens by itself.
-        if (savedInstanceState == null && !TutorialActivity.seen(this)) startActivity(Intent(this, TutorialActivity::class.java))
+        if (savedInstanceState == null) {
+            // First time on this phone: the safety card opens by itself (under the opening, so it shows after it).
+            if (!TutorialActivity.seen(this)) startActivity(Intent(this, TutorialActivity::class.java))
+            // The opening plays every time Handloft is opened (not when it only comes back from the background).
+            startActivity(Intent(this, OpeningActivity::class.java))
+            @Suppress("DEPRECATION") overridePendingTransition(0, 0)
+        }
     }
 
     /** What the Home page reads (every half second) and the buttons it presses. */

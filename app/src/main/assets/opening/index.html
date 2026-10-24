@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Kithe presents Handloft</title>
+<!-- The Handloft opening, "Kithe out of the cloud" (Chat's storyboard, CC's 3D build; approved by the founder Oct 24 2026).
+     Plays every time the app opens; one tap skips with a 0.3 s fade; calm mode = a still frame, no sound; a silent phone = no
+     sound. The tune is Chat's "Handloft Opening Tune", sound world 2 (vibraphone and soft strings), made from notes, no file.
+     Clouds are soft pictures (sprites), never live blur (POCO). Opened by OpeningActivity with ?calm=1 and ?sound=1. -->
+<style>
+@font-face{font-family:"Jost";font-weight:100 900;src:url(../home/jost.ttf)}
+html,body{margin:0;height:100%;overflow:hidden;background:#2E8CD6;font-family:"Jost",sans-serif;-webkit-user-select:none;user-select:none}
+#sky{position:fixed;inset:0;background:linear-gradient(180deg,#2E8CD6 0%,#62B2EA 36%,#A8D8F4 58%,#F4E8D6 80%,#FFD9B0 100%)}
+#deep{position:fixed;inset:0;background:#0B2A4A;opacity:0}
+#stars{position:fixed;inset:0;opacity:0}
+#stars i{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+.t{position:fixed;left:0;right:0;text-align:center;opacity:0;pointer-events:none}
+#presents{font-size:13px;letter-spacing:.42em;color:#0B2A4A;font-weight:500}
+#name{font-size:30px;letter-spacing:.32em;color:#fff;font-weight:500}
+#tag{font-size:10.5px;letter-spacing:.28em;color:#CFE8F7}
+#hint{bottom:28px;font-size:11px;letter-spacing:.2em;color:rgba(11,42,74,.55)}
+#fade{position:fixed;inset:0;background:#0B2A4A;opacity:0;pointer-events:none;transition:opacity .3s}
+</style>
+</head>
+<body>
+<div id="sky"></div><div id="deep"><div id="stars"></div></div>
+<canvas id="gl"></canvas>
+<div class="t" id="presents">KITHE PRESENTS</div>
+<div class="t" id="name">HANDLOFT</div>
+<div class="t" id="tag">GESTURE CONTROL FROM A DISTANCE</div>
+<div class="t" id="hint">TAP TO SKIP</div>
+<div id="fade"></div>
+<script src="three.min.js"></script>
+<script src="kithe_defs.js"></script>
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var clamp=function(x){return Math.min(1,Math.max(0,x))};
+var seg=function(t,a,b){return clamp((t-a)/(b-a))};
+var sm=function(x){x=clamp(x);return x*x*(3-2*x)};
+var q=new URLSearchParams(location.search), LOOP=q.has("loop"), LEN=12.5;
+var calm=q.get("calm")==="1"||(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches), SOUND=q.get("sound")==="1"&&!calm;
+
+/* Stage: a 360 x 720 design, centred, y up, z toward the viewer. The camera shows the whole stage at z=0. */
+var W=360,H=720,CAMZ=1000;
+var renderer=new THREE.WebGLRenderer({canvas:$("gl"),alpha:true,antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.setClearColor(0,0); renderer.outputEncoding=THREE.sRGBEncoding;
+var scene=new THREE.Scene();
+var camera=new THREE.PerspectiveCamera(2*Math.atan(H/2/CAMZ)*180/Math.PI,W/H,10,4000);
+camera.position.set(0,0,CAMZ);
+function fit(){
+  var w=innerWidth,h=innerHeight; renderer.setSize(w,h,false);
+  camera.aspect=w/h;
+  // keep the whole 360x720 design visible on any screen shape
+  var fovH=2*Math.atan(H/2/CAMZ), needW=2*Math.atan(W/2/CAMZ);
+  camera.fov=Math.max(fovH,2*Math.atan(Math.tan(needW/2)/camera.aspect))*180/Math.PI;
+  camera.updateProjectionMatrix();
+  var px=h/(2*CAMZ*Math.tan(camera.fov*Math.PI/360));   // screen px per stage unit at z=0
+  var place=function(id,y){$(id).style.top=(h/2-y*px)+"px";$(id).style.transform="scale("+(px).toFixed(3)+")"};
+  place("presents",-118);place("name",-40);place("tag",-80);
+}
+var col=function(h){return new THREE.Color(h).convertSRGBToLinear()};
+scene.add(new THREE.AmbientLight(0xffffff,0.62));
+var sun=new THREE.DirectionalLight(0xfff1dc,0.75); sun.position.set(-200,400,600); scene.add(sun);
+
+/* Soft pictures, drawn once */
+function tex(size,draw){var c=document.createElement("canvas");c.width=c.height=size;draw(c.getContext("2d"),size);var t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t;}
+var cloudTex=tex(256,function(g,s){   // one cloud puff: round, lit from above, soft edge
+  [[.5,.56,.36],[.32,.6,.26],[.68,.6,.27],[.42,.44,.25],[.6,.45,.22]].forEach(function(p){
+    var r=g.createRadialGradient(p[0]*s,(p[1]-.08)*s,0,p[0]*s,p[1]*s,p[2]*s);
+    r.addColorStop(0,"rgba(255,255,255,1)");r.addColorStop(.55,"rgba(240,246,252,.95)");r.addColorStop(.85,"rgba(205,224,242,.6)");r.addColorStop(1,"rgba(196,218,238,0)");
+    g.fillStyle=r;g.beginPath();g.arc(p[0]*s,p[1]*s,p[2]*s,0,7);g.fill();});
+});
+var glowTex=tex(256,function(g,s){var r=g.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2);r.addColorStop(0,"rgba(255,238,205,1)");r.addColorStop(.35,"rgba(255,226,180,.5)");r.addColorStop(1,"rgba(255,226,180,0)");g.fillStyle=r;g.fillRect(0,0,s,s);});
+var raysTex=tex(512,function(g,s){
+  g.filter="blur(5px)"; g.translate(s/2,s/2);
+  for(var a=0;a<360;a+=21){g.save();g.rotate(a*Math.PI/180);g.fillStyle="rgba(255,242,214,.55)";g.beginPath();g.moveTo(0,0);g.arc(0,0,s/2,0.105,0.166);g.closePath();g.fill();g.restore();}
+  g.filter="none"; g.globalCompositeOperation="destination-in";
+  var r=g.createRadialGradient(0,0,0,0,0,s/2);r.addColorStop(0,"#000");r.addColorStop(.38,"rgba(0,0,0,.55)");r.addColorStop(.7,"rgba(0,0,0,0)");g.fillStyle=r;g.fillRect(-s/2,-s/2,s,s);
+});
+var sparkTex=tex(128,function(g,s){g.translate(s/2,s/2);g.fillStyle="#fff";[0,1].forEach(function(k){g.save();g.rotate(k*Math.PI/4);g.scale(k?.55:1,k?.55:1);g.beginPath();g.moveTo(0,-s/2);g.lineTo(5,-5);g.lineTo(s/2,0);g.lineTo(5,5);g.lineTo(0,s/2);g.lineTo(-5,5);g.lineTo(-s/2,0);g.lineTo(-5,-5);g.closePath();g.fill();g.restore();});});
+
+function sprite(t,w,h,blend){var m=new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,blending:blend||THREE.NormalBlending});var s=new THREE.Sprite(m);s.scale.set(w,h||w,1);scene.add(s);return s;}
+
+/* Sky glow and rays behind Kithe */
+var glow=sprite(glowTex,520,520); glow.position.set(0,40,-300);
+var rays=new THREE.Mesh(new THREE.PlaneGeometry(760,760),new THREE.MeshBasicMaterial({map:raysTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));
+rays.position.set(0,59,-200); scene.add(rays);
+var kGlow=sprite(glowTex,330,330); kGlow.position.set(0,59,-40);
+
+/* Kithe in 3D: the four real shapes, extruded (same traced logo as The Batsight's opening) */
+var SC=0.64,BX=514,BY=511.5;
+var kithe=new THREE.Group(); scene.add(kithe);
+var kmats=[];
+DEFS.forEach(function(d){
+  var sh=new THREE.Shape(); for(var i=0;i<d.pts.length;i+=2){var x=(d.pts[i]-BX)*SC,y=-(d.pts[i+1]-BY)*SC; if(i)sh.lineTo(x,y);else sh.moveTo(x,y);} sh.closePath();
+  var geo=new THREE.ExtrudeGeometry(sh,{depth:20,bevelEnabled:true,bevelThickness:3,bevelSize:2.5,bevelSegments:3,curveSegments:24}); geo.translate(0,0,-10);
+  var vc=false;
+  if(d.grad){var c0=col(d.grad[0]),c1=col(d.grad[2]),pos=geo.attributes.position,A=new Float32Array(pos.count*3),c=new THREE.Color();
+    for(var v=0;v<pos.count;v++){var x=pos.getX(v)/SC+BX,f=clamp((x-d.grad[1])/(d.grad[3]-d.grad[1]));c.copy(c0).lerp(c1,f);A[v*3]=c.r;A[v*3+1]=c.g;A[v*3+2]=c.b;}
+    geo.setAttribute("color",new THREE.BufferAttribute(A,3)); vc=true;}
+  var m=new THREE.MeshStandardMaterial({color:vc?0xffffff:col(d.c),vertexColors:vc,roughness:.35,metalness:.1,transparent:true,emissive:col("#ffe7b8"),emissiveIntensity:0});
+  kmats.push(m); kithe.add(new THREE.Mesh(geo,m));
+});
+var spark=sprite(sparkTex,26,26,THREE.AdditiveBlending); spark.material.opacity=0;
+
+/* Cloud banks: 3 rows of 12 soft puffs at different depths; Kithe rises between the back row and the front rows */
+var clouds=[], rnd=(function(s){return function(){s=(s*16807)%2147483647;return s/2147483647;}})(7);
+[[-300,-70,.85],[ -60,-150,1],[120,-235,1.15]].forEach(function(b,row){
+  for(var i=0;i<12;i++){var x=-215+i*39+rnd()*16, sz=(150+rnd()*90)*b[2], s=sprite(cloudTex,sz*1.25,sz);
+    var c={s:s,x:x,y:b[1]+rnd()*30-15,z:b[0]+rnd()*20,row:row,ph:rnd()*6.28};clouds.push(c);}
+});
+var mist=sprite(glowTex,3000,3000); mist.material.map=null; mist.material.color.set(0xffffff); mist.position.set(0,0,800);
+var wisps=[0,1,2].map(function(i){var s=sprite(cloudTex,420,120);s.material.opacity=0;return s;});
+
+/* Compass star in 3D: 16 facets (light and dark) rising to a raised centre, orange hub */
+var star=new THREE.Group(); scene.add(star);
+(function(){
+  var P=[[200,30],[182.4,157.5],[126.5,126.5],[157.5,182.4],[30,200],[157.5,217.6],[126.5,273.5],[182.4,242.5],[200,370],[217.6,242.5],[273.5,273.5],[242.5,217.6],[370,200],[242.5,182.4],[273.5,126.5],[217.6,157.5]];
+  var lightPos=[],darkPos=[],S=0.42,Z=26;
+  var v=function(p){return [(p[0]-200)*S,-(p[1]-200)*S,0]};
+  for(var k=0;k<16;k+=2){ // each point: tip k, side k-1 and k+1
+    var tip=v(P[k]),L=v(P[(k+15)%16]),R=v(P[(k+1)%16]),C=[0,0,Z];
+    lightPos.push.apply(lightPos,C.concat(L,tip)); darkPos.push.apply(darkPos,C.concat(tip,R));
+  }
+  [[lightPos,"#FFFFFF"],[darkPos,"#5BB4E5"]].forEach(function(a){var g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(a[0],3));g.computeVertexNormals();
+    star.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:col(a[1]),roughness:.4,metalness:.15,side:THREE.DoubleSide,transparent:true})));});
+  // The app's own star outline and centre, drawn exactly like the star pointer in the app (white rim outside, navy rim
+  // inside, centre rings white / navy / orange), so the opening hands over to the app with no jump.
+  function flat(draw){var c=document.createElement("canvas");c.width=c.height=512;var g=c.getContext("2d");
+    g.scale(512/480,512/480);g.translate(40,40);draw(g);var t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
+    return new THREE.Mesh(new THREE.PlaneGeometry(480*S,480*S),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,toneMapped:false}));}
+  function outline(g){g.beginPath();P.forEach(function(p,i){i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]);});g.closePath();}
+  var rims=flat(function(g){g.lineJoin="round";
+    outline(g);g.fillStyle="#fff";g.fill();g.lineWidth=68;g.strokeStyle="#fff";g.stroke();
+    outline(g);g.lineWidth=38;g.strokeStyle="#0B2A4A";g.stroke();
+    for(var k=0;k<16;k+=2){var t=P[k],l=P[(k+15)%16],r=P[(k+1)%16];
+      g.beginPath();g.moveTo(200,200);g.lineTo(l[0],l[1]);g.lineTo(t[0],t[1]);g.closePath();g.fillStyle="#fff";g.fill();
+      g.beginPath();g.moveTo(200,200);g.lineTo(t[0],t[1]);g.lineTo(r[0],r[1]);g.closePath();g.fillStyle="#5BB4E5";g.fill();}});
+  rims.position.z=-0.5; rims.renderOrder=-1; star.add(rims);
+  var core=flat(function(g){[[42,"#fff"],[34,"#0B2A4A"],[22,"#FF8A3D"]].forEach(function(r){g.beginPath();g.arc(200,200,r[0],0,7);g.fillStyle=r[1];g.fill();});});
+  core.position.z=Z+1; star.add(core);
+})();
+var STARY=40;
+/* Contrail: a ribbon from the lower left to the star, white fading in, orange at the star end */
+var trailCurve=new THREE.QuadraticBezierCurve3(new THREE.Vector3(-190,-330,-60),new THREE.Vector3(-120,-40,-30),new THREE.Vector3(-14,STARY-14,0));
+var trailGeo=new THREE.TubeGeometry(trailCurve,80,2.2,8,false);
+(function(){var n=trailGeo.attributes.position.count,A=new Float32Array(n*4),cw=col("#FFFFFF"),co=col("#FF8A3D"),c=new THREE.Color();
+  for(var i=0;i<n;i++){var f=Math.floor(i/9)/80;c.copy(cw).lerp(co,sm((f-.6)/.4));A[i*4]=c.r;A[i*4+1]=c.g;A[i*4+2]=c.b;A[i*4+3]=Math.min(1,f*1.6)*.85;}
+  trailGeo.setAttribute("color",new THREE.BufferAttribute(A,4));})();
+var trail=new THREE.Mesh(trailGeo,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false}));
+scene.add(trail);
+
+/* 26 stars for the deep sky */
+for(var i=0;i<26;i++){var e=document.createElement("i");e.style.left=(rnd()*100)+"%";e.style.top=(rnd()*62)+"%";e.style.opacity=(.4+rnd()*.6).toFixed(2);$("stars").appendChild(e);}
+
+var deepCloud=col("#1E4E7A"), whiteCloud=new THREE.Color(1,1,1);
+function frame(T){
+  // 0-3 s: white mist thins
+  mist.material.opacity=1-sm(seg(T,0.5,3.0));
+  // sky deepens 8.2-9.8
+  var deep=sm(seg(T,8.2,9.8)); $("deep").style.opacity=deep; $("stars").style.opacity=sm(seg(T,8.6,9.8));
+  // clouds drift; 2.6-5.4 they part sideways and sink; then a low sea of dark-blue clouds stays
+  var part=sm(seg(T,2.6,5.4));
+  clouds.forEach(function(c){
+    var side=c.x<0?-1:1, away=part*(60+Math.abs(c.x)*0.5)*(c.row==0?0.5:1);
+    c.s.position.set(c.x+side*away+8*Math.sin(T*0.35+c.ph), c.y-part*(40+c.row*30)-deep*20+4*Math.sin(T*0.5+c.ph), c.z);
+    c.s.material.color.copy(whiteCloud).lerp(deepCloud,deep*0.9);
+    c.s.material.opacity=1-0.25*deep*(c.row==0?1:0);
+  });
+  // three wisps cross in front while Kithe rises
+  wisps.forEach(function(w,i){var p=seg(T,2.8+i*0.5,5.2+i*0.5);w.position.set(-320+p*640,-20+i*70,300+i*40);w.material.opacity=0.55*Math.sin(Math.PI*p);});
+  // Kithe rises 2.6-5.4 (up 200, scale 0.8 to 1), turns a little in 3D, fades 8.2-9.4
+  var rise=sm(seg(T,2.6,5.4)), kfade=1-sm(seg(T,8.2,9.4));
+  kithe.position.set(0,-141+200*rise,0); var ks=0.8+0.2*rise; kithe.scale.set(ks,ks,ks);
+  kithe.rotation.y=0.35*(1-rise)+0.08*Math.sin(T*0.8)*rise; kithe.rotation.x=0.06*Math.sin(T*0.6);
+  var glint=Math.sin(Math.PI*seg(T,5.4,6.4));
+  kmats.forEach(function(m){m.opacity=kfade*sm(seg(T,2.4,3.2));m.emissiveIntensity=0.16*glint;});
+  kithe.visible=kfade>0.002;
+  spark.position.set(54,140,30); spark.material.opacity=Math.sin(Math.PI*seg(T,5.7,6.3)); spark.material.rotation=T*2;
+  kGlow.material.opacity=0.85*rise*kfade; glow.material.opacity=(0.6+0.4*sm(seg(T,0.5,3)))*(1-deep);
+  rays.material.opacity=0.9*sm(seg(T,2.8,4.2))*(1-sm(seg(T,7.8,9.0))); rays.rotation.z=-(16*Math.PI/180)*seg(T,2.6,7.6);
+  // compass star rises 9.4-10.6, turning from -25 degrees; contrail draws in over 1.6 s
+  var sr=sm(seg(T,9.4,10.6)), ss=0.35+0.65*sr;
+  star.visible=T>9.3; star.position.set(0,STARY-90*(1-sr),0); star.scale.set(ss,ss,ss);
+  // it settles flat-on by 11.2 s, the exact picture of the app's star
+  var flatOn=1-sm(seg(T,10.4,11.2));
+  star.rotation.z=(-25*Math.PI/180)*(1-sr); star.rotation.y=(0.5*Math.sin(T*0.9)*0.35+(1-sr)*0.8)*flatOn;
+  // the lit 3D facets hand over to the flat app picture as the star settles
+  var sIn=sm(seg(T,9.3,9.8)), facets3d=1-sm(seg(T,10.7,11.2));
+  star.children.forEach(function(m,i){m.material.opacity=sIn*(i<2?facets3d:1);});
+  var tr=seg(T,9.0,10.6); trail.visible=tr>0; trailGeo.setDrawRange(0,Math.floor(trailGeo.index.count*tr/3)*3); trail.material.opacity=1;
+  // words
+  $("presents").style.opacity=sm(seg(T,6.0,6.8))*(1-sm(seg(T,8.2,8.9)));
+  $("name").style.opacity=sm(seg(T,10.5,11.3)); $("tag").style.opacity=sm(seg(T,11.2,11.9));
+  $("hint").style.opacity=0.8*sm(seg(T,1.5,2.0))*(1-sm(seg(T,6.0,6.5)));
+  renderer.render(scene,camera);
+}
+
+/* The tune (Chat's "Handloft Opening Tune", sound world 2: vibraphone and soft strings, notes timed to the scenes) */
+var AC=window.AudioContext||window.webkitAudioContext, ac=null, master=null, bus=null;
+var F={C3:130.81,G3:196.0,A2:110.0,E3:164.81,C4:261.63,A4:440.0,G4:392.0,C5:523.25,D5:587.33,E5:659.25,G5:783.99,A5:880.0,
+       C6:1046.5,D6:1174.66,E6:1318.51,G6:1567.98,A6:1760.0,C7:2093.0};
+function tone(type,f,t,dur,gain,dest){var o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.value=f;
+  a.gain.setValueAtTime(0.0001,t);a.gain.exponentialRampToValueAtTime(gain,t+0.004);a.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(a);a.connect(dest);o.start(t);o.stop(t+dur+0.05);}
+function vibes(f,t,dur,gain,wobble){var o=ac.createOscillator(),env=ac.createGain(),tr=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain();
+  o.type="sine";o.frequency.value=f;env.gain.setValueAtTime(0.0001,t);env.gain.exponentialRampToValueAtTime(gain,t+0.006);env.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  tr.gain.value=1-wobble;lfo.type="sine";lfo.frequency.value=5;lg.gain.value=wobble;lfo.connect(lg);lg.connect(tr.gain);
+  o.connect(env);env.connect(tr);tr.connect(bus);o.start(t);o.stop(t+dur+0.05);lfo.start(t);lfo.stop(t+dur+0.05);
+  tone("sine",f*4,t,0.35,gain*0.22,bus);}
+function strings(f,t,dur,gain){var lp=ac.createBiquadFilter(),env=ac.createGain();lp.type="lowpass";lp.frequency.value=1100;
+  env.gain.setValueAtTime(0.0001,t);env.gain.linearRampToValueAtTime(gain,t+0.4);env.gain.setValueAtTime(gain,t+dur-0.5);env.gain.linearRampToValueAtTime(0.0001,t+dur+0.5);
+  lp.connect(env);env.connect(bus);[-7,7].forEach(function(c){var o=ac.createOscillator();o.type="sawtooth";o.detune.value=c;o.frequency.value=f;o.connect(lp);o.start(t);o.stop(t+dur+0.6);});}
+function glock(f,t,g){vibes(f,t,2.4,0.5*(g||0.5),0.28);}
+function marimba(f,t,g){vibes(f,t,1.3,0.55*(g||0.6),0.12);}
+function bass(f,t,g){strings(f,t,1.8,0.1*(g/0.5));}
+function noiseSource(){var len=ac.sampleRate*2,buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);for(var i=0;i<len;i++)d[i]=Math.random()*2-1;
+  var s=ac.createBufferSource();s.buffer=buf;s.loop=true;return s;}
+function reverb(){var len=Math.floor(ac.sampleRate*2),buf=ac.createBuffer(2,len,ac.sampleRate);
+  for(var c=0;c<2;c++){var d=buf.getChannelData(c);for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6);}
+  var cv=ac.createConvolver();cv.buffer=buf;return cv;}
+/** Schedules the whole tune; returns the AudioContext time of 0 s. */
+function tune(){
+  ac=new AC(); master=ac.createGain(); master.gain.value=0.75; master.connect(ac.destination);
+  bus=ac.createGain(); bus.connect(master); var send=ac.createGain(); send.gain.value=0.24; var rv=reverb(); bus.connect(send); send.connect(rv); rv.connect(master);
+  var T=ac.currentTime+0.15;
+  // MIST: two soft notes through a low-pass, plus a breath of air
+  var padGain=ac.createGain(), lp=ac.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=600;
+  padGain.gain.setValueAtTime(0.0001,T); padGain.gain.linearRampToValueAtTime(0.05,T+2); padGain.gain.setValueAtTime(0.05,T+11); padGain.gain.linearRampToValueAtTime(0.0001,T+13);
+  padGain.connect(lp); lp.connect(bus);
+  [[F.C3,-6,F.A2,F.C3],[F.G3,6,F.E3,F.G3]].forEach(function(p){var o=ac.createOscillator();o.type="sawtooth";o.detune.value=p[1];
+    o.frequency.setValueAtTime(p[0],T);o.frequency.setValueAtTime(p[2],T+6.5);o.frequency.setValueAtTime(p[3],T+11);o.connect(padGain);o.start(T);o.stop(T+13.2);});
+  var air=noiseSource(),airBp=ac.createBiquadFilter(),airG=ac.createGain(); airBp.type="bandpass"; airBp.frequency.value=1800; airBp.Q.value=0.7;
+  airG.gain.setValueAtTime(0.0001,T); airG.gain.linearRampToValueAtTime(0.03,T+1.5); airG.gain.linearRampToValueAtTime(0.0001,T+3.5);
+  air.connect(airBp); airBp.connect(airG); airG.connect(bus); air.start(T); air.stop(T+3.6);
+  // CLOUDS PART: four climbing steps, then a sparkle when Kithe glints
+  [[1.875,F.C5],[2.5,F.E5],[3.125,F.G5],[3.75,F.A5]].forEach(function(n){glock(n[1],T+n[0],0.55);});
+  bass(F.C4,T+2.0,0.5); bass(F.G4,T+3.75,0.45);
+  glock(F.C6,T+4.4,0.45); glock(F.E6,T+4.5,0.4); glock(F.G6,T+4.6,0.4);
+  // KITHE PRESENTS: a friendly answer
+  marimba(F.G5,T+5.0,0.6); marimba(F.E5,T+5.3,0.6); marimba(F.C5,T+5.6,0.7);
+  // NIGHT AND STARS: quiet twinkles
+  [[6.6,F.E6],[7.0,F.A6],[7.3,F.G6],[7.8,F.D6],[8.2,F.A6],[8.5,F.E6]].forEach(function(n){glock(n[1],T+n[0],0.3);});
+  bass(F.A4,T+6.5,0.4); bass(F.G4,T+7.75,0.35);
+  // THE STAR RISES: whoosh plus a faster climb
+  var wh=noiseSource(),whBp=ac.createBiquadFilter(),whG=ac.createGain(); whBp.type="bandpass"; whBp.Q.value=1.2;
+  whBp.frequency.setValueAtTime(400,T+9); whBp.frequency.exponentialRampToValueAtTime(2600,T+10.6);
+  whG.gain.setValueAtTime(0.0001,T+9); whG.gain.linearRampToValueAtTime(0.12,T+9.9); whG.gain.linearRampToValueAtTime(0.0001,T+10.8);
+  wh.connect(whBp); whBp.connect(whG); whG.connect(bus); wh.start(T+9); wh.stop(T+10.9);
+  [[9.0,F.G5],[9.3,F.A5],[9.6,F.C6],[9.9,F.D6],[10.2,F.E6],[10.5,F.G6]].forEach(function(n){glock(n[1],T+n[0],0.5);});
+  // HANDLOFT: the little tune and a happy chord
+  marimba(F.G5,T+10.9,0.55); marimba(F.A5,T+11.15,0.55);
+  glock(F.C6,T+11.4,0.6); marimba(F.A5,T+11.7,0.5);
+  glock(F.C6,T+11.95,0.6); glock(F.E6,T+11.95,0.5); glock(F.G6,T+11.95,0.45);
+  bass(F.C4,T+11.95,0.6); marimba(F.C5,T+11.95,0.5);
+  strings(329.63,T+11.95,1.8,0.07); strings(F.G4,T+11.95,1.8,0.07);
+  glock(F.C7,T+12.1,0.35);
+  return T;
+}
+
+/* Timing and tap to skip (0.3 s fade of picture and sound); the app is told when it is over */
+var t0=performance.now(), done=false;
+if(SOUND&&AC){ try{ var T0=tune(); if(ac.state==="suspended") ac.resume(); t0=performance.now()+(T0-ac.currentTime)*1000; }catch(e){ ac=null; } }
+function over(){ try{ HL.done(); }catch(e){ location.href="about:blank#app"; } }
+function finish(){ if(done)return; done=true; $("fade").style.opacity=1;
+  if(ac&&master){ try{ master.gain.cancelScheduledValues(ac.currentTime); master.gain.setValueAtTime(master.gain.value,ac.currentTime); master.gain.linearRampToValueAtTime(0,ac.currentTime+0.3);}catch(e){} }
+  setTimeout(function(){ if(LOOP){done=false;$("fade").style.opacity=0;t0=performance.now();} else over(); },320); }
+document.addEventListener("pointerdown",finish);
+function tick(now){
+  var T=q.has("at")?+q.get("at"):Math.max(0,(now-t0)/1000);
+  if(calm){frame(LEN);} else frame(Math.min(T,LEN));
+  // the picture holds on HANDLOFT while the last bell rings out
+  if(!done&&T>(calm?2.5:LEN+0.6)+(LOOP?1.5:0)){ if(LOOP){t0=now;} else finish(); }
+  requestAnimationFrame(tick);
+}
+addEventListener("resize",fit); fit(); requestAnimationFrame(tick);
+</script>
+</body>
+</html>
