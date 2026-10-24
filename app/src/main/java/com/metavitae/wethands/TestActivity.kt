@@ -186,7 +186,7 @@ class TestActivity : ComponentActivity() {
         private val ORANGE = Color.parseColor("#FF8A3D"); private val CREAM = Color.parseColor("#F1E6C9")
         private val PAPER = Color.parseColor("#FBF6EA"); private val INK2 = Color.parseColor("#2F5A80")
         private fun jost(w: Int) = runCatching {
-            android.graphics.Typeface.Builder(c.assets, "home/jost.ttf").setFontVariationSettings("'wght' $w").build()
+            android.graphics.Typeface.Builder(context.assets, "home/jost.ttf").setFontVariationSettings("'wght' $w").build()
         }.getOrDefault(android.graphics.Typeface.SANS_SERIF)
         private val j400 = jost(400); private val j600 = jost(600)
         private fun tp(size: Float, col: Int, face: android.graphics.Typeface, spacing: Float = 0f) =
