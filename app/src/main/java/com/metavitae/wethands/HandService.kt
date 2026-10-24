@@ -85,6 +85,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
     private var dot: DotView? = null
     private var screenW = 1; private var screenH = 1
     private var imageAnalysis: ImageAnalysis? = null
+    private val caster by lazy { Caster(this) { where, result -> record("cast", where, topApp, result) } }
 
     private val stopReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) = stopTracking()
@@ -94,6 +95,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         instance = this
         registry.currentState = Lifecycle.State.CREATED
         registerReceiver(stopReceiver, IntentFilter(STOP), Context.RECEIVER_NOT_EXPORTED)
+        caster.start()
         Log.i(TAG, "service connected")
     }
 
@@ -124,6 +126,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
     override fun onDestroy() {
         stopTracking()
         runCatching { unregisterReceiver(stopReceiver) }
+        caster.stop()
         if (registry.currentState.isAtLeast(Lifecycle.State.CREATED)) registry.currentState = Lifecycle.State.DESTROYED
         instance = null
         exec.shutdown()
@@ -275,8 +278,9 @@ class HandService : AccessibilityService(), LifecycleOwner {
         buzz()
     }
 
-    /** BACK or HOME, as if the phone's own button was pressed. */
+    /** BACK or HOME, as if the phone's own button was pressed; CAST = to the TV or stop. */
     private fun button(which: String) {
+        if (which == "CAST") { caster.toggle(); dot?.flash(); buzz(); return }
         val app = topApp
         val ok = performGlobalAction(if (which == "BACK") AccessibilityService.GLOBAL_ACTION_BACK else AccessibilityService.GLOBAL_ACTION_HOME)
         record(which.lowercase(), "", app, if (ok) "done" else "REFUSED")

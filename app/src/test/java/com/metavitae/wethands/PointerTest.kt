@@ -214,4 +214,22 @@ class PointerTest {
         t += 1600 // past the quiet moment
         assertEquals(listOf("UP"), pinchMove(p, t, P(0.5f, 0.7f), 0f, -0.3f))
     }
+
+    @Test fun threeFingersHeldIsCastOnce() {
+        val p = Pointer()
+        val acts = (0L..4000L step 33).mapNotNull { t -> p.frame("THREE", tip, t).action?.let { t to it } }
+        assertEquals(1, acts.size); assertEquals("CAST", acts[0].second); assert(acts[0].first >= 1500)
+        val q = Pointer()
+        assertEquals(emptyList<String>(), (0L..1300L step 33).mapNotNull { t -> q.frame("THREE", tip, t).action })
+    }
+
+    @Test fun threeFingersAreRecognised() {
+        val lm = MutableList(21) { P(0.5f, 0.6f) }
+        lm[0] = P(0.5f, 0.9f)
+        for ((k, x) in listOf(5 to 0.45f, 9 to 0.5f, 13 to 0.55f, 17 to 0.6f)) {
+            lm[k] = P(x, 0.7f); lm[k + 1] = P(x, 0.6f); lm[k + 2] = P(x, 0.5f); lm[k + 3] = P(x, 0.4f) // straight
+        }
+        lm[20] = P(0.6f, 0.75f) // pinky folded
+        assertEquals("THREE", Gestures.classify(lm))
+    }
 }
