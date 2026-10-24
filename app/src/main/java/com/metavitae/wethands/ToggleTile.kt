@@ -19,7 +19,7 @@ class ToggleTile : TileService() {
     override fun onClick() {
         val s = HandService.instance
         if (s?.running == true) { s.stopTracking(); show(); return }
-        // Starting the camera needs Wet Hands on screen for an instant (Android's rule), so a
+        // Starting the camera needs Handloft on screen for an instant (Android's rule), so a
         // see-through screen opens, starts tracking and closes; with Accessibility off it shows the setup screen.
         val i = Intent(this, if (s == null) MainActivity::class.java else StartActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (Build.VERSION.SDK_INT >= 34) startActivityAndCollapse(PendingIntent.getActivity(this, 0, i, PendingIntent.FLAG_IMMUTABLE))

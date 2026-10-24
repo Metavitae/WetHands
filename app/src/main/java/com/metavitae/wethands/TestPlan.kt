@@ -5,7 +5,7 @@ import kotlin.math.hypot
 /**
  * The self-test (same idea as LightComm's TEST button, Oct 18): one list of coded steps the person runs
  * alone; the app says what to do, judges what the hand did, and writes every result to tests.csv.
- * While it runs nothing is really tapped, paged or pressed: it only checks what Wet Hands understood.
+ * While it runs nothing is really tapped, paged or pressed: it only checks what Handloft understood.
  * Codes match the printed plan in the project's CC/Log.
  */
 object TestPlan {
@@ -38,13 +38,13 @@ object TestPlan {
         Step("R3", Kind.REST, "Take your hand away and bring it back, twice, slowly. Nothing should happen. 20 seconds.", seconds = 20),
     )
 
-    /** What Wet Hands understood at one moment. dot = screen shares; action = TAP, UP/DOWN/LEFT/RIGHT, BACK/HOME/CAST. */
+    /** What Handloft understood at one moment. dot = screen shares; action = TAP, UP/DOWN/LEFT/RIGHT, BACK/HOME/CAST. */
     data class Seen(val now: Long, val dot: P?, val action: String? = null, val tapAt: P? = null)
 
     data class Result(val pass: Boolean, val got: String, val ms: Long, val missPx: Int = -1, val strays: Int = 0)
 
     /**
-     * Judges one step from what Wet Hands understood. [aspect] = screen height / width, so distances on a tall
+     * Judges one step from what Handloft understood. [aspect] = screen height / width, so distances on a tall
      * screen are measured in true proportion. Returns null while the step is still going.
      */
     class Judge(private val step: Step, private val start: Long, private val widthPx: Int, private val aspect: Float) {

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Quick-settings button: the Handloft compass star in one colour (Android tints it). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="400" android:viewportHeight="400">
+    <path android:fillColor="#FFFFFF" android:pathData="M200,200 L200,30 L217.6,157.5 Z M200,200 L126.5,126.5 L182.4,157.5 Z M200,200 L30,200 L157.5,182.4 Z M200,200 L126.5,273.5 L157.5,217.6 Z M200,200 L200,370 L182.4,242.5 Z M200,200 L273.5,273.5 L217.6,242.5 Z M200,200 L370,200 L242.5,217.6 Z M200,200 L273.5,126.5 L242.5,182.4 Z M200,200 L200,30 L182.4,157.5 Z M200,200 L126.5,126.5 L157.5,182.4 Z M200,200 L30,200 L157.5,217.6 Z M200,200 L126.5,273.5 L182.4,242.5 Z M200,200 L200,370 L217.6,242.5 Z M200,200 L273.5,273.5 L242.5,217.6 Z M200,200 L370,200 L242.5,182.4 Z M200,200 L273.5,126.5 L217.6,157.5 Z"/>
+</vector>

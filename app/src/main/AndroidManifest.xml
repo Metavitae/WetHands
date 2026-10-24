@@ -8,7 +8,8 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <application
-        android:label="Wet Hands"
+        android:label="Handloft"
+        android:icon="@mipmap/ic_launcher"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
         <activity
             android:name=".MainActivity"
@@ -45,20 +46,33 @@
         <service
             android:name=".ToggleTile"
             android:exported="true"
-            android:icon="@android:drawable/ic_menu_camera"
-            android:label="Wet Hands"
+            android:icon="@drawable/ic_tile_star"
+            android:label="Handloft"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
 
+        <!-- Home-screen widget: the star, tap to start or pause. -->
+        <receiver
+            android:name=".StarWidget"
+            android:exported="false"
+            android:label="Handloft">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/star_widget" />
+        </receiver>
+
         <!-- Watches the hand with the front camera, draws the dot over every app and taps
              for the victory sign. Turned on once in Settings > Accessibility. -->
         <service
             android:name=".HandService"
             android:exported="false"
-            android:label="Wet Hands"
+            android:label="Handloft"
             android:foregroundServiceType="camera"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>

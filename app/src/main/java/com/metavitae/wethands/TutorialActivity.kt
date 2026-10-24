@@ -10,7 +10,7 @@ import androidx.activity.ComponentActivity
 
 /**
  * The how-to-use infographic (assets/tutorial/index.html, five pages: welcome, setup, signs, TV, habits).
- * Opens by itself the first time Wet Hands is opened on a phone; afterwards from "How to use" on the main screen.
+ * Opens by itself the first time Handloft is opened on a phone; afterwards from "How to use" on the main screen.
  */
 class TutorialActivity : ComponentActivity() {
     companion object {

@@ -199,8 +199,8 @@ class TestActivity : ComponentActivity() {
             val svc = HandService.instance
             when (phase) {
                 Phase.CHOOSE -> {
-                    para(c, "Wet Hands self-test", height * 0.06f)
-                    para(c, if (svc == null) "Turn Wet Hands on in Accessibility first (see the main screen)."
+                    para(c, "Handloft self-test", height * 0.06f)
+                    para(c, if (svc == null) "Turn Handloft on in Accessibility first (see the main screen)."
                         else "Tap with your FINGER how far your hand will be from the phone. " +
                             (if (index in 1 until TestPlan.STEPS.size) "It carries on at " + TestPlan.STEPS[index].code + "." else "It starts at P1."),
                         height * 0.14f, small)

@@ -1,0 +1,271 @@
+package com.metavitae.wethands
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.DashPathEffect
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Shader
+import android.os.SystemClock
+import android.provider.Settings
+import android.view.View
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.hypot
+import kotlin.math.min
+
+/**
+ * The Handloft star pointer, drawn over every app (Chat's design, board "The star pointer" v14, Oct 24 2026).
+ * Geometry in the design's own units: a 400 x 400 box, centre (200, 200); [size] is the real size on screen.
+ * - SEARCHING (no hand): points turn slowly, dotted ring turns the other way, centre stays still and breathes.
+ * - LOCKED (hand found): steady, leans the way the hand moves, a short contrail behind it.
+ * - SIGN MADE: one short flourish per sign (victory, pinch, open hand, thumbs-up, three fingers); point has none.
+ * - Calm mode: no motion at all; each state keeps its own look and a sign made just brightens once.
+ * The centre never moves off the tap spot.
+ */
+class StarView(c: Context) : View(c) {
+    enum class Sign { VICTORY, PINCH, OPEN, THUMB, THREE }
+
+    private val size = 56f * resources.displayMetrics.density
+    private val k = size / 400f                          // design units -> pixels
+
+    private val NAVY = Color.parseColor("#0B2A4A"); private val SKY = Color.parseColor("#5BB4E5")
+    private val ORANGE = Color.parseColor("#FF8A3D")
+    private val lightPath = Path(); private val darkPath = Path(); private val allPath = Path()
+    init {
+        val p = listOf(200f to 30f, 182.4f to 157.5f, 126.5f to 126.5f, 157.5f to 182.4f, 30f to 200f, 157.5f to 217.6f,
+            126.5f to 273.5f, 182.4f to 242.5f, 200f to 370f, 217.6f to 242.5f, 273.5f to 273.5f, 242.5f to 217.6f,
+            370f to 200f, 242.5f to 182.4f, 273.5f to 126.5f, 217.6f to 157.5f)
+        fun tri(path: Path, a: Pair<Float, Float>, b: Pair<Float, Float>) {
+            path.moveTo(0f, 0f); path.lineTo(a.first - 200, a.second - 200); path.lineTo(b.first - 200, b.second - 200); path.close()
+        }
+        for (i in 0 until 16 step 2) {               // each point: a light facet and a dark facet
+            tri(lightPath, p[i], p[(i + 15) % 16]); tri(darkPath, p[i], p[(i + 1) % 16])
+        }
+        allPath.addPath(lightPath); allPath.addPath(darkPath)
+    }
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val rimOut = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL_AND_STROKE; strokeJoin = Paint.Join.ROUND; color = Color.WHITE; strokeWidth = 68f }
+    private val rimIn = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL_AND_STROKE; strokeJoin = Paint.Join.ROUND; color = NAVY; strokeWidth = 38f }
+    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
+    private val dots = DashPathEffect(floatArrayOf(2f, 26f), 0f)
+    private val tail = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val tailPath = Path()
+
+    // where the star is drawn (pixels) and where the hand says it should be
+    private var x = -1f; private var y = -1f
+    private var tx = -1f; private var ty = -1f
+    private var vx = 0f; private var vy = 0f
+    private var lean = 0f
+    private var locked = false
+    private var visible = false
+    private var lastHandAt = 0L
+    private var sign: Sign? = null
+    private var signAt = 0L
+    private var lastFrame = 0L
+    /** Frames drawn while moving and the time they took: the stop line in taps.csv reports the star's frame rate. */
+    var animFrames = 0; private set
+    var animMs = 0L; private set
+
+    /** Frames per second while moving since the last call, or null if it hardly moved; then starts counting again. */
+    fun takeFps(): Float? {
+        val r = if (animMs >= 2000) animFrames * 1000f / animMs else null
+        animFrames = 0; animMs = 0; return r
+    }
+
+    private val calm: Boolean get() =
+        context.getSharedPreferences("app", Context.MODE_PRIVATE).getBoolean("calm", false) ||
+            runCatching { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE) == 0f }.getOrDefault(false)
+
+    fun show(o: Pointer.Out) {
+        val now = SystemClock.uptimeMillis()
+        val w = width.coerceAtLeast(1); val h = height.coerceAtLeast(1)
+        val loc = IntArray(2).also { getLocationOnScreen(it) }
+        val px = o.x * w - loc[0]; val py = o.y * h - loc[1]
+        if (o.look == Pointer.Look.HIDDEN) {
+            locked = false
+            if (x < 0) { x = w / 2f; y = h / 2f; tx = x; ty = y }   // no hand yet: search from the middle
+        } else {
+            if (!visible || x < 0) { x = px; y = py }
+            tx = px; ty = py
+            locked = o.look != Pointer.Look.WAITING || now - lastHandAt < 300
+            if (o.look != Pointer.Look.WAITING) lastHandAt = now
+        }
+        visible = true
+        when {
+            o.tap != null -> { sign = Sign.VICTORY; signAt = now; x = px; y = py }   // the flourish lands exactly on the tap spot
+            o.flick != null -> { sign = Sign.PINCH; signAt = now }
+            o.action == "BACK" -> { sign = Sign.OPEN; signAt = now }
+            o.action == "HOME" -> { sign = Sign.THUMB; signAt = now }
+            o.action == "CAST" -> { sign = Sign.THREE; signAt = now }
+        }
+        postInvalidateOnAnimation()
+    }
+
+    fun hide() { visible = false; invalidate() }
+
+    override fun onDraw(canvas: Canvas) {
+        if (!visible || x < 0) return
+        val now = SystemClock.uptimeMillis()
+        val dt = if (lastFrame == 0L) 16f else min(100f, (now - lastFrame).toFloat()); lastFrame = now
+        val still = calm
+        // follow the hand smoothly between camera pictures; quick enough that the centre stays on the tap spot
+        val f = if (still) 1f else 1f - exp(-dt / 45f)
+        val nx = x + (tx - x) * f; val ny = y + (ty - y) * f
+        val ivx = (nx - x) / dt * 1000f; val ivy = (ny - y) / dt * 1000f   // px per second
+        val g = 1f - exp(-dt / 90f)
+        vx += (ivx - vx) * g; vy += (ivy - vy) * g
+        x = nx; y = ny
+        val t = now / 1000f
+        val sAge = if (sign == null) 99f else (now - signAt) / 1000f
+        if (sAge > 0.95f) sign = null
+
+        canvas.save()
+        canvas.translate(x, y)
+        canvas.scale(k, k)
+        val speed = hypot(vx, vy)
+        if (sign != null && !still) flourish(canvas, sign!!, sAge)
+        else if (!locked) searching(canvas, t, still)
+        else lockedStar(canvas, still, speed)
+        if (sign != null && still) {                     // calm: a sign made just brightens once
+            fill.color = Color.argb((140 * (1 - sAge / 0.95f)).toInt().coerceIn(0, 255), 255, 255, 255)
+            canvas.drawCircle(0f, 0f, 120f, fill)
+        }
+        canvas.restore()
+
+        val moving = !still && (sign != null || !locked || speed > 20f || abs(tx - x) + abs(ty - y) > 0.5f || abs(lean) > 0.2f)
+        if (moving) { animFrames++; animMs += dt.toLong(); postInvalidateOnAnimation() }
+    }
+
+    private fun star(canvas: Canvas, alpha: Int = 255) {
+        rimOut.alpha = alpha; canvas.drawPath(allPath, rimOut)
+        rimIn.alpha = alpha; canvas.drawPath(allPath, rimIn)
+        fill.style = Paint.Style.FILL
+        fill.color = Color.WHITE; fill.alpha = alpha; canvas.drawPath(lightPath, fill)
+        fill.color = SKY; fill.alpha = alpha; canvas.drawPath(darkPath, fill)
+    }
+
+    private fun core(canvas: Canvas, scale: Float = 1f, alpha: Int = 255) {
+        fill.style = Paint.Style.FILL
+        fill.color = Color.WHITE; fill.alpha = alpha; canvas.drawCircle(0f, 0f, 42f * scale, fill)
+        fill.color = NAVY; fill.alpha = alpha; canvas.drawCircle(0f, 0f, 34f * scale, fill)
+        fill.color = ORANGE; fill.alpha = alpha; canvas.drawCircle(0f, 0f, 22f * scale, fill)
+    }
+
+    private fun wave(t: Float, period: Float) = (1 - kotlin.math.cos(2 * PI.toFloat() * t / period)) / 2   // 0..1..0
+
+    /** SEARCHING: points turn slowly (9 s a turn), dotted ring the other way (16 s), the star breathes. */
+    private fun searching(canvas: Canvas, t: Float, still: Boolean) {
+        lean = 0f
+        val breathe = if (still) 0.85f else 0.7f + 0.3f * wave(t, 2.4f)
+        val a = (255 * breathe).toInt()
+        canvas.save(); canvas.scale(0.86f, 0.86f)
+        canvas.save(); if (!still) canvas.rotate(360f * (t % 9f) / 9f); star(canvas, a); canvas.restore()
+        canvas.restore()
+        canvas.save(); if (!still) canvas.rotate(-360f * (t % 16f) / 16f)
+        line.pathEffect = dots
+        line.color = Color.WHITE; line.alpha = (230 * breathe).toInt(); line.strokeWidth = 9f; canvas.drawCircle(0f, 0f, 196f, line)
+        line.color = NAVY; line.alpha = (204 * breathe).toInt(); line.strokeWidth = 3f; canvas.drawCircle(0f, 0f, 196f, line)
+        line.pathEffect = null
+        canvas.restore()
+        core(canvas, if (still) 1f else 1f + 0.18f * wave(t, 2.4f), a)
+    }
+
+    /** LOCKED: steady, leans up to 12 degrees the way the hand moves, a contrail behind while it moves. */
+    private fun lockedStar(canvas: Canvas, still: Boolean, speed: Float) {
+        val target = if (still) 0f else (vx / (size * 6f) * 12f).coerceIn(-12f, 12f)
+        lean += (target - lean) * 0.2f
+        if (!still && speed > size * 0.8f) {
+            // contrail: a tapered wedge pointing back along the movement, orange at the star, fading to sky
+            val len = min(410f, speed / k * 0.12f)
+            val ang = Math.toDegrees(kotlin.math.atan2(vy.toDouble(), vx.toDouble())).toFloat()
+            canvas.save(); canvas.rotate(ang)
+            tailPath.reset(); tailPath.moveTo(0f, 0f); tailPath.lineTo(-len, -32f * len / 410f); tailPath.lineTo(-len, 32f * len / 410f); tailPath.close()
+            tail.shader = LinearGradient(0f, 0f, -len, 0f, intArrayOf(Color.argb(242, 255, 138, 61), Color.argb(191, 91, 180, 229), Color.argb(0, 91, 180, 229)),
+                floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
+            canvas.drawPath(tailPath, tail)
+            canvas.restore()
+        }
+        canvas.save(); canvas.rotate(lean); star(canvas); canvas.restore()
+        core(canvas)
+    }
+
+    private fun ease(x: Float) = x.coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
+    private fun seg(t: Float, a: Float, b: Float) = ((t - a) / (b - a)).coerceIn(0f, 1f)
+
+    /** SIGN MADE: one short flourish (under a second), timings from the board squeezed to 0.95 s. */
+    private fun flourish(canvas: Canvas, s: Sign, a: Float) {
+        lean = 0f
+        when (s) {
+            Sign.VICTORY -> {          // a ripple (orange, then sky) and an orange flash at the tap spot
+                fun ring(p: Float, col: Int, w: Float) { if (p in 0f..1f) { line.color = col; line.alpha = (242 * (1 - p)).toInt(); line.strokeWidth = w; canvas.drawCircle(0f, 0f, 150f * (0.3f + 1.6f * p), line) } }
+                ring(a / 0.8f, ORANGE, 14f); ring((a - 0.15f) / 0.8f, SKY, 10f)
+                val hit = if (a < 0.15f) 1 + 0.22f * ease(a / 0.15f) else 1.22f - 0.22f * ease((a - 0.15f) / 0.4f)
+                canvas.save(); canvas.scale(hit, hit); star(canvas); canvas.restore()
+                core(canvas, if (a < 0.17f) 1 + 0.7f * ease(a / 0.17f) else 1.7f - 0.7f * ease((a - 0.17f) / 0.5f))
+            }
+            Sign.PINCH -> {            // two orange pincers close, the star shrinks tight, then rises with short ticks
+                val close = ease(seg(a, 0f, 0.28f))
+                val rise = ease(seg(a, 0.28f, 0.75f))
+                val fade = 1 - seg(a, 0.8f, 0.95f)
+                canvas.save(); canvas.translate(0f, -150f * rise)
+                val ticks = (seg(a, 0.32f, 0.45f) * (1 - seg(a, 0.66f, 0.8f)))
+                if (ticks > 0) for ((x0, y0, y1) in listOf(Triple(-50f, 155f, 195f), Triple(0f, 162f, 208f), Triple(50f, 155f, 195f))) {
+                    line.color = NAVY; line.alpha = (255 * ticks).toInt(); line.strokeWidth = 20f; canvas.drawLine(x0, y0, x0, y1, line)
+                    line.color = ORANGE; line.alpha = (255 * ticks).toInt(); line.strokeWidth = 11f; canvas.drawLine(x0, y0, x0, y1, line)
+                }
+                val sc = 1 - 0.26f * close
+                canvas.save(); canvas.scale(sc, sc); star(canvas, (255 * fade).toInt()); core(canvas, 1f, (255 * fade).toInt()); canvas.restore()
+                val arc = 1.5f - 0.72f * close
+                canvas.save(); canvas.scale(arc, arc)
+                for ((col, w) in listOf(Color.WHITE to 30f, NAVY to 22f, ORANGE to 12f)) {
+                    line.color = col; line.alpha = (255 * min(1f, a / 0.08f) * fade).toInt(); line.strokeWidth = w
+                    canvas.drawArc(-190f, -190f, 190f, 190f, 150f, 60f, false, line)
+                    canvas.drawArc(-190f, -190f, 190f, 190f, -30f, 60f, false, line)
+                }
+                canvas.restore(); canvas.restore()
+                // the centre (tap spot) stays marked while the star rises away from it
+                core(canvas, 0.6f, (255 * (1 - fade * 0.6f)).toInt())
+            }
+            Sign.OPEN -> {             // the points draw in, then spring back; a dashed ring closes
+                val p = a / 0.95f
+                val sc = when { p < 0.3f -> 1 - 0.45f * ease(p / 0.3f); p < 0.55f -> 0.55f + 0.57f * ease((p - 0.3f) / 0.25f); else -> 1.12f - 0.12f * ease((p - 0.55f) / 0.2f) }
+                val r = 1.9f - 1.3f * ease(p)
+                line.color = SKY; line.alpha = (230 * min(1f, p / 0.25f) * (1 - seg(p, 0.7f, 1f))).toInt(); line.strokeWidth = 12f
+                line.pathEffect = DashPathEffect(floatArrayOf(6f, 14f), 0f); canvas.drawCircle(0f, 0f, 150f * r, line); line.pathEffect = null
+                canvas.save(); canvas.scale(sc, sc); star(canvas); canvas.restore(); core(canvas)
+            }
+            Sign.THUMB -> {            // the star drops onto a small orange pad and settles
+                val p = a / 0.95f
+                val dy = when { p < 0.45f -> -130f + 190f * ease(p / 0.45f); p < 0.6f -> 60f - 18f * ease((p - 0.45f) / 0.15f); else -> 42f + 18f * ease((p - 0.6f) / 0.2f) } - 60f
+                val pad = if (p < 0.45f) 0.25f else if (p < 0.6f) 0.25f + 0.75f * ease((p - 0.45f) / 0.15f) else 1f - 0.6f * seg(p, 0.6f, 1f)
+                fill.style = Paint.Style.FILL; fill.color = ORANGE; fill.alpha = (255 * pad).toInt()
+                canvas.drawRoundRect(-110f, 172f * 0.7f + 60f, 110f, 186f * 0.7f + 60f, 7f, 7f, fill)
+                canvas.save(); canvas.translate(0f, dy); canvas.scale(0.7f, 0.7f); star(canvas); core(canvas); canvas.restore()
+            }
+            Sign.THREE -> {            // three beads light one after another, then the star departs to the right
+                val p = a / 0.95f
+                for ((i, bx) in listOf(-90f, 0f, 90f).withIndex()) {
+                    val b = seg(p, 0.05f + i * 0.08f, 0.2f + i * 0.08f) * (1 - seg(p, 0.7f, 1f))
+                    fill.style = Paint.Style.FILL; fill.color = ORANGE; fill.alpha = (60 + 195 * b).toInt()
+                    val r = 26f * (0.4f + 0.85f * b)
+                    canvas.drawCircle(bx, 200f, r, fill)
+                    line.color = NAVY; line.alpha = fill.alpha; line.strokeWidth = 8f; canvas.drawCircle(bx, 200f, r, line)
+                }
+                val go = ease(seg(p, 0.35f, 0.75f)); val back = ease(seg(p, 0.8f, 1f))
+                val dx = if (p < 0.78f) 260f * go else -260f * (1 - back)
+                canvas.save(); canvas.translate(dx, 0f)
+                if (go in 0.05f..0.99f) {
+                    tailPath.reset(); tailPath.moveTo(-50f, 0f); tailPath.lineTo(-290f, -50f); tailPath.lineTo(-290f, 50f); tailPath.close()
+                    tail.shader = LinearGradient(-50f, 0f, -290f, 0f, intArrayOf(Color.argb(242, 255, 138, 61), Color.argb(191, 91, 180, 229), Color.argb(0, 91, 180, 229)), floatArrayOf(0f, .45f, 1f), Shader.TileMode.CLAMP)
+                    canvas.drawPath(tailPath, tail)
+                }
+                star(canvas); core(canvas); canvas.restore()
+                if (p in 0.4f..0.95f) core(canvas, 0.6f, 160)     // keep the tap spot marked while the star is away
+            }
+        }
+    }
+}

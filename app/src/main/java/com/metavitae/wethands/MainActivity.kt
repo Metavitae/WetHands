@@ -14,6 +14,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -39,9 +40,9 @@ class MainActivity : ComponentActivity() {
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(40, 80, 40, 80) }
         fun text(s: String, size: Float = 16f) = TextView(this).apply { text = s; textSize = size; setTextColor(Color.WHITE); setPadding(0, 20, 0, 8) }
         fun head(s: String) = text(s, 19f).apply { setTextColor(Color.rgb(255, 220, 120)); setPadding(0, 40, 0, 4) }
-        fun button(s: String, go: () -> Unit) = Button(this).apply { text = s; isAllCaps = false; setOnClickListener { go() } }
+        fun button(s: String, go: (View) -> Unit) = Button(this).apply { text = s; isAllCaps = false; setOnClickListener { go(it) } }
 
-        col.addView(text("Wet Hands", 24f))
+        col.addView(text("Handloft", 24f))
         col.addView(text("Use your phone from a distance with hand signs. The phone stands up, its front camera watches your hand, a dot follows your finger.", 14f))
         col.addView(button("How to use (pictures)") { startActivity(Intent(this, TutorialActivity::class.java)) })
 
@@ -53,12 +54,12 @@ class MainActivity : ComponentActivity() {
         accStep = text(""); col.addView(accStep)
         col.addView(button("Open Accessibility settings") { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
         col.addView(text("If it says \"Restricted setting\": tap the button below, then the ⋮ menu at the top right, then \"Allow restricted settings\", and try again.", 13f))
-        col.addView(button("Open Wet Hands app info") {
+        col.addView(button("Open Handloft app info") {
             startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
         })
 
         col.addView(text("3. The on/off button in the quick-settings pull-down (swipe down from the top). Tap it to switch between Watching and Paused.", 16f))
-        tileBtn = button("Add the Wet Hands button to quick settings") { addTile() }
+        tileBtn = button("Add the Handloft button to quick settings") { addTile() }
         col.addView(tileBtn)
 
         startBtn = button("Start") {
@@ -69,6 +70,14 @@ class MainActivity : ComponentActivity() {
         col.addView(startBtn)
         live = text("", 13f).apply { setTextColor(Color.rgb(170, 190, 200)) }
         col.addView(live)
+
+        val prefs = getSharedPreferences("app", MODE_PRIVATE)
+        fun calmLabel() = "Calm mode (no motion): " + (if (prefs.getBoolean("calm", false)) "ON" else "OFF")
+        col.addView(button(calmLabel()) {
+            prefs.edit().putBoolean("calm", !prefs.getBoolean("calm", false)).apply()
+            (it as? Button)?.text = calmLabel()
+        })
+        col.addView(text("The star that follows your finger turns, leans and makes a small flourish for each sign. Calm mode keeps it still. It also follows the phone's \"Remove animations\" setting.", 13f))
 
         col.addView(head("Signs"))
         col.addView(text(
@@ -88,15 +97,15 @@ class MainActivity : ComponentActivity() {
         col.addView(button("Open the phone's Cast screen") { runCatching { startActivity(Intent(Settings.ACTION_CAST_SETTINGS)) } })
 
         col.addView(head("Self-test"))
-        col.addView(text("Using Wet Hands normally is NOT the test: the test only runs when you press the button below. " +
+        col.addView(text("Using Handloft normally is NOT the test: the test only runs when you press the button below. " +
             "16 short steps, about 3 minutes a round, done alone: the screen says what to do and checks it. Nothing is really tapped while it runs. " +
             "Results are kept on the phone: afterwards tell Claude \"read the self-test\".", 14f))
         col.addView(button("Start the self-test") { startActivity(Intent(this, TestActivity::class.java)) })
 
         col.addView(head("Good to know"))
-        col.addView(text("• Pause Wet Hands (quick-settings button) before using the phone with your fingers.\n" +
-            "• YouTube may keep its buttons on the video while Wet Hands is on: in YouTube, profile picture > Settings (gear) > Accessibility > turn off Accessibility player.\n" +
-            "• Wet Hands reads the screen only to find your TV on the Cast screen. The camera picture never leaves the phone.", 13f))
+        col.addView(text("• Pause Handloft (quick-settings button) before using the phone with your fingers.\n" +
+            "• YouTube may keep its buttons on the video while Handloft is on: in YouTube, profile picture > Settings (gear) > Accessibility > turn off Accessibility player.\n" +
+            "• Handloft reads the screen only to find your TV on the Cast screen. The camera picture never leaves the phone.", 13f))
 
         setContentView(ScrollView(this).apply { setBackgroundColor(Color.rgb(16, 20, 24)); addView(col) })
         // First time on this phone: the how-to-use pictures open by themselves.
@@ -105,11 +114,11 @@ class MainActivity : ComponentActivity() {
 
     private fun addTile() {
         if (Build.VERSION.SDK_INT < 33) {
-            tileBtn.text = "Swipe down twice, tap the pencil (edit), drag Wet Hands into your buttons"
+            tileBtn.text = "Swipe down twice, tap the pencil (edit), drag Handloft into your buttons"
             return
         }
         getSystemService(StatusBarManager::class.java).requestAddTileService(
-            ComponentName(this, ToggleTile::class.java), "Wet Hands", Icon.createWithResource(this, android.R.drawable.ic_menu_camera), mainExecutor
+            ComponentName(this, ToggleTile::class.java), "Handloft", Icon.createWithResource(this, R.drawable.ic_tile_star), mainExecutor
         ) { result ->
             getSharedPreferences("setup", Context.MODE_PRIVATE).edit().putBoolean("tile", result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED || result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED).apply()
             refresh()
@@ -126,10 +135,10 @@ class MainActivity : ComponentActivity() {
         camStep.text = if (cam) "1. Camera: allowed ✓" else "1. Camera: not allowed yet. Tap the button and choose \"While using the app\"."
         camBtn.isEnabled = !cam
         val s = HandService.instance
-        accStep.text = if (s != null) "2. Accessibility: Wet Hands is on ✓"
-            else "2. Accessibility: off. Tap the button, then \"Downloaded apps\" (or \"Installed apps\"), then Wet Hands, turn it on, then Allow."
+        accStep.text = if (s != null) "2. Accessibility: Handloft is on ✓"
+            else "2. Accessibility: off. Tap the button, then \"Downloaded apps\" (or \"Installed apps\"), then Handloft, turn it on, then Allow."
         val tile = getSharedPreferences("setup", Context.MODE_PRIVATE).getBoolean("tile", false)
-        tileBtn.text = if (tile) "Quick-settings button added ✓" else tileBtn.text.toString().takeIf { it.startsWith("Swipe") } ?: "Add the Wet Hands button to quick settings"
+        tileBtn.text = if (tile) "Quick-settings button added ✓" else tileBtn.text.toString().takeIf { it.startsWith("Swipe") } ?: "Add the Handloft button to quick settings"
         startBtn.isEnabled = cam && s != null
         startBtn.text = if (s?.running == true) "Pause (stop watching)" else "Start watching"
         val tv = getSharedPreferences("cast", Context.MODE_PRIVATE).getString("tv", null)

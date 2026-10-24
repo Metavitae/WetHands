@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Wet Hands: how to use</title>
+<title>Handloft: how to use</title>
 <style>
   :root {
     --bg: #101418; --card: #1a2128; --line: #2a333c;
@@ -74,8 +74,8 @@
     <h2>Three switches, then you're ready.</h2>
     <ol class="steps">
       <li><b>Allow the camera</b><span>Tap "Allow camera and notifications", then "While using the app".</span></li>
-      <li><b>Turn on Wet Hands in Accessibility</b><span>This lets the dot tap other apps. Settings › Downloaded apps › Wet Hands › On › Allow. If it says "Restricted setting", use "Open Wet Hands app info" › ⋮ › Allow restricted settings.</span></li>
-      <li><b>Add the on/off button</b><span>Tap "Add the Wet Hands button", then "Add tile". It lives in the quick-settings pull-down: Watching or Paused.</span></li>
+      <li><b>Turn on Handloft in Accessibility</b><span>This lets the dot tap other apps. Settings › Downloaded apps › Handloft › On › Allow. If it says "Restricted setting", use "Open Handloft app info" › ⋮ › Allow restricted settings.</span></li>
+      <li><b>Add the on/off button</b><span>Tap "Add the Handloft button", then "Add tile". It lives in the quick-settings pull-down: Watching or Paused.</span></li>
     </ol>
     <svg class="hero" viewBox="0 0 360 150" id="tile"></svg>
   </div></section>
@@ -92,7 +92,7 @@
     <svg class="hero" viewBox="0 0 360 200" id="cast"></svg>
     <ol class="steps">
       <li><b>Once on the TV</b><span>Roku: Settings › System › Screen mirroring › Always allow. LG needs nothing.</span></li>
-      <li><b>Once on the phone</b><span>In Wet Hands tap "Open the phone's Cast screen" and pick your TV. It's remembered.</span></li>
+      <li><b>Once on the phone</b><span>In Handloft tap "Open the phone's Cast screen" and pick your TV. It's remembered.</span></li>
       <li><b>From then on</b><span>Hold up three fingers for 1.5 s: it connects. Do it again to stop.</span></li>
     </ol>
   </div></section>
@@ -207,7 +207,7 @@ SIGNS.forEach(s => {
     t.appendChild(el('rect', { x, y: 30, width: 150, height: 64, rx: 32, fill: on ? C.gold : C.card, stroke: C.line, 'stroke-width': 2 }));
     t.appendChild(el('circle', { cx: x + 32, cy: 62, r: 14, fill: 'none', stroke: on ? C.bg : C.soft, 'stroke-width': 3 }));
     t.appendChild(el('circle', { cx: x + 32, cy: 62, r: 5, fill: on ? C.bg : C.soft }));
-    t.appendChild(text('Wet Hands', x + 54, 58, 14, on ? C.bg : C.ink, 'start'));
+    t.appendChild(text('Handloft', x + 54, 58, 14, on ? C.bg : C.ink, 'start'));
     t.appendChild(text(label, x + 54, 77, 12, on ? C.bg : C.soft, 'start', 500));
   };
   tileAt(14, true, 'Watching'); tileAt(196, false, 'Paused');

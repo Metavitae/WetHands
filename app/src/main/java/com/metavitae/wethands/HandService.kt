@@ -52,7 +52,7 @@ import java.util.concurrent.Executors
 /**
  * The whole proof: front camera -> MediaPipe hand (on the phone) -> a dot drawn over every app
  * -> a real tap where the dot is when the victory sign is held. Works over other apps because it
- * is an accessibility service (turned on once in Settings). Started from the Wet Hands screen,
+ * is an accessibility service (turned on once in Settings). Started from the Handloft screen,
  * so Android lets it keep the camera when you switch to another app.
  */
 class HandService : AccessibilityService(), LifecycleOwner {
@@ -84,13 +84,21 @@ class HandService : AccessibilityService(), LifecycleOwner {
     private var followed: P? = null
     private var followedAt = 0L
     private val pointer = Pointer()
-    private var dot: DotView? = null
+    private var dot: StarView? = null
     var screenW = 1; private set
     var screenH = 1; private set
     /** Set by the self-test screen while it runs. */
     @Volatile var testSink: ((TestPlan.Seen) -> Unit)? = null
     private var imageAnalysis: ImageAnalysis? = null
     private val caster by lazy { Caster(this) { where, result -> record("cast", where, topApp, result) } }
+
+    /** Every 30 s while watching: the star's frame rate while it moved (to check it stays light on the phone). */
+    private val starStats: Runnable = object : Runnable {
+        override fun run() {
+            dot?.takeFps()?.let { record("star", "", "", "%.1f fps while moving".format(Locale.US, it)) }
+            if (running) main.postDelayed(this, 30_000)
+        }
+    }
 
     private val stopReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) = stopTracking()
@@ -146,16 +154,18 @@ class HandService : AccessibilityService(), LifecycleOwner {
         val wm = getSystemService(WindowManager::class.java)
         val b = wm.currentWindowMetrics.bounds
         screenW = b.width(); screenH = b.height()
-        val v = DotView(this)
+        val v = StarView(this)
         wm.addView(v, WindowManager.LayoutParams(screenW, screenH,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT).apply {
             gravity = Gravity.TOP or Gravity.START
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         })
         dot = v
+        main.postDelayed(starStats, 30_000)
 
         registry.currentState = Lifecycle.State.RESUMED
         exec.execute { landmarker?.close(); landmarker = makeLandmarker() }
@@ -186,7 +196,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         }, mainExecutor)
         Log.i(TAG, "tracking started, screen ${screenW}x$screenH")
         record("start", "", "", "${Build.MODEL} ${screenW}x$screenH v${packageManager.getPackageInfo(packageName, 0).versionName}")
-        ToggleTile.refresh(this)
+        ToggleTile.refresh(this); StarWidget.refresh(this)
     }
 
     fun stopTracking() {
@@ -195,12 +205,14 @@ class HandService : AccessibilityService(), LifecycleOwner {
         registry.currentState = Lifecycle.State.CREATED // releases the camera
         runCatching { ProcessCameraProvider.getInstance(this).get().unbindAll() }
         exec.execute { landmarker?.close(); landmarker = null }
+        main.removeCallbacks(starStats)
+        val starFps = dot?.takeFps()?.let { "%.1f".format(Locale.US, it) } ?: "-"
         dot?.let { runCatching { getSystemService(WindowManager::class.java).removeView(it) } }
         dot = null
         @Suppress("DEPRECATION") stopForeground(true)
         Log.i(TAG, "tracking stopped: $frames frames, $handFrames with a hand, $taps taps, $buttons back/home")
-        record("stop", "", "", "$frames pictures, $handFrames with a hand, $tooClose too close, $taps taps, $buttons back/home")
-        ToggleTile.refresh(this)
+        record("stop", "", "", "$frames pictures, $handFrames with a hand, $tooClose too close, $taps taps, $buttons back/home, star $starFps fps while moving")
+        ToggleTile.refresh(this); StarWidget.refresh(this)
     }
 
     private fun makeLandmarker(): HandLandmarker {
@@ -296,12 +308,11 @@ class HandService : AccessibilityService(), LifecycleOwner {
 
     /** BACK or HOME, as if the phone's own button was pressed; CAST = to the TV or stop. */
     private fun button(which: String) {
-        if (which == "CAST") { caster.toggle(); dot?.flash(); buzz(); return }
+        if (which == "CAST") { caster.toggle(); buzz(); return }
         val app = topApp
         val ok = performGlobalAction(if (which == "BACK") AccessibilityService.GLOBAL_ACTION_BACK else AccessibilityService.GLOBAL_ACTION_HOME)
         record(which.lowercase(), "", app, if (ok) "done" else "REFUSED")
         buttons++
-        dot?.flash()
         buzz()
     }
 
@@ -325,48 +336,12 @@ class HandService : AccessibilityService(), LifecycleOwner {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val stop = PendingIntent.getBroadcast(this, 1, Intent(STOP).setPackage(packageName), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, "hand")
-            .setSmallIcon(android.R.drawable.ic_menu_camera)
-            .setContentTitle("Wet Hands is watching your hand")
+            .setSmallIcon(R.drawable.ic_tile_star)
+            .setContentTitle("Handloft is watching your hand")
             .setContentText("Point to move the dot, victory sign to tap.")
             .setContentIntent(open)
             .addAction(Notification.Action.Builder(null, "Stop", stop).build())
             .setOngoing(true)
             .build()
-    }
-
-    /** The dot. White while pointing, yellow ring while the victory sign is held, green flash on a tap. */
-    private class DotView(c: Context) : View(c) {
-        private var out: Pointer.Out? = null
-        private var flashUntil = 0L
-        private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 6f; color = Color.BLACK }
-        private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 10f; color = Color.YELLOW }
-        private val loc = IntArray(2)
-
-        fun flash() { flashUntil = SystemClock.uptimeMillis() + 300; invalidate() }
-
-        fun show(o: Pointer.Out) {
-            out = o
-            if (o.look == Pointer.Look.TAPPED) flashUntil = SystemClock.uptimeMillis() + 300
-            invalidate()
-        }
-
-        override fun onDraw(canvas: Canvas) {
-            val o = out ?: return
-            if (o.look == Pointer.Look.HIDDEN) return
-            getLocationOnScreen(loc)
-            val x = o.x * width - loc[0]; val y = o.y * height - loc[1]
-            val flashing = SystemClock.uptimeMillis() < flashUntil
-            fill.color = when {
-                flashing -> Color.GREEN
-                o.look == Pointer.Look.DRAGGING -> Color.rgb(80, 170, 255)
-                o.look == Pointer.Look.WAITING -> Color.argb(150, 255, 255, 255)
-                else -> Color.WHITE
-            }
-            canvas.drawCircle(x, y, 22f, fill)
-            canvas.drawCircle(x, y, 22f, edge)
-            if (o.look == Pointer.Look.ARMED) canvas.drawCircle(x, y, 40f, ring)
-            if (flashing) postInvalidateDelayed(300)
-        }
     }
 }

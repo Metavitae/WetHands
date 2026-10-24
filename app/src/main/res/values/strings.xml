@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="service_description">Wet Hands test: the front camera watches your hand. Point with your index finger to move a dot over any app; make the victory sign to tap where the dot is. Hold up three fingers to cast the screen to your TV: Wet Hands reads the phone\'s Cast screen to find and tap your TV. The camera picture never leaves the phone.</string>
+    <string name="service_description">Handloft test: the front camera watches your hand. Point with your index finger to move a dot over any app; make the victory sign to tap where the dot is. Hold up three fingers to cast the screen to your TV: Handloft reads the phone\'s Cast screen to find and tap your TV. The camera picture never leaves the phone.</string>
+    <string name="widget_description">The star: tap to start or pause Handloft.</string>
 </resources>
