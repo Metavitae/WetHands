@@ -112,7 +112,8 @@ class OneEuro(private val minCutoff: Float = 0.6f, private val beta: Float = 4f,
  * - PINCH (thumb tip on index tip) and MOVE clearly up, down, left or right: one page that way (founder, v0.6:
  *   "it only advances one page or screen at a time"; the live drag of v0.3-v0.5 crept and made stray taps).
  *   One page per pinch: open it and pinch again for the next. A still pinch does nothing.
- * - OPEN hand held for [signMs] = Back, THUMB (thumbs-up) held for [signMs] = Home. Once each; change sign to repeat.
+ * - OPEN hand held for [backMs] = Back (1.5 s: at 0.5 s a relaxing hand closed full-screen videos), THUMB (thumbs-up)
+ *   held for [signMs] = Home. Once each; change sign to repeat.
  *   A fist does nothing: it is what a resting hand does (it fired Home by accident in v0.2).
  * - For [quietMs] after any tap, Back, Home or drag, no tap, Back, Home or new pinch fires (the hand relaxing after
  *   a sign: in v0.3 a victory sign closing into a pinch made extra taps).
@@ -124,7 +125,7 @@ class OneEuro(private val minCutoff: Float = 0.6f, private val beta: Float = 4f,
  */
 class Pointer(
     private val holdMs: Long = 200, private val rearmMs: Long = 200, private val hideMs: Long = 600,
-    private val lookBackMs: Long = 150, private val signMs: Long = 500, private val deadZone: Float = 0.004f,
+    private val lookBackMs: Long = 150, private val signMs: Long = 500, private val backMs: Long = 1500, private val deadZone: Float = 0.004f,
     private val dragLostMs: Long = 250, private val quietMs: Long = 1500,
     private val pinchHoldMs: Long = 150, private val pinchGapMs: Long = 400,
 ) {
@@ -192,7 +193,7 @@ class Pointer(
         var action: String? = null
         if (gesture == "POINT" || gesture == "PEACE") actionLock = false
         if (gesture != sign) { sign = gesture; signSince = now; signDone = false }
-        else if (!signDone && !actionLock && now - max(signSince, quietUntil) >= signMs && (gesture == "OPEN" || gesture == "THUMB")) {
+        else if (!signDone && !actionLock && now - max(signSince, quietUntil) >= (if (gesture == "OPEN") backMs else signMs) && (gesture == "OPEN" || gesture == "THUMB")) {
             signDone = true; actionLock = true
             action = if (gesture == "OPEN") "BACK" else "HOME"
             quietUntil = now + quietMs

@@ -93,8 +93,10 @@ class PointerTest {
 
     @Test fun openHandHeldIsBackOnce() {
         val p = Pointer()
-        val acts = (0L..1500L step 33).mapNotNull { t -> p.frame("OPEN", tip, t).action?.let { t to it } }
-        assertEquals(1, acts.size); assertEquals("BACK", acts[0].second); assert(acts[0].first >= 500)
+        val acts = (0L..3000L step 33).mapNotNull { t -> p.frame("OPEN", tip, t).action?.let { t to it } }
+        assertEquals(1, acts.size); assertEquals("BACK", acts[0].second); assert(acts[0].first >= 1500)
+        val q = Pointer() // a hand left open for a second (relaxing during a video): no Back
+        assertEquals(emptyList<String>(), (0L..1100L step 33).mapNotNull { t -> q.frame("OPEN", tip, t).action })
     }
 
     @Test fun thumbsUpHeldIsHomeAndFistIsNothing() {
@@ -141,13 +143,13 @@ class PointerTest {
         val p = Pointer()
         var backs = 0
         var t = 0L
-        repeat(5) { // open hand, flickering to "other" now and then, for ~5 s
-            for (i in 0..25) { if (p.frame("OPEN", tip, t).action != null) backs++; t += 33 }
+        repeat(5) { // open hand, flickering to "other" now and then, for ~10 s
+            for (i in 0..60) { if (p.frame("OPEN", tip, t).action != null) backs++; t += 33 }
             p.frame("OTHER", tip, t); t += 33
         }
         assertEquals(1, backs)
         for (i in 0..5) { p.frame("POINT", tip, t); t += 33 } // point again: Back is available again
-        for (i in 0..25) { if (p.frame("OPEN", tip, t).action != null) backs++; t += 33 }
+        for (i in 0..60) { if (p.frame("OPEN", tip, t).action != null) backs++; t += 33 }
         assertEquals(2, backs)
     }
 
