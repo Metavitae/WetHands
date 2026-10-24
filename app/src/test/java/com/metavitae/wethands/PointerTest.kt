@@ -99,11 +99,11 @@ class PointerTest {
         assertEquals(emptyList<String>(), (0L..1100L step 33).mapNotNull { t -> q.frame("OPEN", tip, t).action })
     }
 
-    @Test fun thumbsUpHeldIsHomeAndFistIsNothing() {
+    @Test fun thumbsUpHeldIsHomeAndFistIsOnlyThePause() {
         val p = Pointer()
         assertEquals(listOf("HOME"), (0L..800L step 33).mapNotNull { t -> p.frame("THUMB", tip, t).action })
         val q = Pointer()
-        assertEquals(emptyList<String>(), (0L..3000L step 33).mapNotNull { t -> q.frame("FIST", tip, t).action })
+        assertEquals(listOf("SLEEP"), (0L..3000L step 33).mapNotNull { t -> q.frame("FIST", tip, t).action })
     }
 
     private fun hand(thumbTip: P, thumbMid: P, thumbBase: P): List<P> {
