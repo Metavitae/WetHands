@@ -232,4 +232,23 @@ class PointerTest {
         lm[20] = P(0.6f, 0.75f) // pinky folded
         assertEquals("THREE", Gestures.classify(lm))
     }
+
+    private fun hand(wristX: Float, wristY: Float, size: Float) = MutableList(21) { P(wristX, wristY - size) }.also { it[0] = P(wristX, wristY) }
+
+    @Test fun secondHandDoesNotStealTheDot() {
+        val mine = hand(0.3f, 0.7f, 0.12f); val other = hand(0.7f, 0.7f, 0.2f)
+        assertEquals(0, Gestures.pickHand(listOf(mine, other), P(0.32f, 0.69f)))
+        assertEquals(1, Gestures.pickHand(listOf(other, mine), P(0.32f, 0.69f)))
+        assertEquals(0, Gestures.pickHand(listOf(mine), P(0.9f, 0.1f)))
+    }
+
+    @Test fun pinchPointIsNotHeldAtTheEdge() {
+        assertEquals(1f, Gestures.toScreen(P(0.1f, 0.5f)).x, 1e-4f)
+        assert(Gestures.toScreen(P(0.1f, 0.5f), clamp = false).x > 1.1f)
+    }
+
+    @Test fun pageStartedAtTheEdgeStillCounts() {
+        // Pinch starts right at the screen's left edge and moves further left (off the screen in screen units).
+        assertEquals(listOf("LEFT"), pinchMove(Pointer().also { it.frame("POINT", tip, 0) }, 33, P(0.02f, 0.5f), -0.15f, 0f))
+    }
 }

@@ -26,7 +26,7 @@ class Caster(private val svc: HandService, private val record: (where: String, r
         override fun onDisplayAdded(id: Int) {
             val d = dm.getDisplay(id) ?: return
             if (!isCast(d)) return
-            prefs.edit().putString("tv", d.name).apply()
+            if (!isGeneric(d.name)) prefs.edit().putString("tv", d.name).apply()
             record(d.name, "connected")
         }
         override fun onDisplayRemoved(id: Int) {}
@@ -37,19 +37,25 @@ class Caster(private val svc: HandService, private val record: (where: String, r
 
     fun stop() { search++; runCatching { dm.unregisterDisplayListener(listener) } }
 
+    private fun isGeneric(name: String) = GENERIC.any { name.equals(it, ignoreCase = true) }
+
     private fun isCast(d: Display) = d.displayId != Display.DEFAULT_DISPLAY && (d.flags and Display.FLAG_PRESENTATION) != 0
 
     fun toggle() {
         val on = dm.displays.firstOrNull { isCast(it) }
-        val tv = on?.name ?: prefs.getString("tv", null) ?: rememberedByPhone()
+        // Every name the TV might go by on the Cast screen; a generic one ("Cast Receiver", from YouTube's own
+        // casting) is never there and in v0.9 replaced the real TV name.
+        val names = listOfNotNull(on?.name, prefs.getString("tv", null), rememberedByPhone()).filterNot { isGeneric(it) }.distinct()
+        val tv = names.firstOrNull()
+        record(tv ?: "", "three-finger sign seen")
         try {
             svc.startActivity(Intent(Settings.ACTION_CAST_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (e: Exception) { record("", "Cast screen did not open: ${e.message}"); return }
         if (tv == null) { record("", "no TV known yet: pick it on the Cast screen once, it is remembered after"); return }
         val id = ++search
         val until = SystemClock.uptimeMillis() + 15_000
-        if (on == null) find(id, until, listOf(tv)) { record(tv, "tapped the TV") }
-        else find(id, until, listOf(tv)) {
+        if (on == null) find(id, until, names) { record(tv, "tapped the TV") }
+        else find(id, until, names) {
             find(id, SystemClock.uptimeMillis() + 5_000, STOP_WORDS) { record(tv, "tapped Disconnect") }
         }
     }
@@ -80,6 +86,7 @@ class Caster(private val svc: HandService, private val record: (where: String, r
     }.getOrNull()
 
     companion object {
+        val GENERIC = listOf("Cast Receiver", "Built-in Screen", "Overlay")
         val STOP_WORDS = listOf("Disconnect", "Desconectar", "Stop casting", "Dejar de transmitir", "Stop", "Detener")
     }
 }

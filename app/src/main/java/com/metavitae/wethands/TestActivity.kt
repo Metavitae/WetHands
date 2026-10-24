@@ -218,7 +218,7 @@ class TestActivity : ComponentActivity() {
                 Phase.DONE -> {
                     para(c, "Self-test done.", height * 0.3f)
                     para(c, summary(), height * 0.42f, small)
-                    para(c, "Tap to go back to the start.", height * 0.6f, small)
+                    para(c, "Saved. Tell Claude \"read the self-test\". Tap to go back to the start.", height * 0.6f, small)
                 }
                 Phase.RUNNING, Phase.BETWEEN -> {
                     val step = TestPlan.STEPS.getOrNull(if (phase == Phase.BETWEEN) index - 1 else index) ?: return

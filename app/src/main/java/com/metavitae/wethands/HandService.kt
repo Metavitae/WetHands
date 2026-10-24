@@ -81,6 +81,8 @@ class HandService : AccessibilityService(), LifecycleOwner {
     private val exec = Executors.newSingleThreadExecutor()
     private var landmarker: HandLandmarker? = null
     private var lastTs = 0L
+    private var followed: P? = null
+    private var followedAt = 0L
     private val pointer = Pointer()
     private var dot: DotView? = null
     var screenW = 1; private set
@@ -205,7 +207,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         fun build(d: Delegate): HandLandmarker = HandLandmarker.createFromOptions(this,
             HandLandmarker.HandLandmarkerOptions.builder()
                 .setBaseOptions(BaseOptions.builder().setModelAssetPath("hand_landmarker.task").setDelegate(d).build())
-                .setNumHands(1)
+                .setNumHands(2)
                 .setMinHandDetectionConfidence(0.6f).setMinHandPresenceConfidence(0.6f).setMinTrackingConfidence(0.5f)
                 .setRunningMode(RunningMode.LIVE_STREAM)
                 .setResultListener { r, _ -> handle(r) }
@@ -218,17 +220,22 @@ class HandService : AccessibilityService(), LifecycleOwner {
     private fun handle(r: HandLandmarkerResult) {
         val now = SystemClock.uptimeMillis()
         frames++
-        val seen = r.landmarks().firstOrNull()?.map { P(it.x(), it.y(), it.z()) }
+        val hands = r.landmarks().map { h -> h.map { P(it.x(), it.y(), it.z()) } }
+        val seen = hands.getOrNull(Gestures.pickHand(hands, followed.takeIf { now - followedAt < 600 }))
+        seen?.let { followed = it[0]; followedAt = now }
         val size = seen?.let { Gestures.handSize(it) } ?: 0f
         if (seen != null) lastSize = size
         // A hand this big is holding or typing on the phone; this small is not the pointing hand (far away, or
         // something else read as a hand). Both ignored.
         val lm = seen?.takeIf { size <= Gestures.TOO_CLOSE && size >= Gestures.TOO_SMALL }
         if (seen != null && lm == null) tooClose++
-        val g = lm?.let { Gestures.classify(it) }
+        val pinchNow = lm?.let { Gestures.pinch(it) }
+        // Thumb on the index tip is a pinch with the middle finger up, not a victory sign (it made taps instead of pages).
+        val g = lm?.let { Gestures.classify(it) }?.let { if (it == "PEACE" && pinchNow!!.ratio < Pointer.PINCH_OFF) "OTHER" else it }
         if (lm != null) handFrames++
         gesture = g ?: "-"
-        val pin = lm?.let { Gestures.pinch(it) }?.let { it.copy(point = Gestures.toScreen(it.point)) }
+        // Not held to the screen's edges: a page started near an edge still measures the whole move.
+        val pin = pinchNow?.let { it.copy(point = Gestures.toScreen(it.point, clamp = false)) }
         val out = pointer.frame(g, lm?.let { Gestures.toScreen(it[8]) }, now, pin)
         main.post {
             dot?.show(out)

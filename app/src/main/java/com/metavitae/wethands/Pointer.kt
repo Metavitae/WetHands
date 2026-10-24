@@ -73,10 +73,23 @@ object Gestures {
      * (so the dot reaches the edges without the hand leaving the picture), and left/right is
      * mirrored so the dot moves the way the hand moves when the front camera faces the person.
      */
-    fun toScreen(p: P, margin: Float = 0.2f, top: Float = TOP, bottom: Float = BOTTOM): P {
+    fun toScreen(p: P, margin: Float = 0.2f, top: Float = TOP, bottom: Float = BOTTOM, clamp: Boolean = true): P {
         val x = (p.x - margin) / (1 - 2 * margin); val y = (p.y - top) / (bottom - top)
+        if (!clamp) return P(1 - x, y)
         return P(min(1f, max(0f, 1 - x)), min(1f, max(0f, y)))
     }
+
+    /**
+     * Two hands in view: which one to follow. The one nearest where the followed hand last was (wrist, picture
+     * units), so a second hand coming in doesn't take the dot (v0.9 looked for one hand only and the other hand
+     * stole it). With no recent hand: one making a sign over one doing nothing, then the bigger (nearer) one.
+     */
+    fun pickHand(hands: List<List<P>>, last: P?): Int {
+        if (hands.size < 2) return 0
+        if (last != null) return hands.indices.minBy { hypot(hands[it][0].x - last.x, hands[it][0].y - last.y) }
+        return hands.indices.maxBy { (if (classify(hands[it]) in SIGNS) 10f else 0f) + handSize(hands[it]) }
+    }
+    private val SIGNS = setOf("POINT", "PEACE", "THREE", "THUMB", "OPEN")
 }
 
 
@@ -131,8 +144,8 @@ class Pointer(
     private val pinchHoldMs: Long = 150, private val pinchGapMs: Long = 400,
 ) {
     companion object {
-        /** Pinch closes below PINCH_ON (and the index reaches out past REACH), opens above PINCH_OFF. */
-        const val PINCH_ON = 0.25f
+        /** Pinch closes below PINCH_ON (and the index reaches out past REACH), opens above PINCH_OFF. 0.25 in v0.9: pages were hard. */
+        const val PINCH_ON = 0.30f
         const val PINCH_OFF = 0.40f
         const val REACH = 1.05f
         /** How far (share of the screen) the pinched hand must move for a page. */

@@ -88,7 +88,9 @@ class MainActivity : ComponentActivity() {
         col.addView(button("Open the phone's Cast screen") { runCatching { startActivity(Intent(Settings.ACTION_CAST_SETTINGS)) } })
 
         col.addView(head("Self-test"))
-        col.addView(text("16 short steps, about 8 minutes, done alone: the screen says what to do and checks it. Nothing is really tapped while it runs. Results are kept on the phone for Claude to read.", 14f))
+        col.addView(text("Using Wet Hands normally is NOT the test: the test only runs when you press the button below. " +
+            "16 short steps, about 3 minutes a round, done alone: the screen says what to do and checks it. Nothing is really tapped while it runs. " +
+            "Results are kept on the phone: afterwards tell Claude \"read the self-test\".", 14f))
         col.addView(button("Start the self-test") { startActivity(Intent(this, TestActivity::class.java)) })
 
         col.addView(head("Good to know"))
