@@ -43,7 +43,7 @@ class MainActivity : ComponentActivity() {
         fun button(s: String, go: (View) -> Unit) = Button(this).apply { text = s; isAllCaps = false; setOnClickListener { go(it) } }
 
         col.addView(text("Handloft", 24f))
-        col.addView(text("Use your phone from a distance with hand signs. The phone stands up, its front camera watches your hand, a dot follows your finger.", 14f))
+        col.addView(text("Use your phone from a distance with hand signs. The phone stands up, its front camera watches your hand, the star follows your finger.", 14f))
         col.addView(button("How to use (pictures)") { startActivity(Intent(this, TutorialActivity::class.java)) })
 
         col.addView(head("Set up (once per phone)"))
@@ -56,6 +56,11 @@ class MainActivity : ComponentActivity() {
         col.addView(text("If it says \"Restricted setting\": tap the button below, then the ⋮ menu at the top right, then \"Allow restricted settings\", and try again.", 13f))
         col.addView(button("Open Handloft app info") {
             startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+        })
+
+        col.addView(text("Xiaomi and POCO phones close apps in the background, and then Android switches Accessibility off for safety. To keep Handloft on: tap the button below and choose Allow. Also: Handloft app info > Battery saver > No restrictions, and turn on Autostart.", 13f))
+        col.addView(button("Let Handloft keep running") {
+            runCatching { startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))) }
         })
 
         col.addView(text("3. The on/off button in the quick-settings pull-down (swipe down from the top). Tap it to switch between Watching and Paused.", 16f))
@@ -87,7 +92,8 @@ class MainActivity : ComponentActivity() {
             "• Open hand held 1.5 s: Back.\n" +
             "• Thumbs-up held: Home.\n" +
             "• Three fingers (index, middle, ring) held 1.5 s: cast to the TV. Again: stop casting.\n" +
-            "• A fist does nothing. Keep your hand 30 to 60 cm from the phone.", 15f))
+            "• Fist held 2 s: pause. Handloft sleeps (nothing happens) and the star dims. The same fist held 2 s wakes it.\n" +
+            "• A quick fist does nothing. Keep your hand 30 to 60 cm from the phone.", 15f))
 
         col.addView(head("Cast to a TV (Roku, LG and most others)"))
         castStep = text(""); col.addView(castStep)
@@ -135,7 +141,9 @@ class MainActivity : ComponentActivity() {
         camStep.text = if (cam) "1. Camera: allowed ✓" else "1. Camera: not allowed yet. Tap the button and choose \"While using the app\"."
         camBtn.isEnabled = !cam
         val s = HandService.instance
+        val listed = (Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: "").contains("$packageName/")
         accStep.text = if (s != null) "2. Accessibility: Handloft is on ✓"
+            else if (listed) "2. Accessibility: the phone switched Handloft off after closing it. Tap the button, then Handloft, turn it OFF and ON again. Then see the battery button below so it stays on."
             else "2. Accessibility: off. Tap the button, then \"Downloaded apps\" (or \"Installed apps\"), then Handloft, turn it on, then Allow."
         val tile = getSharedPreferences("setup", Context.MODE_PRIVATE).getBoolean("tile", false)
         tileBtn.text = if (tile) "Quick-settings button added ✓" else tileBtn.text.toString().takeIf { it.startsWith("Swipe") } ?: "Add the Handloft button to quick settings"

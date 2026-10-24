@@ -23,11 +23,13 @@ import kotlin.math.min
  * - SEARCHING (no hand): points turn slowly, dotted ring turns the other way, centre stays still and breathes.
  * - LOCKED (hand found): steady, leans the way the hand moves, a short contrail behind it.
  * - SIGN MADE: one short flourish per sign (victory, pinch, open hand, thumbs-up, three fingers); point has none.
+ * - SLEEPING (paused with the fist): the star dims and its points fold in, only a small orange centre, no motion
+ *   (Chat's description; the board's own drawing is still to come). Waking = one short brighten.
  * - Calm mode: no motion at all; each state keeps its own look and a sign made just brightens once.
  * The centre never moves off the tap spot.
  */
 class StarView(c: Context) : View(c) {
-    enum class Sign { VICTORY, PINCH, OPEN, THUMB, THREE }
+    enum class Sign { VICTORY, PINCH, OPEN, THUMB, THREE, WAKE }
 
     private val size = 56f * resources.displayMetrics.density
     private val k = size / 400f                          // design units -> pixels
@@ -66,6 +68,8 @@ class StarView(c: Context) : View(c) {
     private var sign: Sign? = null
     private var signAt = 0L
     private var lastFrame = 0L
+    private var asleep = false
+    private var sleptAt = 0L
     /** Frames drawn while moving and the time they took: the stop line in taps.csv reports the star's frame rate. */
     var animFrames = 0; private set
     var animMs = 0L; private set
@@ -85,6 +89,13 @@ class StarView(c: Context) : View(c) {
         val w = width.coerceAtLeast(1); val h = height.coerceAtLeast(1)
         val loc = IntArray(2).also { getLocationOnScreen(it) }
         val px = o.x * w - loc[0]; val py = o.y * h - loc[1]
+        if (o.look == Pointer.Look.ASLEEP) {           // asleep: stays where it is, whatever the hand does
+            if (!asleep) { asleep = true; sleptAt = now; sign = null }
+            if (x < 0) { x = w / 2f; y = h / 2f }
+            tx = x; ty = y; visible = true
+            postInvalidateOnAnimation(); return
+        }
+        if (asleep) { asleep = false; sign = Sign.WAKE; signAt = now }
         if (o.look == Pointer.Look.HIDDEN) {
             locked = false
             if (x < 0) { x = w / 2f; y = h / 2f; tx = x; ty = y }   // no hand yet: search from the middle
@@ -127,16 +138,21 @@ class StarView(c: Context) : View(c) {
         canvas.translate(x, y)
         canvas.scale(k, k)
         val speed = hypot(vx, vy)
-        if (sign != null && !still) flourish(canvas, sign!!, sAge)
+        if (asleep) { sleeping(canvas, if (still) 1f else ease((now - sleptAt) / 400f)); canvas.restore(); if (!still && now - sleptAt < 450) postInvalidateOnAnimation(); return }
+        if (sign == Sign.WAKE) {                          // waking: one short brighten (calm mode too)
+            lockedStar(canvas, true, 0f)
+            fill.color = Color.argb((150 * (1 - sAge / 0.95f)).toInt().coerceIn(0, 255), 255, 255, 255); canvas.drawCircle(0f, 0f, 150f, fill)
+        }
+        else if (sign != null && !still) flourish(canvas, sign!!, sAge)
         else if (!locked) searching(canvas, t, still)
         else lockedStar(canvas, still, speed)
-        if (sign != null && still) {                     // calm: a sign made just brightens once
+        if (sign != null && sign != Sign.WAKE && still) { // calm: a sign made just brightens once
             fill.color = Color.argb((140 * (1 - sAge / 0.95f)).toInt().coerceIn(0, 255), 255, 255, 255)
             canvas.drawCircle(0f, 0f, 120f, fill)
         }
         canvas.restore()
 
-        val moving = !still && (sign != null || !locked || speed > 20f || abs(tx - x) + abs(ty - y) > 0.5f || abs(lean) > 0.2f)
+        val moving = sign == Sign.WAKE || !still && (sign != null || !locked || speed > 20f || abs(tx - x) + abs(ty - y) > 0.5f || abs(lean) > 0.2f)
         if (moving) { animFrames++; animMs += dt.toLong(); postInvalidateOnAnimation() }
     }
 
@@ -191,6 +207,16 @@ class StarView(c: Context) : View(c) {
         }
         canvas.save(); canvas.rotate(lean); star(canvas); canvas.restore()
         core(canvas)
+    }
+
+    /** SLEEPING: [p] 0..1 = how far it has folded (0.4 s); dim, points drawn in, a small orange centre. */
+    private fun sleeping(canvas: Canvas, p: Float) {
+        lean = 0f
+        val sc = 1f - 0.45f * p
+        canvas.save(); canvas.scale(sc, sc); star(canvas, (255 - 150 * p).toInt()); canvas.restore()
+        fill.style = Paint.Style.FILL
+        fill.color = NAVY; fill.alpha = (255 - 100 * p).toInt(); canvas.drawCircle(0f, 0f, 34f - 10f * p, fill)
+        fill.color = ORANGE; fill.alpha = 255; canvas.drawCircle(0f, 0f, 22f - 8f * p, fill)
     }
 
     private fun ease(x: Float) = x.coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }

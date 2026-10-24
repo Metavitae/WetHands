@@ -14,6 +14,21 @@ data class Pinch(val ratio: Float, val reach: Float, val point: P)
 
 /** Point vs victory sign. Same finger test as Finger Paint Lab (copied, theirs unchanged). */
 object Gestures {
+    /**
+     * A real victory sign has the two fingers apart in a clear V; fingers holding a cigarette lie together (founder, Oct 24:
+     * it tapped). Angle between the index and middle fingers, in degrees, below which PEACE is not a victory sign.
+     * A first guess: each tap and each refused V writes its angle to taps.csv, to be set from real hands.
+     */
+    const val V_MIN = 14f
+
+    /** Angle (degrees) between index (knuckle to tip) and middle finger, on the picture; [aspect] = picture width / height. */
+    fun spread(lm: List<P>, aspect: Float = 1f): Float {
+        val ax = (lm[8].x - lm[5].x) * aspect; val ay = lm[8].y - lm[5].y
+        val bx = (lm[12].x - lm[9].x) * aspect; val by = lm[12].y - lm[9].y
+        val c = (ax * bx + ay * by) / max(1e-6f, hypot(ax, ay) * hypot(bx, by))
+        return Math.toDegrees(kotlin.math.acos(c.coerceIn(-1f, 1f).toDouble())).toFloat()
+    }
+
     /** Tip-to-wrist vs knuckle-to-wrist above this = finger straight. */
     const val EXTEND_RATIO = 1.35f
     private val FINGERS = listOf(5 to 8, 9 to 12, 13 to 16, 17 to 20) // index, middle, ring, pinky
@@ -128,7 +143,9 @@ class OneEuro(private val minCutoff: Float = 0.6f, private val beta: Float = 4f,
  *   One page per pinch: open it and pinch again for the next. A still pinch does nothing.
  * - OPEN hand held for [backMs] = Back (1.5 s: at 0.5 s a relaxing hand closed full-screen videos), THUMB (thumbs-up)
  *   held for [signMs] = Home. THREE fingers (index, middle, ring) held for [castMs] = cast to the TV, or stop casting. Once each; change sign to repeat.
- *   A fist does nothing: it is what a resting hand does (it fired Home by accident in v0.2).
+ *   A quick fist does nothing: it is what a resting hand does (it fired Home by accident in v0.2).
+ * - FIST held for [sleepMs] = PAUSE (founder, Oct 24): Handloft sleeps, nothing fires and the star stays put; the same fist
+ *   held again wakes it. Once per fist: open the hand (or take it away) before the next.
  * - For [quietMs] after any tap, Back, Home or drag, no tap, Back, Home or new pinch fires (the hand relaxing after
  *   a sign: in v0.3 a victory sign closing into a pinch made extra taps).
  * - A pinch must stay closed [pinchHoldMs] before the finger goes down, and not within [pinchGapMs] after the last
@@ -141,7 +158,7 @@ class Pointer(
     private val holdMs: Long = 200, private val rearmMs: Long = 200, private val hideMs: Long = 600,
     private val lookBackMs: Long = 150, private val signMs: Long = 500, private val backMs: Long = 1500, private val castMs: Long = 1500, private val deadZone: Float = 0.004f,
     private val dragLostMs: Long = 250, private val quietMs: Long = 1500,
-    private val pinchHoldMs: Long = 150, private val pinchGapMs: Long = 400,
+    private val pinchHoldMs: Long = 150, private val pinchGapMs: Long = 400, private val sleepMs: Long = 2000,
 ) {
     companion object {
         /** Pinch closes below PINCH_ON (and the index reaches out past REACH), opens above PINCH_OFF. 0.25 in v0.9: pages were hard. */
@@ -151,8 +168,8 @@ class Pointer(
         /** How far (share of the screen) the pinched hand must move for a page. */
         const val FLICK_MOVE = 0.10f
     }
-    enum class Look { HIDDEN, POINTING, WAITING, ARMED, TAPPED, DRAGGING }
-    /** flick = UP, DOWN, LEFT or RIGHT: one page that way. */
+    enum class Look { HIDDEN, POINTING, WAITING, ARMED, TAPPED, DRAGGING, ASLEEP }
+    /** flick = UP, DOWN, LEFT or RIGHT: one page that way. action = BACK, HOME, CAST, SLEEP or WAKE. */
     data class Out(val x: Float, val y: Float, val look: Look, val tap: P?, val action: String? = null, val flick: String? = null)
 
     private var x = 0.5f; private var y = 0.5f
@@ -173,9 +190,29 @@ class Pointer(
     private var pinchGapUntil = -1L
     private var actionLock = false
     private var flicked = false
+    var asleep = false; private set
+    private var fistSince = -1L
+    private var fistSeen = -1L
+    private var fistDone = false
+
+    /** Awake again (watching was switched off and on). */
+    fun wake() { asleep = false; fistSince = -1; fistDone = false }
 
     /** gesture = null when no hand is seen. tip = index fingertip, pinch.point in screen units (0..1). */
     fun frame(rawGesture: String?, tip: P?, now: Long, pinch: Pinch? = null): Out {
+        // The pause sign. A hand lost for a moment keeps the count; a new fist after the hand was away starts again.
+        if (rawGesture == "FIST") {
+            if (fistSince < 0 || now - fistSeen > dragLostMs) { fistSince = now; fistDone = false }
+            fistSeen = now
+            if (!fistDone && now - fistSince >= sleepMs) {
+                fistDone = true; asleep = !asleep
+                dragging = false; peaceSince = -1; sign = null; armed = !asleep
+                quietUntil = now + quietMs
+                return Out(x, y, if (asleep) Look.ASLEEP else Look.WAITING, null, if (asleep) "SLEEP" else "WAKE")
+            }
+        } else if (rawGesture != null) { fistSince = -1; fistDone = false }
+        if (asleep) return Out(x, y, Look.ASLEEP, null)
+
         val closed = rawGesture != null && pinch != null &&
             (if (dragging) pinch.ratio < PINCH_OFF else pinch.ratio < PINCH_ON && pinch.reach > REACH)
         if (!closed) pinchSince = -1 else if (pinchSince < 0) pinchSince = now

@@ -251,4 +251,39 @@ class PointerTest {
         // Pinch starts right at the screen's left edge and moves further left (off the screen in screen units).
         assertEquals(listOf("LEFT"), pinchMove(Pointer().also { it.frame("POINT", tip, 0) }, 33, P(0.02f, 0.5f), -0.15f, 0f))
     }
+
+    @Test fun fistHeldTwoSecondsSleepsAndAgainWakes() {
+        val p = Pointer()
+        p.frame("POINT", tip, 0)
+        val acts = (1..80).mapNotNull { i -> p.frame("FIST", tip, i * 33L).action }
+        assertEquals(listOf("SLEEP"), acts)
+        // Asleep: nothing fires, the star stays put.
+        var t = 3000L
+        for (g in listOf("PEACE", "OPEN", "THUMB", "THREE")) for (i in 0..80) {
+            val o = p.frame(g, P(0.9f, 0.1f), t); t += 33
+            assertNull(o.tap); assertNull(o.action); assertEquals(Pointer.Look.ASLEEP, o.look); assertEquals(0.3f, o.x, 1e-4f)
+        }
+        val wake = (1..80).mapNotNull { i -> p.frame("FIST", tip, t + i * 33L).action }
+        assertEquals(listOf("WAKE"), wake)
+    }
+
+    @Test fun shortFistDoesNothing() {
+        val p = Pointer()
+        p.frame("POINT", tip, 0)
+        assertEquals(emptyList<String>(), (1..50).mapNotNull { i -> p.frame("FIST", tip, i * 33L).action })   // 1.65 s
+        assertEquals(emptyList<String>(), (1..50).mapNotNull { i -> p.frame("FIST", tip, 2000 + i * 33L).action }) // hand away, fist again
+    }
+
+    @Test fun fingersTogetherAreNotAVictorySign() {
+        fun hand(spreadDeg: Double): List<P> {
+            val lm = MutableList(21) { P(0.5f, 0.8f) }
+            val r = Math.toRadians(spreadDeg / 2)
+            lm[5] = P(0.48f, 0.5f); lm[8] = P((0.48f - 0.2f * kotlin.math.sin(r)).toFloat(), (0.5f - 0.2f * kotlin.math.cos(r)).toFloat())
+            lm[9] = P(0.52f, 0.5f); lm[12] = P((0.52f + 0.2f * kotlin.math.sin(r)).toFloat(), (0.5f - 0.2f * kotlin.math.cos(r)).toFloat())
+            return lm
+        }
+        assertEquals(30f, Gestures.spread(hand(30.0)), 0.5f)
+        assert(Gestures.spread(hand(4.0)) < Gestures.V_MIN)
+        assert(Gestures.spread(hand(25.0)) > Gestures.V_MIN)
+    }
 }

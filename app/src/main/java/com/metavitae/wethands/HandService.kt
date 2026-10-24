@@ -76,6 +76,11 @@ class HandService : AccessibilityService(), LifecycleOwner {
     @Volatile var lastError = ""; private set
     @Volatile var delegate = "?"; private set
     @Volatile private var topApp = "?"
+    /** Camera picture width / height (for finger angles). */
+    @Volatile private var aspect = 0.75f
+    private var vMin = Gestures.V_MIN
+    private var narrowSeen = false
+    private var lastSpread = 0f
 
     private val main = Handler(Looper.getMainLooper())
     private val exec = Executors.newSingleThreadExecutor()
@@ -149,6 +154,9 @@ class HandService : AccessibilityService(), LifecycleOwner {
     fun startTracking() {
         if (running) return
         running = true; frames = 0; handFrames = 0; taps = 0; buttons = 0; tooClose = 0; lastError = ""
+        pointer.wake()
+        // The victory angle can be changed on the test phones without a new build (app setting "vmin").
+        vMin = getSharedPreferences("app", Context.MODE_PRIVATE).getFloat("vmin", Gestures.V_MIN)
         startForeground(1, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA)
 
         val wm = getSystemService(WindowManager::class.java)
@@ -187,6 +195,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
                 val rot = proxy.imageInfo.rotationDegrees
                 proxy.close()
                 val upright = if (rot == 0) bmp else Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, Matrix().apply { postRotate(rot.toFloat()) }, false)
+                aspect = upright.width.toFloat() / upright.height
                 val ts = maxOf(lastTs + 1, SystemClock.uptimeMillis()); lastTs = ts
                 try { lmk.detectAsync(BitmapImageBuilder(upright).build(), ts) } catch (e: Exception) { error("tracker: ${e.message}") }
             }
@@ -243,7 +252,15 @@ class HandService : AccessibilityService(), LifecycleOwner {
         if (seen != null && lm == null) tooClose++
         val pinchNow = lm?.let { Gestures.pinch(it) }
         // Thumb on the index tip is a pinch with the middle finger up, not a victory sign (it made taps instead of pages).
-        val g = lm?.let { Gestures.classify(it) }?.let { if (it == "PEACE" && pinchNow!!.ratio < Pointer.PINCH_OFF) "OTHER" else it }
+        var g = lm?.let { Gestures.classify(it) }?.let { if (it == "PEACE" && pinchNow!!.ratio < Pointer.PINCH_OFF) "OTHER" else it }
+        // Two fingers held together (a cigarette, combing hair) are not a victory sign: written once per pose.
+        if (g == "PEACE") {
+            lastSpread = Gestures.spread(lm!!, aspect)
+            if (lastSpread < vMin) {
+                g = "OTHER"
+                if (!narrowSeen && !pointer.asleep) { narrowSeen = true; main.post { record("v refused", "", topApp, "fingers together %.0f°".format(Locale.US, lastSpread)) } }
+            } else narrowSeen = false
+        } else if (g != null) narrowSeen = false
         if (lm != null) handFrames++
         gesture = g ?: "-"
         // Not held to the screen's edges: a page started near an edge still measures the whole move.
@@ -258,6 +275,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
                 return@post
             }
             out.tap?.let { tap(it) }
+            if (out.action == "SLEEP" || out.action == "WAKE") { sleep(out.action == "SLEEP"); return@post }
             out.action?.let { button(it) }
             out.flick?.let { page(it) }
         }
@@ -268,10 +286,11 @@ class HandService : AccessibilityService(), LifecycleOwner {
         val y = (p.y * screenH).coerceIn(1f, screenH - 1f)
         val path = Path().apply { moveTo(x, y) }
         val app = topApp
+        val v = "%.0f°".format(Locale.US, lastSpread)
         dispatchGesture(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path, 0, 60)).build(),
             object : AccessibilityService.GestureResultCallback() {
-                override fun onCompleted(g: GestureDescription?) { record("tap", "${x.toInt()},${y.toInt()}", app, "done") }
-                override fun onCancelled(g: GestureDescription?) { record("tap", "${x.toInt()},${y.toInt()}", app, "CANCELLED") }
+                override fun onCompleted(g: GestureDescription?) { record("tap", "${x.toInt()},${y.toInt()}", app, "done, V $v") }
+                override fun onCancelled(g: GestureDescription?) { record("tap", "${x.toInt()},${y.toInt()}", app, "CANCELLED, V $v") }
             }, null)
         taps++
         buzz()
@@ -316,6 +335,15 @@ class HandService : AccessibilityService(), LifecycleOwner {
         buzz()
     }
 
+    /** The pause sign: asleep = nothing fires (two short buzzes), awake again = one. The camera keeps watching for the wake fist. */
+    private fun sleep(asleep: Boolean) {
+        record(if (asleep) "sleep" else "wake", "", topApp, "fist held 2 s")
+        getSystemService(NotificationManager::class.java).notify(1, notification())
+        if (asleep) runCatching {
+            getSystemService(VibratorManager::class.java).defaultVibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 30, 90, 30), -1))
+        } else buzz()
+    }
+
     private fun buzz() = runCatching {
         getSystemService(VibratorManager::class.java).defaultVibrator.vibrate(VibrationEffect.createOneShot(30, VibrationEffect.DEFAULT_AMPLITUDE))
     }
@@ -337,8 +365,8 @@ class HandService : AccessibilityService(), LifecycleOwner {
         val stop = PendingIntent.getBroadcast(this, 1, Intent(STOP).setPackage(packageName), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, "hand")
             .setSmallIcon(R.drawable.ic_tile_star)
-            .setContentTitle("Handloft is watching your hand")
-            .setContentText("Point to move the dot, victory sign to tap.")
+            .setContentTitle(if (pointer.asleep) "Handloft is asleep" else "Handloft is watching your hand")
+            .setContentText(if (pointer.asleep) "Hold a fist for 2 seconds to wake it." else "Point to move the star, victory sign to tap, fist held 2 s to pause.")
             .setContentIntent(open)
             .addAction(Notification.Action.Builder(null, "Stop", stop).build())
             .setOngoing(true)

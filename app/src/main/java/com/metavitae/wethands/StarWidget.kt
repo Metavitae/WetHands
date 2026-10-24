@@ -24,7 +24,7 @@ class StarWidget : AppWidgetProvider() {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             return RemoteViews(c.packageName, R.layout.widget_star).apply {
                 setOnClickPendingIntent(R.id.widget_root, tap)
-                setInt(R.id.widget_root, "setBackgroundResource", if (on) R.drawable.widget_bg_on else R.drawable.widget_bg_off)
+                setImageViewResource(R.id.widget_bg, if (on) R.drawable.widget_bg_on else R.drawable.widget_bg_off)
                 setInt(R.id.widget_star, "setImageAlpha", if (on) 255 else 110)
                 setContentDescription(R.id.widget_root, if (on) "Handloft: watching. Tap to pause." else "Handloft: paused. Tap to start.")
             }
