@@ -37,6 +37,8 @@ class MainActivity : ComponentActivity() {
             setBackgroundColor(cream)
             settings.javaScriptEnabled = true
             settings.allowFileAccess = false
+            // the board's sizes exactly, whatever the phone's font size (the POCO's 1.17 made every line bigger than the board)
+            settings.textZoom = 100
             isVerticalScrollBarEnabled = false
             addJavascriptInterface(Bridge(), "HL")
             loadUrl("file:///android_asset/home/index.html")
@@ -64,7 +66,9 @@ class MainActivity : ComponentActivity() {
                 .put("running", s?.running == true)
                 .put("asleep", s?.asleep == true)
                 .put("calm", prefs.getBoolean("calm", false))
-                .put("tv", getSharedPreferences("cast", Context.MODE_PRIVATE).getString("tv", null) ?: JSONObject.NULL)
+                // a generic name saved before v0.10 ("Cast Receiver") is not a TV: shown as none
+                .put("tv", getSharedPreferences("cast", Context.MODE_PRIVATE).getString("tv", null)
+                    ?.takeIf { n -> Caster.GENERIC.none { n.equals(it, ignoreCase = true) } } ?: JSONObject.NULL)
                 .toString()
         }
         @JavascriptInterface fun allowCamera() = runOnUiThread {
