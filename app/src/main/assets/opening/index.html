@@ -128,21 +128,7 @@ var star=new THREE.Group(); scene.add(star);
   }
   [[lightPos,"#FFFFFF"],[darkPos,"#5BB4E5"]].forEach(function(a){var g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(a[0],3));g.computeVertexNormals();
     star.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:col(a[1]),roughness:.4,metalness:.15,side:THREE.DoubleSide,transparent:true})));});
-  // The app's own star outline and centre, drawn exactly like the star pointer in the app (white rim outside, navy rim
-  // inside, centre rings white / navy / orange), so the opening hands over to the app with no jump.
-  function flat(draw){var c=document.createElement("canvas");c.width=c.height=512;var g=c.getContext("2d");
-    g.scale(512/480,512/480);g.translate(40,40);draw(g);var t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
-    return new THREE.Mesh(new THREE.PlaneGeometry(480*S,480*S),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,toneMapped:false}));}
-  function outline(g){g.beginPath();P.forEach(function(p,i){i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]);});g.closePath();}
-  var rims=flat(function(g){g.lineJoin="round";
-    outline(g);g.fillStyle="#fff";g.fill();g.lineWidth=68;g.strokeStyle="#fff";g.stroke();
-    outline(g);g.lineWidth=38;g.strokeStyle="#0B2A4A";g.stroke();
-    for(var k=0;k<16;k+=2){var t=P[k],l=P[(k+15)%16],r=P[(k+1)%16];
-      g.beginPath();g.moveTo(200,200);g.lineTo(l[0],l[1]);g.lineTo(t[0],t[1]);g.closePath();g.fillStyle="#fff";g.fill();
-      g.beginPath();g.moveTo(200,200);g.lineTo(t[0],t[1]);g.lineTo(r[0],r[1]);g.closePath();g.fillStyle="#5BB4E5";g.fill();}});
-  rims.position.z=-0.5; rims.renderOrder=-1; star.add(rims);
-  var core=flat(function(g){[[42,"#fff"],[34,"#0B2A4A"],[22,"#FF8A3D"]].forEach(function(r){g.beginPath();g.arc(200,200,r[0],0,7);g.fillStyle=r[1];g.fill();});});
-  core.position.z=Z+1; star.add(core);
+  var hub=new THREE.Mesh(new THREE.SphereGeometry(6.5,20,14),new THREE.MeshStandardMaterial({color:col("#FF8A3D"),emissive:col("#FF8A3D"),emissiveIntensity:.35,transparent:true}));hub.position.z=Z-2;star.add(hub);
 })();
 var STARY=40;
 /* Contrail: a ribbon from the lower left to the star, white fading in, orange at the star end */
@@ -186,12 +172,8 @@ function frame(T){
   // compass star rises 9.4-10.6, turning from -25 degrees; contrail draws in over 1.6 s
   var sr=sm(seg(T,9.4,10.6)), ss=0.35+0.65*sr;
   star.visible=T>9.3; star.position.set(0,STARY-90*(1-sr),0); star.scale.set(ss,ss,ss);
-  // it settles flat-on by 11.2 s, the exact picture of the app's star
-  var flatOn=1-sm(seg(T,10.4,11.2));
-  star.rotation.z=(-25*Math.PI/180)*(1-sr); star.rotation.y=(0.5*Math.sin(T*0.9)*0.35+(1-sr)*0.8)*flatOn;
-  // the lit 3D facets hand over to the flat app picture as the star settles
-  var sIn=sm(seg(T,9.3,9.8)), facets3d=1-sm(seg(T,10.7,11.2));
-  star.children.forEach(function(m,i){m.material.opacity=sIn*(i<2?facets3d:1);});
+  star.rotation.z=(-25*Math.PI/180)*(1-sr); star.rotation.y=0.5*Math.sin(T*0.9)*0.35+(1-sr)*0.8;
+  star.children.forEach(function(m){m.material.opacity=sm(seg(T,9.3,9.8));});
   var tr=seg(T,9.0,10.6); trail.visible=tr>0; trailGeo.setDrawRange(0,Math.floor(trailGeo.index.count*tr/3)*3); trail.material.opacity=1;
   // words
   $("presents").style.opacity=sm(seg(T,6.0,6.8))*(1-sm(seg(T,8.2,8.9)));
