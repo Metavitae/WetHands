@@ -62,6 +62,7 @@ class TestActivity : ComponentActivity() {
         view = TestView(this)
         setContentView(view)
         window.insetsController?.hide(WindowInsets.Type.systemBars())
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.parseColor("#F1E6C9")))   // cream under the camera notch too
     }
 
     override fun onResume() {
@@ -343,8 +344,11 @@ class TestActivity : ComponentActivity() {
                     }
                     val result = if (phase == Phase.BETWEEN) note else ""
                     val pass = result.startsWith("✓")
-                    val h = 190 * d
-                    val top = if ((step.at?.y ?: 1f) < 0.5f) height * 0.62f else height * 0.2f
+                    // the ticket keeps clear of the target: at the top under the band when the target is low or in the
+                    // middle, at the bottom when the target is high
+                    val h = 160 * d
+                    val ty = step.at?.y ?: 1f
+                    val top = if (ty < 0.4f) height - h - 60 * d else 92 * d
                     val stamp = if (phase == Phase.BETWEEN) (if (pass) "CLEARED" to SKY else "MISSED" to ORANGE) else "NOW BOARDING" to ORANGE
                     ticket(c, top, h, "STEP", step.code, step.say, result.removePrefix("✓ ").removePrefix("✗ "), act = phase == Phase.RUNNING, stamp = stamp, titleSize = 19f)
                     if (phase == Phase.RUNNING) para(c, "Tap with your finger to pause.", 20 * d, top + h + 12 * d, width - 40 * d, tp(13f, INK2, j400), center = true)
