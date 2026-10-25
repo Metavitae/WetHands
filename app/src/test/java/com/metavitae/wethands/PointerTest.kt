@@ -351,9 +351,11 @@ class PointerTest {
         assert(!Gestures.vulcan(relaxed)) { "relaxed gaps $relaxed" }
     }
 
-    @Test fun personalSignHeldOneSecondOpensOnce() {
+    @Test fun personalSignHeldTwoSecondsOpensOnce() {
         val p = Pointer()
-        val acts = (0L..2500L step 33).mapNotNull { t -> p.frame("HORNS", tip, t).action }
-        assertEquals(listOf("APP:HORNS"), acts)
+        assertEquals(emptyList<String>(), (0L..1900L step 33).mapNotNull { t -> p.frame("BIRD", tip, t).action })   // 1.9 s: nothing
+        val q = Pointer()
+        val acts = (0L..4000L step 33).mapNotNull { t -> q.frame("HORNS", tip, t).action?.let { t to it } }
+        assertEquals(1, acts.size); assertEquals("APP:HORNS", acts[0].second); assert(acts[0].first >= 2000)
     }
 }

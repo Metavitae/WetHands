@@ -200,9 +200,9 @@ class Pointer(
     private val holdMs: Long = 200, private val rearmMs: Long = 200, private val hideMs: Long = 600,
     private val lookBackMs: Long = 150, private val signMs: Long = 500, private val backMs: Long = 1500, private val castMs: Long = 1500, private val deadZone: Float = 0.004f,
     private val dragLostMs: Long = 250, private val quietMs: Long = 1500,
-    private val pinchHoldMs: Long = 150, private val pinchGapMs: Long = 400, private val sleepMs: Long = 2000, private val personalMs: Long = 1000,
+    private val pinchHoldMs: Long = 150, private val pinchGapMs: Long = 400, private val sleepMs: Long = 2000, private val personalMs: Long = 2000,
 ) {
-    /** Founder's personal signs (his phones only; HandService passes them only when switched on). Held [personalMs]: action APP:<sign>. */
+    /** Founder's personal signs (his phones only; HandService passes them only when switched on). Held [personalMs] (2 s, founder): action APP:<sign>. */
     private val personal = setOf("HORNS", "BIRD", "VULCAN")
     companion object {
         /** Pinch closes below PINCH_ON (and the index reaches out past REACH), opens above PINCH_OFF. 0.25 in v0.9: pages were hard. */
