@@ -249,7 +249,9 @@ class Pointer(
         const val FLICK_MOVE = 0.10f
         /** Volume mode: the lone little finger held this long, then each move of VOL_STEP up or down = one notch. */
         const val VOL_HOLD_MS = 1000L
-        const val VOL_STEP = 0.06f
+        // 0.06 and no limit in v0.32: up to 9 notches in 1.5 s and up-down flicker on their own (founder, Oct 25: "jumpy").
+        const val VOL_STEP = 0.12f
+        const val VOL_GAP_MS = 250L
     }
     enum class Look { HIDDEN, POINTING, WAITING, ARMED, TAPPED, DRAGGING, ASLEEP }
     /** flick = UP, DOWN, LEFT or RIGHT: one page that way. action = BACK, HOME, CAST, SLEEP, WAKE, VOL_UP or VOL_DOWN. */
@@ -281,6 +283,7 @@ class Pointer(
     private var volSeen = -1L
     private var volOn = false
     private var volAnchor = 0f
+    private var volLast = 0L
 
     /** Awake again (watching was switched off and on). */
     fun wake() { asleep = false; fistSince = -1; fistDone = false }
@@ -344,7 +347,7 @@ class Pointer(
             if (!volOn && now - max(volSince, quietUntil) >= VOL_HOLD_MS) { volOn = true; volAnchor = tip.y }
             if (!volOn) return Out(x, y, Look.WAITING, null)
             val d = volAnchor - tip.y
-            if (abs(d) >= VOL_STEP) { volAnchor = tip.y; return Out(x, y, Look.DRAGGING, null, if (d > 0) "VOL_UP" else "VOL_DOWN") }
+            if (abs(d) >= VOL_STEP && now - volLast >= VOL_GAP_MS) { volAnchor = tip.y; volLast = now; return Out(x, y, Look.DRAGGING, null, if (d > 0) "VOL_UP" else "VOL_DOWN") }
             return Out(x, y, Look.DRAGGING, null)
         } else if (volSince >= 0 && (gesture != null || now - volSeen > dragLostMs)) {
             if (volOn) quietUntil = now + quietMs
