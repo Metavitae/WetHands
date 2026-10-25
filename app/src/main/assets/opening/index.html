@@ -7,7 +7,7 @@
 <!-- The Handloft opening, "Kithe out of the cloud" (Chat's storyboard, CC's 3D build; approved by the founder Oct 24 2026).
      Plays every time the app opens; one tap skips with a 0.3 s fade; calm mode = a still frame, no sound; a silent phone = no
      sound. The tune is Chat's "Handloft Opening Tune", sound world 2 (vibraphone and soft strings), made from notes, no file.
-     Clouds are soft pictures (sprites), never live blur (POCO). Opened by OpeningActivity with ?calm=1 and ?sound=1. -->
+     Clouds are painted pictures (sprites, clouds.js), never live blur (POCO). Opened by OpeningActivity with ?calm=1 and ?sound=1. -->
 <style>
 @font-face{font-family:"Jost";font-weight:100 900;src:url(../home/jost.ttf)}
 html,body{margin:0;height:100%;overflow:hidden;background:#2E8CD6;font-family:"Jost",sans-serif;-webkit-user-select:none;user-select:none}
@@ -34,6 +34,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2E8CD6;font-family:"J
 <div id="fade"></div>
 <script src="three.min.js"></script>
 <script src="kithe_defs.js"></script>
+<script src="clouds.js"></script>
 <script>
 "use strict";
 var $=function(id){return document.getElementById(id)};
@@ -107,10 +108,14 @@ DEFS.forEach(function(d){
 });
 var spark=sprite(sparkTex,26,26,THREE.AdditiveBlending); spark.material.opacity=0;
 
+/* Painted cloud puffs (Canva, founder's pick B, Oct 25 2026): 6 cut-outs in clouds.js (sources in ~/Handloft-tools/clouds/), each sprite takes its picture's shape once loaded */
+var PUFFS=CLOUDS.map(function(u){var p={s:[]};p.t=new THREE.TextureLoader().load(u,function(t){
+  t.encoding=THREE.sRGBEncoding;var a=t.image.width/t.image.height;p.s.forEach(function(e){e[0].scale.set(e[1],e[1]/a,1);});});return p;});
 /* Cloud banks: 3 rows of 12 soft puffs at different depths; Kithe rises between the back row and the front rows */
 var clouds=[], rnd=(function(s){return function(){s=(s*16807)%2147483647;return s/2147483647;}})(7);
 [[-300,-70,.85],[ -60,-150,1],[120,-235,1.15]].forEach(function(b,row){
-  for(var i=0;i<12;i++){var x=-215+i*39+rnd()*16, sz=(150+rnd()*90)*b[2], s=sprite(cloudTex,sz*1.25,sz);
+  for(var i=0;i<12;i++){var x=-215+i*39+rnd()*16, sz=(150+rnd()*90)*b[2], k=(i*5+row*3)%PUFFS.length, s=sprite(PUFFS[k].t,sz*1.25,sz);
+    PUFFS[k].s.push([s,sz*1.4]);
     var c={s:s,x:x,y:b[1]+rnd()*30-15,z:b[0]+rnd()*20,row:row,ph:rnd()*6.28};clouds.push(c);}
 });
 var mist=sprite(glowTex,3000,3000); mist.material.map=null; mist.material.color.set(0xffffff); mist.position.set(0,0,800);
