@@ -90,7 +90,7 @@ html,body{margin:0;height:100%;background:#F1E6C9;-webkit-tap-highlight-color:tr
 </defs></svg>
 
 <!-- BOARDING PASS: the three gates -->
-<div class="pc" id="pass">
+<div class="pc" id="pass" hidden>
 <div class="band"><i></i><i></i><i></i></div>
 <div class="brand"><div class="logo"><svg width="24" height="24" viewBox="0 0 400 400" style="overflow:visible"><use href="#starFull"/><use href="#core"/></svg>HANDLOFT</div><span>BOARDING PASS</span></div>
 <div class="eb" style="margin-top:20px">ALL ABOARD</div>
@@ -160,9 +160,12 @@ function stamp(g,done,next){ var s=$(g).querySelector(".stamp"), p=$(g).querySel
 function flap(word,orange){ var f=$("flap"); f.className="flap"+(orange?" o":"");
   if(f.dataset.word===word) return; f.dataset.word=word; f.innerHTML="";
   word.split("").forEach(function(ch,i){var b=document.createElement("b"); b.textContent=ch; f.appendChild(b); setTimeout(function(){b.classList.add("turn");},i*40);}); }
+var opened=Date.now();
 function render(){
   var deck=S.cam&&S.acc&&(S.boarded||S.tile);
-  $("pass").hidden=deck; $("deck").hidden=!deck;
+  // Gate 2 switched on but its service still reconnecting (after an update or a wake-up): wait 2.5 s before showing the gates
+  var settling=S.cam&&!S.acc&&S.accListed&&Date.now()-opened<2500;
+  $("pass").hidden=deck||settling; $("deck").hidden=!deck;
   stamp("g1",S.cam,!S.cam); stamp("g2",S.acc,S.cam&&!S.acc); stamp("g3",S.tile,S.cam&&S.acc&&!S.tile);
   $("dropped").hidden=!(S.cam&&!S.acc&&S.accListed);
   $("go1").classList.toggle("off",!(S.cam&&S.acc));

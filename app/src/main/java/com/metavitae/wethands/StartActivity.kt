@@ -6,7 +6,10 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 
-/** See-through, opened by the quick-settings button or the star widget: starts tracking while on screen, then closes. */
+/**
+ * See-through, opened by the quick-settings button or the star widget: starts tracking while on screen, then closes.
+ * Its own task (taskAffinity ""), so closing it leaves you where you were, not on Handloft's Flight deck (founder, Oct 25).
+ */
 class StartActivity : ComponentActivity() {
     companion object { const val TOGGLE = "toggle" }
 
@@ -16,7 +19,7 @@ class StartActivity : ComponentActivity() {
         // From the widget: a tap while watching pauses.
         if (intent.getBooleanExtra(TOGGLE, false) && s?.running == true) s.stopTracking()
         else if (s != null && checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) s.startTracking()
-        else startActivity(Intent(this, MainActivity::class.java))
-        finish()
+        else startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        finishAndRemoveTask()
     }
 }
