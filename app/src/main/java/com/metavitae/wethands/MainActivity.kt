@@ -71,6 +71,7 @@ class MainActivity : ComponentActivity() {
                 .put("running", s?.running == true)
                 .put("asleep", s?.asleep == true)
                 .put("calm", prefs.getBoolean("calm", false))
+                .put("sounds", prefs.getBoolean("sounds", true))
                 // a generic name saved before v0.10 ("Cast Receiver") is not a TV: shown as none
                 .put("tv", getSharedPreferences("cast", Context.MODE_PRIVATE).getString("tv", null)
                     ?.takeIf { n -> Caster.GENERIC.none { n.equals(it, ignoreCase = true) } } ?: JSONObject.NULL)
@@ -89,6 +90,7 @@ class MainActivity : ComponentActivity() {
             if (s.running) s.stopTracking() else s.startTracking()
         }
         @JavascriptInterface fun setCalm(on: Boolean) { prefs.edit().putBoolean("calm", on).apply() }
+        @JavascriptInterface fun setSounds(on: Boolean) { prefs.edit().putBoolean("sounds", on).apply() }
         @JavascriptInterface fun safetyCard() = go(Intent(this@MainActivity, TutorialActivity::class.java))
         @JavascriptInterface fun cast() = go(Intent(Settings.ACTION_CAST_SETTINGS))
         @JavascriptInterface fun selfTest() = go(Intent(this@MainActivity, TestActivity::class.java))

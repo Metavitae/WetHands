@@ -102,6 +102,8 @@ class HandService : AccessibilityService(), LifecycleOwner {
     @Volatile var testSink: ((TestPlan.Seen) -> Unit)? = null
         set(v) { field = v; main.post { showHandView(v != null || handViewPref()) } }
     private var imageAnalysis: ImageAnalysis? = null
+    /** The star's sounds (Chat's design), made from notes once the service connects. */
+    private val sounds by lazy { Sounds(this) }
     private val caster by lazy { Caster(this) { where, result -> record("cast", where, topApp, result) } }
 
     /** Every 30 s while watching: the star's frame rate while it moved (to check it stays light on the phone). */
@@ -121,6 +123,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         registry.currentState = Lifecycle.State.CREATED
         registerReceiver(stopReceiver, IntentFilter(STOP), Context.RECEIVER_NOT_EXPORTED)
         caster.start()
+        sounds.prepare()
         Log.i(TAG, "service connected")
     }
 
@@ -152,6 +155,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         stopTracking()
         runCatching { unregisterReceiver(stopReceiver) }
         caster.stop()
+        sounds.release()
         if (registry.currentState.isAtLeast(Lifecycle.State.CREATED)) registry.currentState = Lifecycle.State.DESTROYED
         instance = null
         exec.shutdown()
@@ -171,6 +175,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         val b = wm.currentWindowMetrics.bounds
         screenW = b.width(); screenH = b.height()
         val v = StarView(this)
+        v.onAway = { gone -> sounds.play(if (gone) Sounds.S.LOST else Sounds.S.FOUND) }
         wm.addView(v, WindowManager.LayoutParams(screenW, screenH,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
@@ -334,6 +339,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
                 override fun onCancelled(g: GestureDescription?) { record("tap", "${x.toInt()},${y.toInt()}", app, "CANCELLED, V $v") }
             }, null)
         taps++
+        sounds.play(Sounds.S.TAP)
         buzz()
     }
 
@@ -363,17 +369,20 @@ class HandService : AccessibilityService(), LifecycleOwner {
             }
             override fun onCancelled(g: GestureDescription?) = done("CANCELLED")
         }, null)
+        // the star rises for a page up or to the right, falls for down or to the left (Chat's two page sounds)
+        sounds.play(if (dir == "UP" || dir == "RIGHT") Sounds.S.PAGE_UP else Sounds.S.PAGE_DOWN)
         buzz()
     }
 
     /** BACK or HOME, as if the phone's own button was pressed; CAST = to the TV or stop. */
     private fun button(which: String) {
-        if (which == "CAST") { caster.toggle(); buzz(); return }
+        if (which == "CAST") { caster.toggle(); sounds.play(Sounds.S.CAST); buzz(); return }
         if (which.startsWith("APP:")) { personalApp(which.removePrefix("APP:")); return }
         val app = topApp
         val ok = performGlobalAction(if (which == "BACK") AccessibilityService.GLOBAL_ACTION_BACK else AccessibilityService.GLOBAL_ACTION_HOME)
         record(which.lowercase(), "", app, if (ok) "done" else "REFUSED")
         buttons++
+        sounds.play(if (which == "BACK") Sounds.S.BACK else Sounds.S.HOME)
         buzz()
     }
 
@@ -381,6 +390,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
     private fun sleep(asleep: Boolean) {
         record(if (asleep) "sleep" else "wake", "", topApp, "fist held 2 s")
         getSystemService(NotificationManager::class.java).notify(1, notification())
+        sounds.play(if (asleep) Sounds.S.SLEEP else Sounds.S.WAKE)
         if (asleep) runCatching {
             getSystemService(VibratorManager::class.java).defaultVibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 30, 90, 30), -1))
         } else buzz()
@@ -398,6 +408,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         val ok = i != null && runCatching { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
         record(sign.lowercase(), "", app, if (ok) "opened" else "NOT OPENED")
         buttons++
+        if (ok) sounds.play(Sounds.S.OPEN)
         buzz()
     }
 

@@ -18,9 +18,15 @@ import androidx.activity.ComponentActivity
  * Calm mode (or the phone's "Remove animations") = a still frame without sound; a silent or vibrate-only phone = no sound.
  */
 class OpeningActivity : ComponentActivity() {
+    companion object {
+        /** True while the opening plays: the star's sounds stay quiet (the tune has the stage). */
+        @Volatile var showing = false
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        showing = true
         window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS }
         window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.parseColor("#2E8CD6")))
         val calm = getSharedPreferences("app", Context.MODE_PRIVATE).getBoolean("calm", false) ||
@@ -38,7 +44,10 @@ class OpeningActivity : ComponentActivity() {
         window.insetsController?.hide(WindowInsets.Type.systemBars())
     }
 
+    override fun onDestroy() { showing = false; super.onDestroy() }
+
     private fun close() {
+        showing = false
         if (isFinishing) return
         finish()
         @Suppress("DEPRECATION") overridePendingTransition(0, android.R.anim.fade_out)

@@ -77,10 +77,14 @@ class StarView(c: Context) : View(c) {
     private val awayMs = 4000L
     private val sleepShowMs = 1600L
 
+    /** Told when the star fades out because no hand is seen (true) or comes back over a hand (false); not when asleep or just woken. */
+    var onAway: ((Boolean) -> Unit)? = null
+
     /** Fade out of the way, or back in. */
     private fun goAway(go: Boolean) {
         if (go == away) return
         away = go
+        if (!asleep && !(sign == Sign.WAKE && SystemClock.uptimeMillis() - signAt < 1500)) onAway?.invoke(go)
         animate().cancel()
         if (calm) alpha = if (go) 0f else 1f else animate().alpha(if (go) 0f else 1f).setDuration(if (go) 500 else 150).start()
     }
