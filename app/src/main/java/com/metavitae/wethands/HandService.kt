@@ -97,8 +97,9 @@ class HandService : AccessibilityService(), LifecycleOwner {
     private var handView: HandView? = null
     var screenW = 1; private set
     var screenH = 1; private set
-    /** Set by the self-test screen while it runs. */
+    /** Set by the self-test screen while it runs; the hand view shows only then (founder, Oct 24), or when "handview" is on. */
     @Volatile var testSink: ((TestPlan.Seen) -> Unit)? = null
+        set(v) { field = v; main.post { showHandView(v != null || handViewPref()) } }
     private var imageAnalysis: ImageAnalysis? = null
     private val caster by lazy { Caster(this) { where, result -> record("cast", where, topApp, result) } }
 
@@ -178,15 +179,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         })
         dot = v
-        if (getSharedPreferences("app", Context.MODE_PRIVATE).getBoolean("handview", false)) {
-            val d = resources.displayMetrics.density
-            val hv = HandView(this)
-            wm.addView(hv, WindowManager.LayoutParams((120 * d).toInt(), (170 * d).toInt(),
-                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-                PixelFormat.TRANSLUCENT).apply { gravity = Gravity.BOTTOM or Gravity.START; x = (8 * d).toInt(); y = (90 * d).toInt() })
-            handView = hv
-        }
+        showHandView(testSink != null || handViewPref())
         main.postDelayed(starStats, 30_000)
 
         registry.currentState = Lifecycle.State.RESUMED
@@ -232,12 +225,33 @@ class HandService : AccessibilityService(), LifecycleOwner {
         val starFps = dot?.takeFps()?.let { "%.1f".format(Locale.US, it) } ?: "-"
         dot?.let { runCatching { getSystemService(WindowManager::class.java).removeView(it) } }
         dot = null
-        handView?.let { runCatching { getSystemService(WindowManager::class.java).removeView(it) } }
-        handView = null
+        showHandView(false)
         @Suppress("DEPRECATION") stopForeground(true)
         Log.i(TAG, "tracking stopped: $frames frames, $handFrames with a hand, $taps taps, $buttons back/home")
         record("stop", "", "", "$frames pictures, $handFrames with a hand, $tooClose too close, $taps taps, $buttons back/home, star $starFps fps while moving")
         ToggleTile.refresh(this); StarWidget.refresh(this)
+    }
+
+    /** Test phones only: "handview" (adb) keeps the hand view on for recorded test sessions; off by default. */
+    private fun handViewPref() = getSharedPreferences("app", Context.MODE_PRIVATE).getBoolean("handview", false)
+
+    /** The small corner picture of the hand (HandView): added while watching and wanted, removed otherwise. */
+    private fun showHandView(on: Boolean) {
+        val wm = getSystemService(WindowManager::class.java)
+        if (on && running && handView == null) {
+            val d = resources.displayMetrics.density
+            val hv = HandView(this)
+            runCatching {
+                wm.addView(hv, WindowManager.LayoutParams((120 * d).toInt(), (170 * d).toInt(),
+                    WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                    PixelFormat.TRANSLUCENT).apply { gravity = Gravity.BOTTOM or Gravity.START; x = (8 * d).toInt(); y = (90 * d).toInt() })
+                handView = hv
+            }
+        } else if (!on || !running) {
+            handView?.let { runCatching { wm.removeView(it) } }
+            handView = null
+        }
     }
 
     private fun makeLandmarker(): HandLandmarker {
