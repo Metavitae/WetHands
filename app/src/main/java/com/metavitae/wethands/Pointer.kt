@@ -4,6 +4,7 @@ import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.sqrt
 
 /** One hand point, 0..1 across the camera picture (z = rough depth). */
@@ -161,6 +162,14 @@ object Gestures {
             mine.size > 1 -> mine[0]
             else -> hands.indices.firstOrNull { near(it) }
         }
+    }
+
+    /** Palm shape from the tracker's 3D points: palm width (index to little-finger knuckle) and the two wrist-to-knuckle
+     *  sides, each divided by the palm's length (wrist to middle knuckle). Palm bones don't bend, so it holds in every sign. */
+    fun palmShape(w: List<P>): FloatArray {
+        fun d(a: Int, b: Int) = sqrt((w[a].x - w[b].x).pow(2) + (w[a].y - w[b].y).pow(2) + (w[a].z - w[b].z).pow(2))
+        val len = max(1e-6f, d(0, 9))
+        return floatArrayOf(d(5, 17) / len, d(0, 5) / len, d(0, 17) / len)
     }
 
     /** Distance between the two wrists, as a share of the picture's width (for the swap-hands test poses). */

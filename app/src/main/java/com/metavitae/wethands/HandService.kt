@@ -68,6 +68,9 @@ class HandService : AccessibilityService(), LifecycleOwner {
     companion object {
         const val TAG = "WetHands"
         private const val STOP = "com.metavitae.wethands.STOP"
+        /** The hand in charge keeps control this long after it was last seen; then a hand must point [CLAIM_MS] to take over. */
+        const val OWNER_HOLD_MS = 1500L
+        const val CLAIM_MS = 500L
         @Volatile var instance: HandService? = null
     }
 
@@ -127,8 +130,60 @@ class HandService : AccessibilityService(), LifecycleOwner {
     /** Choosing: the next hand held up alone and steady (12 pictures with the same label) becomes the chosen one. */
     @Volatile var choosingUntil = 0L
     private var chooseLabel = ""; private var chooseCount = 0
-    fun chooseHand() { choosingUntil = SystemClock.uptimeMillis() + 10_000; chooseLabel = ""; chooseCount = 0 }
+    fun chooseHand() { choosingUntil = SystemClock.uptimeMillis() + 10_000; chooseLabel = ""; chooseCount = 0; chooseShapes.clear() }
     fun swapHands() { handLabel = when (handLabel) { "Left" -> "Right"; "Right" -> "Left"; else -> "" }; record("hand", "", topApp, "swapped to $handLabel") }
+
+    /**
+     * The hand in charge keeps control (founder, Oct 25: his wife's hands interrupted a demo). While the followed hand
+     * was seen in the last [OWNER_HOLD_MS], only a hand right where it was counts; any other hand is ignored. After that,
+     * a hand takes charge only by pointing steadily for [CLAIM_MS] (or the wake fist while asleep). With a chosen hand,
+     * only that side can take charge.
+     */
+    private fun owner(hands: List<List<P>>, labels: List<String>, now: Long): Int? {
+        val chosen = handLabel
+        fun ok(i: Int) = chosen.isEmpty() || labels.getOrNull(i) == chosen
+        val f = followed
+        if (f != null && now - followedAt < OWNER_HOLD_MS) {
+            fun d(i: Int) = kotlin.math.hypot(hands[i][0].x - f.x, hands[i][0].y - f.y)
+            // where the followed hand was: kept even if its left/right label flickers for a moment
+            return hands.indices.filter { ok(it) || d(it) < 0.12f }.minByOrNull { d(it) }?.takeIf { d(it) < 0.25f }
+        }
+        val c = hands.indices.filter { ok(it) }.filter { val g = Gestures.classify(hands[it]); g == "POINT" || (pointer.asleep && g == "FIST") }
+            .minByOrNull { i -> claimAt?.let { kotlin.math.hypot(hands[i][0].x - it.x, hands[i][0].y - it.y) } ?: 0f }
+        if (c == null) { claimAt = null; return null }
+        val at = claimAt
+        if (at == null || kotlin.math.hypot(hands[c][0].x - at.x, hands[c][0].y - at.y) > 0.2f) { claimAt = hands[c][0]; claimSince = now; return null }
+        claimAt = hands[c][0]
+        if (now - claimSince < CLAIM_MS) return null
+        claimAt = null
+        return c
+    }
+    private var claimAt: P? = null; private var claimSince = 0L
+
+    /**
+     * Measure only (founder, Oct 25): the palm's shape (width, and the two wrist-to-knuckle sides, each over the palm's
+     * length, from the tracker's 3D points; palm bones don't bend, so it holds in every sign). The hand in charge and the
+     * ignored hands are each summed and written to taps.csv when they leave, with how far each is from the shape saved at
+     * YOUR HAND. Nothing is decided by it yet: the numbers show whether it can tell his hand from someone else's.
+     */
+    private fun shapeLog(idx: Int?, shapes: List<FloatArray>, now: Long) {
+        if (idx != null) { shapes.getOrNull(idx)?.let { add(ownSum, it) }; ownSeen = now }
+        shapes.forEachIndexed { i, s -> if (i != idx) { add(otherSum, s); otherSeen = now } }
+        if (ownSum[3] > 0 && now - ownSeen > OWNER_HOLD_MS) flushShape("hand in charge left", ownSum)
+        if (otherSum[3] > 0 && now - otherSeen > 1000) flushShape("other hand ignored", otherSum)
+    }
+    private val ownSum = FloatArray(4); private val otherSum = FloatArray(4)
+    private var ownSeen = 0L; private var otherSeen = 0L
+    private val chooseShapes = mutableListOf<FloatArray>()
+    private fun add(acc: FloatArray, s: FloatArray) { for (k in 0..2) acc[k] += s[k]; acc[3] += 1f }
+    private fun flushShape(what: String, acc: FloatArray) {
+        val n = acc[3]; val avg = FloatArray(3) { acc[it] / n }
+        for (k in 0..3) acc[k] = 0f
+        val ref = getSharedPreferences("app", Context.MODE_PRIVATE).getString("shape", null)?.split("/")?.mapNotNull { it.toFloatOrNull() }
+        val match = ref?.takeIf { it.size == 3 }?.let { r -> "%.3f".format(Locale.US, (0..2).map { kotlin.math.abs(avg[it] - r[it]) }.average()) } ?: "no saved shape"
+        val line = "${n.toInt()} pictures, shape %.3f/%.3f/%.3f, differs from yours by $match".format(Locale.US, avg[0], avg[1], avg[2])
+        main.post { record("shape", what, topApp, line) }
+    }
 
     // Where the camera measures its light: on the hand (moved at most once a second), back to the whole picture without a hand.
     private var meterAt: P? = null; private var meterTime = 0L
@@ -262,6 +317,9 @@ class HandService : AccessibilityService(), LifecycleOwner {
         runCatching { ProcessCameraProvider.getInstance(this).get().unbindAll() }
         exec.execute { landmarker?.close(); landmarker = null }
         main.removeCallbacks(starStats)
+        if (ownSum[3] > 0) flushShape("hand in charge left", ownSum)
+        if (otherSum[3] > 0) flushShape("other hand ignored", otherSum)
+        followed = null; claimAt = null
         val starFps = dot?.takeFps()?.let { "%.1f".format(Locale.US, it) } ?: "-"
         dot?.let { runCatching { getSystemService(WindowManager::class.java).removeView(it) } }
         dot = null
@@ -314,10 +372,11 @@ class HandService : AccessibilityService(), LifecycleOwner {
         val hands = r.landmarks().map { h -> h.map { P(it.x(), it.y(), it.z()) } }
         val labels = r.handedness().map { it.firstOrNull()?.categoryName() ?: "" }
         if (now < choosingUntil) choosing(hands, labels, now)
-        val last = followed.takeIf { now - followedAt < 600 }
-        val chosen = handLabel
-        val seen = if (chosen.isEmpty()) hands.getOrNull(Gestures.pickHand(hands, last))
-            else Gestures.pickChosen(hands, labels, chosen, last)?.let { hands[it] }
+        val shapes = r.worldLandmarks().map { h -> Gestures.palmShape(h.map { P(it.x(), it.y(), it.z()) }) }
+        if (now < choosingUntil && hands.size == 1) shapes.getOrNull(0)?.let { chooseShapes += it }
+        val idx = owner(hands, labels, now)
+        val seen = idx?.let { hands[it] }
+        shapeLog(idx, shapes, now)
         seen?.let { followed = it[0]; followedAt = now }
         val size = seen?.let { Gestures.handSize(it) } ?: 0f
         if (seen != null) lastSize = size
@@ -478,6 +537,11 @@ class HandService : AccessibilityService(), LifecycleOwner {
         if (labels[0] == chooseLabel) chooseCount++ else { chooseLabel = labels[0]; chooseCount = 1 }
         if (chooseCount >= 12) {
             choosingUntil = 0; handLabel = chooseLabel
+            // the palm shape of this hand, saved to compare every hand against (measure only)
+            chooseShapes.takeLast(12).takeIf { it.isNotEmpty() }?.let { l ->
+                val s = FloatArray(3) { k -> l.map { it[k] }.average().toFloat() }
+                getSharedPreferences("app", Context.MODE_PRIVATE).edit().putString("shape", "%.4f/%.4f/%.4f".format(Locale.US, s[0], s[1], s[2])).apply()
+            }
             main.post { record("hand", "", topApp, "chosen: tracker says $chooseLabel"); sounds.play(Sounds.S.FOUND); buzz() }
         }
     }
