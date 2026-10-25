@@ -143,6 +143,17 @@ class HandService : AccessibilityService(), LifecycleOwner {
         val chosen = handLabel
         fun ok(i: Int) = chosen.isEmpty() || labels.getOrNull(i) == chosen
         val f = followed
+        // Asleep: any hand's fist may wake it, even with the first hand still resting in view (founder, Oct 25: the swap
+        // only worked when the first hand had left the picture). The 2 s fist hold is the safety; the fist nearest the
+        // hand in charge wins if both make one.
+        if (pointer.asleep) {
+            val fists = hands.indices.filter { Gestures.classify(hands[it]) == "FIST" }
+            if (fists.isNotEmpty()) {
+                val i = fists.minBy { i -> f?.let { kotlin.math.hypot(hands[i][0].x - it.x, hands[i][0].y - it.y) } ?: 0f }
+                wakeLabel = labels.getOrNull(i) ?: ""
+                return i
+            }
+        }
         if (f != null && now - followedAt < OWNER_HOLD_MS) {
             fun d(i: Int) = kotlin.math.hypot(hands[i][0].x - f.x, hands[i][0].y - f.y)
             // where the followed hand was: kept even if its left/right label flickers for a moment
@@ -163,6 +174,8 @@ class HandService : AccessibilityService(), LifecycleOwner {
         return c
     }
     private var claimAt: P? = null; private var claimSince = 0L
+    /** Left/right label of the hand whose fist is waking it: if it isn't the chosen one, waking swaps hands. */
+    private var wakeLabel = ""
 
     /**
      * Measure only (founder, Oct 25): the palm's shape (width, and the two wrist-to-knuckle sides, each over the palm's
@@ -424,6 +437,9 @@ class HandService : AccessibilityService(), LifecycleOwner {
                 return@post
             }
             out.tap?.let { tap(it) }
+            if (out.action == "WAKE" && handLabel.isNotEmpty() && wakeLabel.isNotEmpty() && wakeLabel != handLabel) {
+                handLabel = wakeLabel; record("hand", "", topApp, "swapped to $wakeLabel by waking with it")
+            }
             if (out.action == "SLEEP" || out.action == "WAKE") { sleep(out.action == "SLEEP"); return@post }
             out.action?.let { button(it) }
             out.flick?.let { page(it) }
