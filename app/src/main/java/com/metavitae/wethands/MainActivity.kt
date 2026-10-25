@@ -72,6 +72,8 @@ class MainActivity : ComponentActivity() {
                 .put("asleep", s?.asleep == true)
                 .put("calm", prefs.getBoolean("calm", false))
                 .put("sounds", prefs.getBoolean("sounds", true))
+                .put("hand", prefs.getString("hand", "") ?: "")
+                .put("choosing", (s?.choosingUntil ?: 0L) > android.os.SystemClock.uptimeMillis())
                 // a generic name saved before v0.10 ("Cast Receiver") is not a TV: shown as none
                 .put("tv", getSharedPreferences("cast", Context.MODE_PRIVATE).getString("tv", null)
                     ?.takeIf { n -> Caster.GENERIC.none { n.equals(it, ignoreCase = true) } } ?: JSONObject.NULL)
@@ -91,6 +93,9 @@ class MainActivity : ComponentActivity() {
         }
         @JavascriptInterface fun setCalm(on: Boolean) { prefs.edit().putBoolean("calm", on).apply() }
         @JavascriptInterface fun setSounds(on: Boolean) { prefs.edit().putBoolean("sounds", on).apply() }
+        /** Your hand: watching starts if it was off, then the next hand held up alone becomes the chosen one (10 s to do it). */
+        @JavascriptInterface fun chooseHand() = runOnUiThread { val s = HandService.instance ?: return@runOnUiThread; if (!s.running) s.startTracking(); s.chooseHand() }
+        @JavascriptInterface fun swapHands() { HandService.instance?.swapHands() }
         @JavascriptInterface fun safetyCard() = go(Intent(this@MainActivity, TutorialActivity::class.java))
         @JavascriptInterface fun cast() = go(Intent(Settings.ACTION_CAST_SETTINGS))
         @JavascriptInterface fun selfTest() = go(Intent(this@MainActivity, TestActivity::class.java))

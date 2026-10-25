@@ -132,8 +132,10 @@ html,body{margin:0;height:100%;background:#F1E6C9;-webkit-tap-highlight-color:tr
 <div style="margin-top:12px">
 <div class="row2" data-do="calm"><div><b>CALM MODE</b><span>The star keeps perfectly still.</span></div><div class="tg" id="calm"></div></div>
 <div class="row2" data-do="sounds"><div><b>SOUNDS</b><span>Soft notes for the star and your signs.</span></div><div class="tg" id="sounds"></div></div>
+<div class="row2" data-do="chooseHand"><div><b>YOUR HAND</b><span id="handTxt">Any hand. Tap, then hold up the hand you use.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<div class="row2" data-do="swapHands" id="swapRow" hidden><div><b>SWAP HANDS</b><span>The other hand takes over.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <div class="row2" data-do="safetyCard"><div><b>SAFETY CARD</b><span>How each sign works.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-<div class="row2" data-do="selfTest"><div><b>SELF-TEST</b><span>16 short steps, about 3 minutes.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<div class="row2" data-do="selfTest"><div><b>SELF-TEST</b><span>19 short steps, about 4 minutes.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <div class="row2" data-do="cast"><div><b>YOUR TV</b><span id="tv">Pick it once on the phone's Cast screen.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 </div>
 </div>
@@ -181,6 +183,8 @@ function render(){
   $("clouds").setAttribute("transform",watching?"translate(-10 0)":"");
   $("calm").classList.toggle("on",!!S.calm);
   $("sounds").classList.toggle("on",S.sounds!==false);
+  $("handTxt").textContent=S.choosing?"Now hold up the hand you use, alone, for a moment.":S.hand?"Set: only this hand steers. Tap to choose again.":"Any hand. Tap, then hold up the hand you use.";
+  $("swapRow").hidden=!S.hand;
   $("tv").textContent=S.tv?("Three fingers send your screen to "+S.tv+"."):"Pick it once on the phone's Cast screen.";
 }
 function read(){ try{ if(hl()){ S=JSON.parse(HL.state()); render(); } }catch(e){} }

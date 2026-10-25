@@ -147,6 +147,25 @@ object Gestures {
         if (last != null) return hands.indices.minBy { hypot(hands[it][0].x - last.x, hands[it][0].y - last.y) }
         return hands.indices.maxBy { (if (classify(hands[it]) in SIGNS) 10f else 0f) + handSize(hands[it]) }
     }
+    /**
+     * The chosen hand (by the tracker's label). Two hands: the one with the chosen label; if both carry it (a label
+     * flicker), the one nearest where the followed hand was. One hand: taken if it has the chosen label, or if it is
+     * where the followed hand just was (its label flickered for a moment). Otherwise nothing: the other hand is ignored.
+     */
+    fun pickChosen(hands: List<List<P>>, labels: List<String>, chosen: String, last: P?): Int? {
+        fun near(i: Int) = last != null && hypot(hands[i][0].x - last.x, hands[i][0].y - last.y) < 0.12f
+        val mine = hands.indices.filter { labels.getOrNull(it) == chosen }
+        return when {
+            mine.size == 1 -> mine[0]
+            mine.size > 1 && last != null -> mine.minBy { hypot(hands[it][0].x - last.x, hands[it][0].y - last.y) }
+            mine.size > 1 -> mine[0]
+            else -> hands.indices.firstOrNull { near(it) }
+        }
+    }
+
+    /** Distance between the two wrists, as a share of the picture's width (for the swap-hands test poses). */
+    fun wristGap(a: List<P>, b: List<P>, aspect: Float): Float = hypot((a[0].x - b[0].x) * aspect, a[0].y - b[0].y)
+
     private val SIGNS = setOf("POINT", "PEACE", "THREE", "THUMB", "OPEN", "HORNS", "BIRD", "VULCAN")
 }
 

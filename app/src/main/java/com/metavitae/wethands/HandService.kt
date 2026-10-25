@@ -32,7 +32,15 @@ import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
+import androidx.annotation.OptIn
+import android.hardware.camera2.CaptureRequest
+import android.util.Range
+import androidx.camera.camera2.interop.Camera2Interop
+import androidx.camera.camera2.interop.ExperimentalCamera2Interop
+import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.FocusMeteringAction
+import androidx.camera.core.SurfaceOrientedMeteringPointFactory
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.lifecycle.Lifecycle
@@ -103,6 +111,27 @@ class HandService : AccessibilityService(), LifecycleOwner {
     @Volatile var testSink: ((TestPlan.Seen) -> Unit)? = null
         set(v) { field = v; main.post { showHandView(v != null || handViewPref()) } }
     private var imageAnalysis: ImageAnalysis? = null
+    private var camera: Camera? = null
+    @Volatile private var rawRot = 0
+
+    /** How bright the camera's picture is (0 dark - 255 white), smoothed; written to taps.csv so light tests show where the hand gets lost. */
+    @Volatile var light = 0f; private set
+
+    /**
+     * The chosen hand (founder, Oct 25): the tracker's own label ("Left"/"Right") for the hand the person held up when
+     * choosing. Stored as the tracker sees it, so the front camera's mirror never matters. Empty = any hand (as before).
+     * The other hand is ignored: it can't move the star, make signs or stop the star.
+     */
+    var handLabel: String get() = getSharedPreferences("app", Context.MODE_PRIVATE).getString("hand", "") ?: ""
+        set(v) { getSharedPreferences("app", Context.MODE_PRIVATE).edit().putString("hand", v).apply() }
+    /** Choosing: the next hand held up alone and steady (12 pictures with the same label) becomes the chosen one. */
+    @Volatile var choosingUntil = 0L
+    private var chooseLabel = ""; private var chooseCount = 0
+    fun chooseHand() { choosingUntil = SystemClock.uptimeMillis() + 10_000; chooseLabel = ""; chooseCount = 0 }
+    fun swapHands() { handLabel = when (handLabel) { "Left" -> "Right"; "Right" -> "Left"; else -> "" }; record("hand", "", topApp, "swapped to $handLabel") }
+
+    // Where the camera measures its light: on the hand (moved at most once a second), back to the whole picture without a hand.
+    private var meterAt: P? = null; private var meterTime = 0L
     /** The star's sounds (Chat's design), made from notes once the service connects. */
     private val sounds by lazy { Sounds(this) }
     private val caster by lazy { Caster(this) { where, result -> record("cast", where, topApp, result) } }
@@ -197,17 +226,20 @@ class HandService : AccessibilityService(), LifecycleOwner {
             val provider = fut.get()
             provider.unbindAll()
             @Suppress("DEPRECATION")
-            val analysis = ImageAnalysis.Builder()
+            val builder = ImageAnalysis.Builder()
                 .setTargetResolution(Size(640, 480))
                 .setTargetRotation(wm.defaultDisplay.rotation)
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                 .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
-                .build()
+            dimLight(builder)
+            val analysis = builder.build()
             analysis.setAnalyzer(exec) { proxy ->
                 val lmk = landmarker
                 if (lmk == null) { proxy.close(); return@setAnalyzer }
                 val bmp = proxy.toBitmap()
                 val rot = proxy.imageInfo.rotationDegrees
+                rawRot = rot
+                light += (brightness(bmp) - light) * if (light == 0f) 1f else 0.1f
                 proxy.close()
                 val upright = if (rot == 0) bmp else Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, Matrix().apply { postRotate(rot.toFloat()) }, false)
                 aspect = upright.width.toFloat() / upright.height
@@ -215,7 +247,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
                 try { lmk.detectAsync(BitmapImageBuilder(upright).build(), ts) } catch (e: Exception) { error("tracker: ${e.message}") }
             }
             imageAnalysis = analysis
-            try { provider.bindToLifecycle(this, CameraSelector.DEFAULT_FRONT_CAMERA, analysis) }
+            try { camera = provider.bindToLifecycle(this, CameraSelector.DEFAULT_FRONT_CAMERA, analysis); meterAt = null }
             catch (e: Exception) { error("camera: ${e.message}") }
         }, mainExecutor)
         Log.i(TAG, "tracking started, screen ${screenW}x$screenH")
@@ -280,7 +312,12 @@ class HandService : AccessibilityService(), LifecycleOwner {
         val now = SystemClock.uptimeMillis()
         frames++
         val hands = r.landmarks().map { h -> h.map { P(it.x(), it.y(), it.z()) } }
-        val seen = hands.getOrNull(Gestures.pickHand(hands, followed.takeIf { now - followedAt < 600 }))
+        val labels = r.handedness().map { it.firstOrNull()?.categoryName() ?: "" }
+        if (now < choosingUntil) choosing(hands, labels, now)
+        val last = followed.takeIf { now - followedAt < 600 }
+        val chosen = handLabel
+        val seen = if (chosen.isEmpty()) hands.getOrNull(Gestures.pickHand(hands, last))
+            else Gestures.pickChosen(hands, labels, chosen, last)?.let { hands[it] }
         seen?.let { followed = it[0]; followedAt = now }
         val size = seen?.let { Gestures.handSize(it) } ?: 0f
         if (seen != null) lastSize = size
@@ -309,6 +346,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         if (lm != null) sizeAvg = if (sizeAvg == 0f) size else sizeAvg + (size - sizeAvg) * 0.05f
         val gain = Gestures.reach(sizeAvg)
         val pin = pinchNow?.let { it.copy(point = Gestures.toScreen(it.point, clamp = false, gain = gain)) }
+        lm?.let { main.post { meter(it[9], now) } } ?: if (now - followedAt > 3000 && meterAt != null) main.post { meter(null, now) } else Unit
         val out = pointer.frame(g, lm?.let { Gestures.toScreen(it[8], gain = gain) }, now, pin)
         handView?.set(seen, if (seen == null) "no hand" else (g ?: "ignored") + (if (lm != null) "  V %.0f°".format(Locale.US, Gestures.spread(lm, aspect)) else "") +
             (if (lm != null && (g == "OPEN" || g == "VULCAN")) Gestures.gaps(lm, aspect).let { "  %.0f/%.0f/%.0f".format(Locale.US, it.first, it.second, it.third) } else "") +
@@ -318,7 +356,8 @@ class HandService : AccessibilityService(), LifecycleOwner {
             // Self-test running: only report what was understood; nothing is really tapped, paged or pressed.
             testSink?.let { sink ->
                 val action = when { out.tap != null -> "TAP"; out.flick != null -> out.flick; else -> out.action }
-                sink(TestPlan.Seen(now, if (out.look == Pointer.Look.HIDDEN) null else P(out.x, out.y), action, out.tap))
+                sink(TestPlan.Seen(now, if (out.look == Pointer.Look.HIDDEN) null else P(out.x, out.y), action, out.tap,
+                    hands.size, if (hands.size >= 2) Gestures.wristGap(hands[0], hands[1], aspect) else -1f))
                 return@post
             }
             out.tap?.let { tap(it) }
@@ -427,9 +466,51 @@ class HandService : AccessibilityService(), LifecycleOwner {
     /** One line per event in taps.csv on the phone (Android/data/com.metavitae.wethands/files); the phone's own log forgets fast. */
     private fun record(kind: String, where: String, app: String, result: String) {
         // Last column: hand size (wrist to middle knuckle, share of the picture), to tune what "too close" is.
-        val line = "${SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(Date())},$kind,\"$where\",$app,$result,${"%.2f".format(Locale.US, lastSize)}"
+        // Then the picture's brightness (0-255), to see which light loses the hand.
+        val line = "${SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(Date())},$kind,\"$where\",$app,$result,${"%.2f".format(Locale.US, lastSize)},${light.toInt()}"
         Log.i(TAG, line)
         runCatching { File(getExternalFilesDir(null), "taps.csv").appendText(line + "\n") }
+    }
+
+    /** Choosing the hand: one hand alone, the same label for 12 pictures in a row. */
+    private fun choosing(hands: List<List<P>>, labels: List<String>, now: Long) {
+        if (hands.size != 1 || labels[0].isEmpty()) { chooseCount = 0; return }
+        if (labels[0] == chooseLabel) chooseCount++ else { chooseLabel = labels[0]; chooseCount = 1 }
+        if (chooseCount >= 12) {
+            choosingUntil = 0; handLabel = chooseLabel
+            main.post { record("hand", "", topApp, "chosen: tracker says $chooseLabel"); sounds.play(Sounds.S.FOUND); buzz() }
+        }
+    }
+
+    /** Average brightness of a few hundred pixels spread over the picture. */
+    private fun brightness(b: Bitmap): Float {
+        var sum = 0L; var n = 0
+        for (y in 0 until b.height step b.height / 20) for (x in 0 until b.width step b.width / 28) {
+            val c = b.getPixel(x, y); sum += (Color.red(c) * 299 + Color.green(c) * 587 + Color.blue(c) * 114) / 1000; n++
+        }
+        return if (n == 0) 0f else sum.toFloat() / n
+    }
+
+    /** In dim light the camera may slow to 15 pictures a second, so each picture gets more light (brighter, less grain). */
+    @OptIn(ExperimentalCamera2Interop::class)
+    private fun dimLight(b: ImageAnalysis.Builder) {
+        Camera2Interop.Extender(b).setCaptureRequestOption(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, Range(15, 30))
+    }
+
+    /**
+     * The camera sets its brightness from the hand (palm centre) instead of the whole picture, so a bright window behind
+     * doesn't leave the hand dark. Moved at most once a second, and only when the hand moved; back to the whole picture
+     * 3 s after the hand is gone. The tracker's points are in the turned-upright picture; the camera wants them unturned.
+     */
+    private fun meter(palm: P?, now: Long) {
+        val cam = camera ?: return; val an = imageAnalysis ?: return
+        if (palm == null) { meterAt = null; runCatching { cam.cameraControl.cancelFocusAndMetering() }; return }
+        val m = meterAt
+        if (m != null && (now - meterTime < 1000 || kotlin.math.hypot(palm.x - m.x, palm.y - m.y) < 0.08f)) return
+        meterAt = palm; meterTime = now
+        val (rx, ry) = when (rawRot) { 90 -> palm.y to 1 - palm.x; 180 -> 1 - palm.x to 1 - palm.y; 270 -> 1 - palm.y to palm.x; else -> palm.x to palm.y }
+        val pt = SurfaceOrientedMeteringPointFactory(1f, 1f, an).createPoint(rx.coerceIn(0f, 1f), ry.coerceIn(0f, 1f), 0.25f)
+        runCatching { cam.cameraControl.startFocusAndMetering(FocusMeteringAction.Builder(pt, FocusMeteringAction.FLAG_AE).disableAutoCancel().build()) }
     }
 
     private fun error(msg: String) { lastError = msg; Log.e(TAG, msg) }

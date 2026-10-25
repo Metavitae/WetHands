@@ -9,7 +9,7 @@ import kotlin.math.hypot
  * Codes match the printed plan in the project's CC/Log.
  */
 object TestPlan {
-    enum class Kind { POINT, TAP, PAGE, SIGN, REST, TAP_RELAX }
+    enum class Kind { POINT, TAP, PAGE, SIGN, REST, TAP_RELAX, WATCH }
 
     /** at = target centre in screen shares; expect = page direction or BACK/HOME/CAST; seconds = REST/RELAX length. */
     data class Step(val code: String, val kind: Kind, val say: String, val at: P? = null, val expect: String = "", val seconds: Int = 0)
@@ -36,10 +36,14 @@ object TestPlan {
         Step("R1", Kind.REST, "Rest: keep your hand in view, relaxed, like watching a video. Do nothing for 20 seconds.", seconds = 20),
         Step("R2", Kind.TAP_RELAX, "Tap the circle with the victory sign, then just relax your hand for 10 seconds.", P(0.5f, 0.4f), seconds = 10),
         Step("R3", Kind.REST, "Take your hand away and bring it back, twice, slowly. Nothing should happen. 20 seconds.", seconds = 20),
+        // Swap-hands poses (founder, Oct 25): nothing is judged, Handloft only records how often it sees both hands and how close.
+        Step("W1", Kind.WATCH, "Join your palms in front of the camera, like praying. Hold them there 6 seconds.", seconds = 6),
+        Step("W2", Kind.WATCH, "Both hands side by side, touching, palms to the camera. Hold 6 seconds.", seconds = 6),
+        Step("W3", Kind.WATCH, "Palms together, then open them like a book toward the camera. Hold open 6 seconds.", seconds = 6),
     )
 
     /** What Handloft understood at one moment. dot = screen shares; action = TAP, UP/DOWN/LEFT/RIGHT, BACK/HOME/CAST. */
-    data class Seen(val now: Long, val dot: P?, val action: String? = null, val tapAt: P? = null)
+    data class Seen(val now: Long, val dot: P?, val action: String? = null, val tapAt: P? = null, val hands: Int = -1, val gap: Float = -1f)
 
     data class Result(val pass: Boolean, val got: String, val ms: Long, val missPx: Int = -1, val strays: Int = 0)
 
@@ -53,6 +57,7 @@ object TestPlan {
         private var tapMiss = -1
         private var strays = 0
         private val actions = mutableListOf<String>()
+        private var pics = 0; private val count = IntArray(3); private var minGap = 9f
 
         private fun dist(a: P, b: P) = hypot(a.x - b.x, (a.y - b.y) * aspect)
 
@@ -73,6 +78,13 @@ object TestPlan {
                     return Result(miss <= RADIUS, "TAP", ms, (miss * widthPx).toInt())
                 }
                 Kind.PAGE, Kind.SIGN -> if (a != null) return Result(a == step.expect, a, ms)
+                Kind.WATCH -> {
+                    if (s.hands >= 0) { pics++; count[s.hands.coerceAtMost(2)]++; if (s.gap >= 0) minGap = minOf(minGap, s.gap) }
+                    if (ms < step.seconds * 1000L) return null
+                    fun pc(n: Int) = if (pics == 0) 0 else count[n] * 100 / pics
+                    return Result(true, "both hands ${pc(2)}%, one ${pc(1)}%, none ${pc(0)}% of $pics pictures" +
+                        if (minGap < 9f) "; wrists closest %.2f".format(java.util.Locale.US, minGap) else "", ms)
+                }
                 Kind.REST -> {
                     if (a != null) strays++
                     if (ms >= step.seconds * 1000L) return Result(strays == 0, if (strays == 0) "nothing" else actions.joinToString(" "), ms, strays = strays)
