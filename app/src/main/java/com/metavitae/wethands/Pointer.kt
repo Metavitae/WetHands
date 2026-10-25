@@ -81,8 +81,9 @@ object Gestures {
      */
     const val TOO_CLOSE = 0.45f
 
-    /** Below this size it is not the user's pointing hand (that measured 0.08-0.19 in v0.4); stray Backs fired at 0.04-0.07. */
-    const val TOO_SMALL = 0.08f
+    /** Below this size it is not the user's pointing hand. 0.08 until v0.31 (stray Backs fired at 0.04-0.07 in v0.4), but that
+     *  was the founder's hand at under 1 m (Oct 25). Since v0.31 a hand must point 0.5 s to take charge, so strays can't act: 0.04 ~ 2 m. */
+    const val TOO_SMALL = 0.04f
 
     fun handSize(lm: List<P>): Float = hypot(lm[9].x - lm[0].x, lm[9].y - lm[0].y)
 
@@ -127,8 +128,9 @@ object Gestures {
     }
 
     /** Hand size (wrist to middle knuckle) at which the whole mapping above is used; a smaller (farther) hand gets more reach. */
-    const val REACH_SIZE = 0.20f
-    const val REACH_MAX = 2.5f
+    // 0.20 and 2.5 until v0.31: the founder hit the ceiling at under 1 m (Oct 25). Now the boost starts sooner and goes higher.
+    const val REACH_SIZE = 0.26f
+    const val REACH_MAX = 4.0f
 
     /**
      * Automatic reach (founder, Oct 24: from a metre away he had to move his whole arm): the farther the hand (the smaller it

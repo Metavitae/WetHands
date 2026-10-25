@@ -148,7 +148,8 @@ class HandService : AccessibilityService(), LifecycleOwner {
             // where the followed hand was: kept even if its left/right label flickers for a moment
             return hands.indices.filter { ok(it) || d(it) < 0.12f }.minByOrNull { d(it) }?.takeIf { d(it) < 0.25f }
         }
-        val c = hands.indices.filter { ok(it) }.filter { val g = Gestures.classify(hands[it]); g == "POINT" || (pointer.asleep && g == "FIST") }
+        // While asleep either hand may wake it with the fist: waking with the other hand is the swap (founder, Oct 25).
+        val c = hands.indices.filter { ok(it) || pointer.asleep }.filter { val g = Gestures.classify(hands[it]); (g == "POINT" && ok(it)) || (pointer.asleep && g == "FIST") }
             .minByOrNull { i -> claimAt?.let { kotlin.math.hypot(hands[i][0].x - it.x, hands[i][0].y - it.y) } ?: 0f }
         if (c == null) { claimAt = null; return null }
         val at = claimAt
@@ -156,6 +157,9 @@ class HandService : AccessibilityService(), LifecycleOwner {
         claimAt = hands[c][0]
         if (now - claimSince < CLAIM_MS) return null
         claimAt = null
+        labels.getOrNull(c)?.takeIf { chosen.isNotEmpty() && it.isNotEmpty() && it != chosen }?.let { l ->
+            handLabel = l; main.post { record("hand", "", topApp, "swapped to $l by waking with it") }
+        }
         return c
     }
     private var claimAt: P? = null; private var claimSince = 0L
