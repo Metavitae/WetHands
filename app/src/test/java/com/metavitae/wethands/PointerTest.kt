@@ -317,8 +317,9 @@ class PointerTest {
     }
 
     @Test fun fartherHandNeedsLessMovement() {
-        assertEquals(1f, Gestures.reach(0.25f), 1e-4f)          // close: unchanged
-        assertEquals(2f, Gestures.reach(0.10f), 1e-4f)          // about twice as far: twice the reach
+        assertEquals(1f, Gestures.reach(0.30f), 1e-4f)          // close: unchanged
+        assertEquals(2f, Gestures.reach(0.13f), 1e-4f)          // about twice as far: twice the reach
+        assertEquals(3.25f, Gestures.reach(0.08f), 1e-3f)       // under 1 m (founder, Oct 25): was capped at 2.5
         assertEquals(Gestures.REACH_MAX, Gestures.reach(0.03f), 1e-4f)
         val near = Gestures.toScreen(P(0.4f, 0.38f)); val far = Gestures.toScreen(P(0.4f, 0.38f), gain = 2f)
         assertEquals(0.667f, near.x, 0.01f); assertEquals(0.833f, far.x, 0.01f)
