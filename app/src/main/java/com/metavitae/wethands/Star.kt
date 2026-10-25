@@ -79,12 +79,14 @@ class StarView(c: Context) : View(c) {
 
     /** Told when the star fades out because no hand is seen (true) or comes back over a hand (false); not when asleep or just woken. */
     var onAway: ((Boolean) -> Unit)? = null
+    private var handSeen = false
 
     /** Fade out of the way, or back in. */
     private fun goAway(go: Boolean) {
         if (go == away) return
         away = go
-        if (!asleep && !(sign == Sign.WAKE && SystemClock.uptimeMillis() - signAt < 1500)) onAway?.invoke(go)
+        // quiet until a hand has been seen once since watching started (founder, Oct 25: no "lost" note on an empty start)
+        if (handSeen && !asleep && !(sign == Sign.WAKE && SystemClock.uptimeMillis() - signAt < 1500)) onAway?.invoke(go)
         animate().cancel()
         if (calm) alpha = if (go) 0f else 1f else animate().alpha(if (go) 0f else 1f).setDuration(if (go) 500 else 150).start()
     }
@@ -115,7 +117,7 @@ class StarView(c: Context) : View(c) {
             postInvalidateOnAnimation(); return
         }
         if (asleep) { asleep = false; sign = Sign.WAKE; signAt = now; seenAt = now }
-        if (o.look != Pointer.Look.HIDDEN) seenAt = now
+        if (o.look != Pointer.Look.HIDDEN) { seenAt = now; handSeen = true }
         else if (seenAt == 0L) seenAt = now                      // no hand yet: start counting from now
         goAway(now - seenAt > awayMs)
         if (o.look == Pointer.Look.HIDDEN) {
