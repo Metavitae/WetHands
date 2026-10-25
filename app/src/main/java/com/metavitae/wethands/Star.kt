@@ -130,6 +130,7 @@ class StarView(c: Context) : View(c) {
             o.action == "BACK" -> { sign = Sign.OPEN; signAt = now }
             o.action == "HOME" -> { sign = Sign.THUMB; signAt = now }
             o.action == "CAST" -> { sign = Sign.THREE; signAt = now }
+            o.action?.startsWith("APP:") == true -> { sign = Sign.THREE; signAt = now }   // an app opens: the star departs and returns
         }
         postInvalidateOnAnimation()
     }

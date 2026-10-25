@@ -324,4 +324,36 @@ class PointerTest {
         assertEquals(0.667f, near.x, 0.01f); assertEquals(0.833f, far.x, 0.01f)
         assertEquals(0.5f, far.y, 1e-4f)                         // the middle stays the middle
     }
+
+    /** A hand pointing up with the given fingers straight (index, middle, ring, little); [splay] = degrees each finger leans out. */
+    private fun fingers(up: List<Boolean>, splay: List<Float> = listOf(0f, 0f, 0f, 0f)): List<P> {
+        val lm = MutableList(21) { P(0.5f, 0.8f) }
+        val bases = listOf(5 to 0.44f, 9 to 0.48f, 13 to 0.52f, 17 to 0.56f)
+        bases.forEachIndexed { i, (k, x) ->
+            val a = Math.toRadians(splay[i].toDouble())
+            val len = if (up[i]) 0.25f else 0.03f
+            lm[k] = P(x, 0.6f)
+            lm[k + 1] = P(x, 0.55f); lm[k + 2] = P(x, 0.5f)
+            lm[k + 3] = P((x + len * kotlin.math.sin(a)).toFloat(), (0.6f - len * kotlin.math.cos(a)).toFloat())
+        }
+        return lm
+    }
+
+    @Test fun hornsAndMiddleFingerAreRead() {
+        assertEquals("HORNS", Gestures.classify(fingers(listOf(true, false, false, true))))
+        assertEquals("BIRD", Gestures.classify(fingers(listOf(false, true, false, false))))
+    }
+
+    @Test fun vulcanNeedsTheWideMiddleGap() {
+        val vulcan = Gestures.gaps(fingers(listOf(true, true, true, true), listOf(-12f, -10f, 12f, 14f)))
+        val relaxed = Gestures.gaps(fingers(listOf(true, true, true, true), listOf(-15f, -5f, 5f, 15f)))
+        assert(Gestures.vulcan(vulcan)) { "vulcan gaps $vulcan" }
+        assert(!Gestures.vulcan(relaxed)) { "relaxed gaps $relaxed" }
+    }
+
+    @Test fun personalSignHeldOneSecondOpensOnce() {
+        val p = Pointer()
+        val acts = (0L..2500L step 33).mapNotNull { t -> p.frame("HORNS", tip, t).action }
+        assertEquals(listOf("APP:HORNS"), acts)
+    }
 }

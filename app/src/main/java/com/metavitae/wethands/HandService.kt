@@ -81,6 +81,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
     /** Camera picture width / height (for finger angles). */
     @Volatile private var aspect = 0.75f
     private var vMin = Gestures.V_MIN
+    private var personal = false
     private var narrowSeen = false
     private var lastSpread = 0f
     /** Hand size smoothed over about a second, for the automatic reach (a pose change must not make the star jump). */
@@ -163,6 +164,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         pointer.wake()
         // The victory angle can be changed on the test phones without a new build (app setting "vmin").
         vMin = getSharedPreferences("app", Context.MODE_PRIVATE).getFloat("vmin", Gestures.V_MIN)
+        personal = getSharedPreferences("app", Context.MODE_PRIVATE).getBoolean("personal", false)
         startForeground(1, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA)
 
         val wm = getSystemService(WindowManager::class.java)
@@ -283,6 +285,10 @@ class HandService : AccessibilityService(), LifecycleOwner {
         val pinchNow = lm?.let { Gestures.pinch(it) }
         // Thumb on the index tip is a pinch with the middle finger up, not a victory sign (it made taps instead of pages).
         var g = lm?.let { Gestures.classify(it) }?.let { if (it == "PEACE" && pinchNow!!.ratio < Pointer.PINCH_OFF) "OTHER" else it }
+        // The founder's personal signs count only on his phones (app setting "personal", switched on over adb); elsewhere
+        // horns and the middle finger are nothing, and the Vulcan salute stays an open hand.
+        if (g == "OPEN" && personal && Gestures.vulcan(Gestures.gaps(lm!!, aspect))) g = "VULCAN"
+        if (!personal && (g == "HORNS" || g == "BIRD")) g = "OTHER"
         // Two fingers held together (a cigarette, combing hair) are not a victory sign: written once per pose.
         if (g == "PEACE") {
             lastSpread = Gestures.spread(lm!!, aspect)
@@ -299,6 +305,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         val pin = pinchNow?.let { it.copy(point = Gestures.toScreen(it.point, clamp = false, gain = gain)) }
         val out = pointer.frame(g, lm?.let { Gestures.toScreen(it[8], gain = gain) }, now, pin)
         handView?.set(seen, if (seen == null) "no hand" else (g ?: "ignored") + (if (lm != null) "  V %.0f°".format(Locale.US, Gestures.spread(lm, aspect)) else "") +
+            (if (lm != null && (g == "OPEN" || g == "VULCAN")) Gestures.gaps(lm, aspect).let { "  %.0f/%.0f/%.0f".format(Locale.US, it.first, it.second, it.third) } else "") +
             "  x%.1f".format(Locale.US, gain) + if (pointer.asleep) "  zz" else "")
         main.post {
             dot?.show(out)
@@ -362,6 +369,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
     /** BACK or HOME, as if the phone's own button was pressed; CAST = to the TV or stop. */
     private fun button(which: String) {
         if (which == "CAST") { caster.toggle(); buzz(); return }
+        if (which.startsWith("APP:")) { personalApp(which.removePrefix("APP:")); return }
         val app = topApp
         val ok = performGlobalAction(if (which == "BACK") AccessibilityService.GLOBAL_ACTION_BACK else AccessibilityService.GLOBAL_ACTION_HOME)
         record(which.lowercase(), "", app, if (ok) "done" else "REFUSED")
@@ -376,6 +384,21 @@ class HandService : AccessibilityService(), LifecycleOwner {
         if (asleep) runCatching {
             getSystemService(VibratorManager::class.java).defaultVibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 30, 90, 30), -1))
         } else buzz()
+    }
+
+    /** The founder's personal signs: horns = YouTube Music, Vulcan salute = Claude, middle finger = a choice of Meta's three apps. */
+    private fun personalApp(sign: String) {
+        val app = topApp
+        val i = when (sign) {
+            "HORNS" -> packageManager.getLaunchIntentForPackage("com.google.android.apps.youtube.music")
+            "VULCAN" -> packageManager.getLaunchIntentForPackage("com.anthropic.claude")
+            "BIRD" -> Intent(this, PickerActivity::class.java)
+            else -> null
+        }
+        val ok = i != null && runCatching { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+        record(sign.lowercase(), "", app, if (ok) "opened" else "NOT OPENED")
+        buttons++
+        buzz()
     }
 
     private fun buzz() = runCatching {

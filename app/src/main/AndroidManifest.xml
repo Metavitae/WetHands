@@ -8,6 +8,15 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
+    <!-- The founder's personal signs open these apps (his phones only; Android needs them named to start them). -->
+    <queries>
+        <package android:name="com.google.android.apps.youtube.music" />
+        <package android:name="com.anthropic.claude" />
+        <package android:name="com.whatsapp" />
+        <package android:name="com.facebook.katana" />
+        <package android:name="com.instagram.android" />
+    </queries>
+
     <application
         android:label="Handloft"
         android:icon="@mipmap/ic_launcher"
@@ -31,6 +40,13 @@
             android:screenOrientation="portrait"
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
+        <!-- The founder's middle-finger sign: WhatsApp, Facebook or Instagram. -->
+        <activity
+            android:name=".PickerActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:screenOrientation="portrait"
+            android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar" />
         <!-- The old setup screen with live numbers, for the test phones (long-press the brand on Home). -->
         <activity
             android:name=".LabActivity"

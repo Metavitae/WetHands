@@ -32,6 +32,22 @@ object Gestures {
         return Math.toDegrees(kotlin.math.acos(c.coerceIn(-1f, 1f).toDouble())).toFloat()
     }
 
+    /**
+     * The Vulcan salute: an open hand with a wide gap between the middle and ring fingers and the pairs on each side
+     * kept together. Angles (degrees) between neighbouring fingers on the picture: index-middle, middle-ring, ring-little.
+     */
+    fun gaps(lm: List<P>, aspect: Float = 1f): Triple<Float, Float, Float> {
+        fun ang(a: Int, b: Int, c: Int, e: Int): Float {
+            val ax = (lm[b].x - lm[a].x) * aspect; val ay = lm[b].y - lm[a].y
+            val bx = (lm[e].x - lm[c].x) * aspect; val by = lm[e].y - lm[c].y
+            val cs = (ax * bx + ay * by) / max(1e-6f, hypot(ax, ay) * hypot(bx, by))
+            return Math.toDegrees(kotlin.math.acos(cs.coerceIn(-1f, 1f).toDouble())).toFloat()
+        }
+        return Triple(ang(5, 8, 9, 12), ang(9, 12, 13, 16), ang(13, 16, 17, 20))
+    }
+    const val VULCAN_GAP = 16f
+    fun vulcan(g: Triple<Float, Float, Float>): Boolean = g.second >= VULCAN_GAP && g.second >= 2f * max(g.first, g.third)
+
     /** Tip-to-wrist vs knuckle-to-wrist above this = finger straight. */
     const val EXTEND_RATIO = 1.35f
     private val FINGERS = listOf(5 to 8, 9 to 12, 13 to 16, 17 to 20) // index, middle, ring, pinky
@@ -46,6 +62,8 @@ object Gestures {
         val n = e.count { it }
         return when {
             e[0] && !e[1] && !e[2] && !e[3] -> "POINT"
+            e[0] && !e[1] && !e[2] && e[3] -> "HORNS"          // personal sign (index and little finger up)
+            !e[0] && e[1] && !e[2] && !e[3] -> "BIRD"          // personal sign (middle finger up)
             e[0] && e[1] && !e[2] && !e[3] -> "PEACE"
             e[0] && e[1] && e[2] && !e[3] -> "THREE"
             n == 4 -> "OPEN"
@@ -128,7 +146,7 @@ object Gestures {
         if (last != null) return hands.indices.minBy { hypot(hands[it][0].x - last.x, hands[it][0].y - last.y) }
         return hands.indices.maxBy { (if (classify(hands[it]) in SIGNS) 10f else 0f) + handSize(hands[it]) }
     }
-    private val SIGNS = setOf("POINT", "PEACE", "THREE", "THUMB", "OPEN")
+    private val SIGNS = setOf("POINT", "PEACE", "THREE", "THUMB", "OPEN", "HORNS", "BIRD", "VULCAN")
 }
 
 
@@ -182,8 +200,10 @@ class Pointer(
     private val holdMs: Long = 200, private val rearmMs: Long = 200, private val hideMs: Long = 600,
     private val lookBackMs: Long = 150, private val signMs: Long = 500, private val backMs: Long = 1500, private val castMs: Long = 1500, private val deadZone: Float = 0.004f,
     private val dragLostMs: Long = 250, private val quietMs: Long = 1500,
-    private val pinchHoldMs: Long = 150, private val pinchGapMs: Long = 400, private val sleepMs: Long = 2000,
+    private val pinchHoldMs: Long = 150, private val pinchGapMs: Long = 400, private val sleepMs: Long = 2000, private val personalMs: Long = 1000,
 ) {
+    /** Founder's personal signs (his phones only; HandService passes them only when switched on). Held [personalMs]: action APP:<sign>. */
+    private val personal = setOf("HORNS", "BIRD", "VULCAN")
     companion object {
         /** Pinch closes below PINCH_ON (and the index reaches out past REACH), opens above PINCH_OFF. 0.25 in v0.9: pages were hard. */
         const val PINCH_ON = 0.30f
@@ -285,6 +305,11 @@ class Pointer(
         else if (!signDone && !actionLock && now - max(signSince, quietUntil) >= (if (gesture == "OPEN") backMs else signMs) && (gesture == "OPEN" || gesture == "THUMB")) {
             signDone = true; actionLock = true
             action = if (gesture == "OPEN") "BACK" else "HOME"
+            quietUntil = now + quietMs
+        }
+        else if (!signDone && gesture in personal && now - max(signSince, quietUntil) >= personalMs) {
+            signDone = true
+            action = "APP:$gesture"
             quietUntil = now + quietMs
         }
         else if (!signDone && gesture == "THREE" && now - max(signSince, quietUntil) >= castMs) {
