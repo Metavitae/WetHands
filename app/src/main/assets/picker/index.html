@@ -9,6 +9,10 @@
 <style>
 @font-face{font-family:'Jost';src:url(../home/jost.ttf);font-weight:100 900}
 html,body{margin:0;height:100%;background:#F1E6C9;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.pl{fill:#FFFFFF}.pd{fill:#5BB4E5}
+.k1 .pl,.k1 .pd{fill:#FFFFFF;stroke:#FFFFFF;stroke-width:68;stroke-linejoin:round}
+.k2 .pl,.k2 .pd{fill:#0B2A4A;stroke:#0B2A4A;stroke-width:38;stroke-linejoin:round}
+.brand div{display:flex;align-items:center;gap:9px}
 .bd{font-family:'Jost','Futura','Century Gothic',sans-serif;color:#0B2A4A;height:100%}
 .bd *{box-sizing:border-box}
 .pc{min-height:100%;padding:0 20px 20px;display:flex;flex-direction:column}
@@ -33,9 +37,16 @@ html,body{margin:0;height:100%;background:#F1E6C9;-webkit-tap-highlight-color:tr
 </style>
 </head>
 <body>
-<div class="bd"><div class="pc">
+<div class="bd">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="tailG" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#FF8A3D" stop-opacity=".95"/><stop offset=".45" stop-color="#FFFFFF" stop-opacity=".8"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
+<g id="ptsG"><polygon class="pl" points="200,200 200.0,30.0 182.4,157.5"/><polygon class="pd" points="200,200 200.0,30.0 217.6,157.5"/><polygon class="pl" points="200,200 273.5,126.5 217.6,157.5"/><polygon class="pd" points="200,200 273.5,126.5 242.5,182.4"/><polygon class="pl" points="200,200 370.0,200.0 242.5,182.4"/><polygon class="pd" points="200,200 370.0,200.0 242.5,217.6"/><polygon class="pl" points="200,200 273.5,273.5 242.5,217.6"/><polygon class="pd" points="200,200 273.5,273.5 217.6,242.5"/><polygon class="pl" points="200,200 200.0,370.0 217.6,242.5"/><polygon class="pd" points="200,200 200.0,370.0 182.4,242.5"/><polygon class="pl" points="200,200 126.5,273.5 182.4,242.5"/><polygon class="pd" points="200,200 126.5,273.5 157.5,217.6"/><polygon class="pl" points="200,200 30.0,200.0 157.5,217.6"/><polygon class="pd" points="200,200 30.0,200.0 157.5,182.4"/><polygon class="pl" points="200,200 126.5,126.5 157.5,182.4"/><polygon class="pd" points="200,200 126.5,126.5 182.4,157.5"/></g>
+<g id="starFull"><g class="k1"><use href="#ptsG"/></g><g class="k2"><use href="#ptsG"/></g><use href="#ptsG"/></g>
+<g id="core"><circle cx="200" cy="200" r="42" fill="#FFFFFF"/><circle cx="200" cy="200" r="34" fill="#0B2A4A"/><circle cx="200" cy="200" r="22" fill="#FF8A3D"/></g>
+</defs></svg>
+<div class="pc">
 <div class="band"><i></i><i></i><i></i></div>
-<div class="brand"><div>HANDLOFT</div><span>CONNECTING FLIGHTS</span></div>
+<div class="brand"><div><svg width="24" height="24" viewBox="0 0 400 400" style="overflow:visible"><use href="#starFull"/><use href="#core"/></svg>HANDLOFT</div><span>CONNECTING FLIGHTS</span></div>
 <div class="eb">YOUR SIGN</div>
 <div class="h1">Where to?</div>
 <div class="tk" data-app="com.whatsapp"><div class="gate">GATE<b>1</b></div><div class="st"><b>WHATSAPP</b><span>Victory sign on this ticket.</span></div></div>
