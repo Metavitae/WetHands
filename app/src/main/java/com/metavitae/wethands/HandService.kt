@@ -5,6 +5,7 @@ import android.accessibilityservice.GestureDescription
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.media.AudioManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -378,6 +379,13 @@ class HandService : AccessibilityService(), LifecycleOwner {
     private fun button(which: String) {
         if (which == "CAST") { caster.toggle(); sounds.play(Sounds.S.CAST); buzz(); return }
         if (which.startsWith("APP:")) { personalApp(which.removePrefix("APP:")); return }
+        if (which.startsWith("VOL_")) {   // the lone little finger: media volume one notch, with the phone's own volume bar
+            val up = which == "VOL_UP"
+            getSystemService(AudioManager::class.java).adjustStreamVolume(AudioManager.STREAM_MUSIC,
+                if (up) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)
+            record(if (up) "volume up" else "volume down", "", topApp, "done")
+            return
+        }
         val app = topApp
         val ok = performGlobalAction(if (which == "BACK") AccessibilityService.GLOBAL_ACTION_BACK else AccessibilityService.GLOBAL_ACTION_HOME)
         record(which.lowercase(), "", app, if (ok) "done" else "REFUSED")

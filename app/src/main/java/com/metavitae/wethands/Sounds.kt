@@ -20,6 +20,7 @@ import kotlin.math.sin
  * The star's sounds (Chat's "Handloft Star Sounds", cleared by the founder Oct 25 2026): eleven short vibraphone and
  * marimba notes in C major pentatonic, the same family as the opening tune. Made inside the phone from notes when
  * watching starts (no sound files), kept ready in memory, each under a second and quiet, with a soft room echo.
+ * They follow the media volume (the same one the little-finger sign changes; the ring volume was near zero on the POCO).
  * Silent or vibrate-only phone = no sound; the "Sounds" switch on Home (on by default) and Calm mode turn them off.
  */
 class Sounds(private val ctx: Context) {
@@ -40,7 +41,7 @@ class Sounds(private val ctx: Context) {
             for (s in S.values()) {
                 val pcm = render(SEQ.getValue(s), GLIDES[s])
                 tracks[s] = AudioTrack.Builder()
-                    .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                    .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
                     .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(RATE)
                         .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())

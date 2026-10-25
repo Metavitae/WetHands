@@ -64,6 +64,7 @@ object Gestures {
             e[0] && !e[1] && !e[2] && !e[3] -> "POINT"
             e[0] && !e[1] && !e[2] && e[3] -> "HORNS"          // personal sign (index and little finger up)
             !e[0] && e[1] && !e[2] && !e[3] -> "BIRD"          // personal sign (middle finger up)
+            !e[0] && !e[1] && !e[2] && e[3] -> "PINKY"         // volume (founder, Oct 25): only the little finger up
             e[0] && e[1] && !e[2] && !e[3] -> "PEACE"
             e[0] && e[1] && e[2] && !e[3] -> "THREE"
             n == 4 -> "OPEN"
@@ -216,9 +217,12 @@ class Pointer(
         const val PINCH_LOOK_BACK_MS = 300L
         /** How far (share of the screen) the pinched hand must move for a page. */
         const val FLICK_MOVE = 0.10f
+        /** Volume mode: the lone little finger held this long, then each move of VOL_STEP up or down = one notch. */
+        const val VOL_HOLD_MS = 1000L
+        const val VOL_STEP = 0.06f
     }
     enum class Look { HIDDEN, POINTING, WAITING, ARMED, TAPPED, DRAGGING, ASLEEP }
-    /** flick = UP, DOWN, LEFT or RIGHT: one page that way. action = BACK, HOME, CAST, SLEEP or WAKE. */
+    /** flick = UP, DOWN, LEFT or RIGHT: one page that way. action = BACK, HOME, CAST, SLEEP, WAKE, VOL_UP or VOL_DOWN. */
     data class Out(val x: Float, val y: Float, val look: Look, val tap: P?, val action: String? = null, val flick: String? = null)
 
     private var x = 0.5f; private var y = 0.5f
@@ -243,6 +247,10 @@ class Pointer(
     private var fistSince = -1L
     private var fistSeen = -1L
     private var fistDone = false
+    private var volSince = -1L
+    private var volSeen = -1L
+    private var volOn = false
+    private var volAnchor = 0f
 
     /** Awake again (watching was switched off and on). */
     fun wake() { asleep = false; fistSince = -1; fistDone = false }
@@ -297,6 +305,21 @@ class Pointer(
             return Out(x, y, Look.WAITING, null)
         }
         if (dragging) return Out(x, y, Look.DRAGGING, null) // hand lost a moment: keep the finger down
+
+        // Volume (founder's idea, Oct 25): a lone little finger held VOL_HOLD_MS starts it; then the hand moving up or
+        // down by VOL_STEP gives one notch each time. Dropping the finger ends it. The star stays where it was.
+        if (gesture == "PINKY" && tip != null) {
+            lastHand = now; volSeen = now
+            if (volSince < 0) volSince = now
+            if (!volOn && now - max(volSince, quietUntil) >= VOL_HOLD_MS) { volOn = true; volAnchor = tip.y }
+            if (!volOn) return Out(x, y, Look.WAITING, null)
+            val d = volAnchor - tip.y
+            if (abs(d) >= VOL_STEP) { volAnchor = tip.y; return Out(x, y, Look.DRAGGING, null, if (d > 0) "VOL_UP" else "VOL_DOWN") }
+            return Out(x, y, Look.DRAGGING, null)
+        } else if (volSince >= 0 && (gesture != null || now - volSeen > dragLostMs)) {
+            if (volOn) quietUntil = now + quietMs
+            volSince = -1; volOn = false
+        }
 
         // Back / Home: the same sign held for signMs fires once.
         var action: String? = null
