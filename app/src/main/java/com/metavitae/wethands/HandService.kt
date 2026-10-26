@@ -445,9 +445,8 @@ class HandService : AccessibilityService(), LifecycleOwner {
         } else looseMissSeen = false
         if (!personal && (g == "HORNS" || g == "BIRD")) g = "OTHER"
         if (!personal && g == "LOOSE") g = "PINKY"
-        if (!personal && g == "HITCH") g = "FIST"     // elsewhere a sideways thumb stays what it was before: a fist
         // a thumb out from a fist but between sideways and up (neither sign): written once per pose with its angle, to tune it
-        if (personal && lm != null && g == "OTHER" && Gestures.classify(lm, aspect) == "OTHER" && Gestures.thumbOut(lm) &&
+        if (lm != null && g == "OTHER" && Gestures.classify(lm, aspect) == "OTHER" && Gestures.thumbOut(lm) &&
             Gestures.fingerReport(lm).split(" ").take(4).all { (it.toFloatOrNull() ?: 9f) < Gestures.EXTEND_RATIO }) {
             if (!thumbMissSeen) { thumbMissSeen = true; main.post { record("thumb between", "", topApp, "angle %.0f°; ".format(Locale.US, Gestures.thumbAngle(lm, aspect)) + Gestures.fingerReport(lm)) } }
         } else thumbMissSeen = false
@@ -472,7 +471,8 @@ class HandService : AccessibilityService(), LifecycleOwner {
             (if (lm != null && (g == "OPEN" || g == "VULCAN")) Gestures.gaps(lm, aspect).let { "  %.0f/%.0f/%.0f".format(Locale.US, it.first, it.second, it.third) } else "") +
             "  x%.1f".format(Locale.US, gain) + if (pointer.asleep) "  zz" else "")
         main.post {
-            dot?.show(out)
+            // no maps app on the phone: the star doesn't depart (Chat, Oct 25)
+            dot?.show(if (out.action == "MAPS" && mapsIntent() == null) out.copy(action = null) else out)
             // Self-test running: only report what was understood; nothing is really tapped, paged or pressed.
             testSink?.let { sink ->
                 val action = when { out.tap != null -> "TAP"; out.flick != null -> out.flick; else -> out.action }
@@ -541,6 +541,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
     private fun button(which: String) {
         if (which == "CAST") { caster.toggle(); sounds.play(Sounds.S.CAST); buzz(); return }
         if (which.startsWith("APP:")) { personalApp(which.removePrefix("APP:")); return }
+        if (which == "MAPS") { maps(); return }
         if (which.startsWith("VOL_")) {   // the lone little finger: media volume one notch, with the phone's own volume bar
             val up = which == "VOL_UP"
             getSystemService(AudioManager::class.java).adjustStreamVolume(AudioManager.STREAM_MUSIC,
@@ -568,7 +569,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
     }
 
     /** The founder's personal signs: horns = YouTube Music, Vulcan salute = Claude, middle finger = a choice of Meta's three apps,
-     *  hang loose = WhatsApp or the contacts, hitchhiker = Google Maps. */
+     *  hang loose = WhatsApp or the contacts. (The hitchhiker is for everyone: [maps].) */
     private fun personalApp(sign: String) {
         val app = topApp
         val i = when (sign) {
@@ -576,17 +577,37 @@ class HandService : AccessibilityService(), LifecycleOwner {
             "VULCAN" -> packageManager.getLaunchIntentForPackage("com.anthropic.claude")
             "BIRD" -> Intent(this, PickerActivity::class.java)
             // hang loose: WhatsApp's chats on wifi, the contacts without it. Only the network state is read: no internet permission.
-            "HITCH" -> packageManager.getLaunchIntentForPackage("com.google.android.apps.maps")
             "LOOSE" -> if (onWifi()) packageManager.getLaunchIntentForPackage("com.whatsapp")
                 else Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CONTACTS)
             else -> null
         }
         val ok = i != null && runCatching { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
-        val name = if (sign == "HITCH") "hitchhiker" else sign.lowercase()
-        record(name, "", app, (if (ok) "opened" else "NOT OPENED") + when (sign) {
+        record(sign.lowercase(), "", app, (if (ok) "opened" else "NOT OPENED") + when (sign) {
             "LOOSE" -> if (onWifi()) " whatsapp (wifi)" else " contacts (no wifi)"
-            "HITCH" -> " maps, thumb %.0f°".format(Locale.US, lastThumbAngle)
             else -> "" })
+        buttons++
+        if (ok) sounds.play(Sounds.S.OPEN)
+        buzz()
+    }
+
+    /** The hitchhiker (everyone): the phone's own maps app through a standard "geo:" link, so it is the user's choice
+     *  (or Android asks once). No permission needed. Null when no app on the phone takes map links. */
+    private fun mapsIntent(): Intent? = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0?q="))
+        .takeIf { it.resolveActivity(packageManager) != null }
+
+    private fun maps() {
+        val app = topApp
+        val i = mapsIntent()
+        if (i == null) {
+            record("hitchhiker", "", app, "NO MAPS APP, thumb %.0f°".format(Locale.US, lastThumbAngle))
+            android.widget.Toast.makeText(this, "No maps app found", android.widget.Toast.LENGTH_SHORT).show()
+            sounds.play(Sounds.S.LOST)
+            return
+        }
+        // which app answers: the default maps app, or "android" when the phone asks which one
+        val who = packageManager.resolveActivity(i, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName ?: "?"
+        val ok = runCatching { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+        record("hitchhiker", "", app, (if (ok) "opened maps ($who)" else "NOT OPENED") + ", thumb %.0f°".format(Locale.US, lastThumbAngle))
         buttons++
         if (ok) sounds.play(Sounds.S.OPEN)
         buzz()

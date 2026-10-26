@@ -72,7 +72,7 @@ object Gestures {
             e[0] && e[1] && !e[2] && !e[3] -> "PEACE"
             e[0] && e[1] && e[2] && !e[3] -> "THREE"
             n == 4 -> "OPEN"
-            // Hitchhiker (personal, founder Oct 25) vs thumbs-up (Home): by the thumb's angle (Chat's rule). Sideways within
+            // Hitchhiker (for everyone since v0.40, founder Oct 25: opens the maps app) vs thumbs-up (Home): by the thumb's angle (Chat's rule). Sideways within
             // HITCH_DEG of level = hitchhiker; within THUMB_DEG of straight up = thumbs-up; in between = neither.
             n == 0 && thumbOut(lm) && thumbAngle(lm, aspect) <= HITCH_DEG -> "HITCH"
             n == 0 && thumbUp(lm) && thumbAngle(lm, aspect) >= THUMB_DEG -> "THUMB"
@@ -274,7 +274,7 @@ class Pointer(
     private val pinchHoldMs: Long = 150, private val pinchGapMs: Long = 400, private val sleepMs: Long = 2000, private val personalMs: Long = 2000,
 ) {
     /** Founder's personal signs (his phones only; HandService passes them only when switched on). Held [personalMs] (2 s, founder): action APP:<sign>. */
-    private val personal = setOf("HORNS", "BIRD", "VULCAN", "LOOSE", "HITCH")
+    private val personal = setOf("HORNS", "BIRD", "VULCAN", "LOOSE")
     companion object {
         /** Pinch closes below PINCH_ON (and the index reaches out past REACH), opens above PINCH_OFF. 0.25 in v0.9: pages were hard. */
         const val PINCH_ON = 0.30f
@@ -418,6 +418,11 @@ class Pointer(
         else if (!signDone && gesture in personal && now - max(signSince, quietUntil) >= personalMs) {
             signDone = true
             action = "APP:$gesture"
+            quietUntil = now + quietMs
+        }
+        else if (!signDone && gesture == "HITCH" && now - max(signSince, quietUntil) >= personalMs) {   // held 2 s like the personal signs
+            signDone = true
+            action = "MAPS"
             quietUntil = now + quietMs
         }
         else if (!signDone && gesture == "THREE" && now - max(signSince, quietUntil) >= castMs) {

@@ -15,7 +15,11 @@
     <!-- The founder's personal signs open these apps (his phones only; Android needs them named to start them). -->
     <queries>
         <package android:name="com.google.android.apps.youtube.music" />
-        <package android:name="com.google.android.apps.maps" />
+        <!-- the hitchhiker opens whichever maps app takes "geo:" links -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="geo" />
+        </intent>
         <package android:name="com.anthropic.claude" />
         <package android:name="com.whatsapp" />
         <package android:name="com.facebook.katana" />

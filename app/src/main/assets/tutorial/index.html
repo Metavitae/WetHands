@@ -128,6 +128,12 @@ h2::after{content:"";flex:1;height:1px;background:var(--navy);opacity:.35}
 #s8 .vol i:nth-child(1){height:20%}#s8 .vol i:nth-child(2){height:34%}#s8 .vol i:nth-child(3){height:48%}#s8 .vol i:nth-child(4){height:62%}#s8 .vol i:nth-child(5){height:80%}#s8 .vol i:nth-child(6){height:100%}
 #s8 .vol i.on{background:var(--orange);opacity:1}
 #s8 .volword{position:absolute;right:6px;top:104px;font-size:9px;letter-spacing:.2em}
+#s9 .mover{transform:translateX(calc(var(--p) * -36px))}
+#s9 .pop img{height:80%}
+#s9 .ride{position:absolute;right:10px;top:132px;font-size:9px;letter-spacing:.2em}
+#s9 .pin{position:absolute;left:30px;top:30px;width:22px;height:22px;border-radius:50% 50% 50% 0;background:var(--red);box-shadow:0 0 0 1.5px var(--navy);
+  transform-origin:50% 100%;transform:rotateX(-50deg) rotate(-45deg) scale(calc(.2 + var(--p) * .8));opacity:min(1,calc(var(--p) * 2))}
+#s9 .pin::after{content:"";position:absolute;left:7px;top:7px;width:8px;height:8px;border-radius:50%;background:var(--paper)}
 
 .note{background:var(--navy);color:#fff;border-radius:14px;padding:14px 16px;margin-top:20px;font-size:14px;line-height:1.5}
 .note b{font-weight:500;letter-spacing:.14em;font-size:12px;display:block;color:var(--orange);margin-bottom:4px}
@@ -151,7 +157,7 @@ footer{text-align:center;font-size:10.5px;letter-spacing:.24em;margin-top:26px;o
 
 <p class="intro">Welcome aboard. Stand your phone up, step back up to an arm's length, and let your hand do the flying. Each page below pops up: pull the tabs, press the button and turn the wheel to see how each sign moves.</p>
 
-<h2>THE EIGHT SIGNS</h2>
+<h2>THE NINE SIGNS</h2>
 
 <section class="spread" id="s1">
   <div class="scene"><div class="page">
@@ -247,6 +253,18 @@ footer{text-align:center;font-size:10.5px;letter-spacing:.24em;margin-top:26px;o
   <div class="words"><div><div class="nick"><span class="num">8</span>CABIN VOLUME</div>
     <div class="what">Raise only your little finger and hold it for a second.</div>
     <div class="does">Move your hand up for louder, down for softer. Lower the finger to stop.</div></div><span class="pill">HOLD 1 S</span></div>
+</section>
+
+<section class="spread" id="s9">
+  <div class="scene"><div class="page">
+    <div class="port" style="background:#2E7F83"><div class="blk" style="left:-10%;top:44%;width:120%;height:12%;background:var(--cream);opacity:.7;transform:rotate(-8deg)"></div><div class="blk" style="left:46%;top:-10%;width:10%;height:120%;background:var(--cream);opacity:.5;transform:rotate(14deg)"></div><div class="grid"></div></div>
+    <div class="pin" aria-hidden="true"></div><div class="ride">HITCHHIKER</div>
+    <div class="mover"><div class="shadow"></div><div class="pop"><img src="img/hitch.webp" alt="A fist with the thumb pointing to the side"><div class="tab"></div></div></div>
+  </div></div>
+  <div class="mech"><span class="hint">THUMB</span><div class="track x"><button class="knob" role="slider" aria-label="Point the thumb to the side" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">RIDE</button></div></div>
+  <div class="words"><div><div class="nick"><span class="num">9</span>GROUND TRANSPORT</div>
+    <div class="what">Make a fist and point your thumb to the side, as if asking for a ride. Hold it for two seconds. Your maps app opens.</div>
+    <div class="does">Hold still. A thumb pointing up is Home.</div></div><span class="pill">HOLD 2 S</span></div>
 </section>
 
 <div class="note"><b>AT REST</b>A quick fist does nothing. Rest your hand any time; the star waits for you.</div>

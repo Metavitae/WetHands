@@ -127,6 +127,12 @@ class PointerTest {
         assertEquals("THUMB", Gestures.classify(hand(P(0.39f, 0.45f), P(0.40f, 0.55f), P(0.42f, 0.65f))))   // ~81°: Home
     }
 
+    @Test fun hitchhikerHeldTwoSecondsOpensMapsOnce() {
+        val p = Pointer()
+        val acts = (0L..4000L step 33).mapNotNull { t -> p.frame("HITCH", tip, t).action?.let { t to it } }
+        assertEquals(1, acts.size); assertEquals("MAPS", acts[0].second); assert(acts[0].first >= 2000)
+    }
+
     @Test fun briefOpenOrFistDoesNothing() {
         val p = Pointer()
         var t = 0L

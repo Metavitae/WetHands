@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="service_description">Handloft: the front camera watches your hand so you can use the phone without touching it. Point with your index finger to move the star over any app; make the victory sign to tap under it. Other signs turn pages, go back, go home, change the volume, cast to your TV or pause Handloft. To cast, Handloft reads the phone\'s Cast screen to find and tap your TV. The camera picture never leaves the phone.</string>
+    <string name="service_description">Handloft: the front camera watches your hand so you can use the phone without touching it. Point with your index finger to move the star over any app; make the victory sign to tap under it. Other signs turn pages, go back, go home, change the volume, open your maps app, cast to your TV or pause Handloft. To cast, Handloft reads the phone\'s Cast screen to find and tap your TV. The camera picture never leaves the phone.</string>
     <string name="widget_description">The star: tap to start or pause Handloft.</string>
 </resources>
