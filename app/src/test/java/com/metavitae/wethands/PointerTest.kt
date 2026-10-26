@@ -346,11 +346,11 @@ class PointerTest {
     }
 
     @Test fun hangLooseNeedsTheThumbOut() {
-        val tucked = fingers(listOf(false, false, false, true)).also { it[4] = P(0.47f, 0.6f) }   // thumb tip on the curled fingers
-        val out = fingers(listOf(false, false, false, true)).also { it[4] = P(0.26f, 0.55f) }      // thumb stretched to the side
+        val tucked = fingers(listOf(false, false, false, true)).toMutableList().also { it[4] = P(0.47f, 0.6f) }   // thumb tip on the curled fingers
+        val out = fingers(listOf(false, false, false, true)).toMutableList().also { it[4] = P(0.26f, 0.55f) }      // thumb stretched to the side
         assertEquals("PINKY", Gestures.classify(tucked))
         assertEquals("LOOSE", Gestures.classify(out))
-        assertEquals("HORNS", Gestures.classify(fingers(listOf(true, false, false, true)).also { it[4] = P(0.26f, 0.55f) }))
+        assertEquals("HORNS", Gestures.classify(fingers(listOf(true, false, false, true)).toMutableList().also { it[4] = P(0.26f, 0.55f) }))
     }
 
     @Test fun volumeModeHasItsOwnLook() {
