@@ -289,6 +289,12 @@ class Pointer(
         const val FLICK_MOVE = 0.10f
         /** Volume mode: the lone little finger held this long, then each move of VOL_STEP up or down = one notch. */
         const val VOL_HOLD_MS = 1000L
+        /** One notch = this share of the hand (wrist to middle knuckle), measured on the raw picture (Oct 26: the old
+         *  height was the curled index tip on the screen scale, boosted by reach up to 4x and stopped at the bottom edge,
+         *  so a low hand could not go down and small shakes ran up). The same real move at any distance. */
+        const val VOL_STEP_HAND = 0.35f
+        /** The hand held still this long: the zero point moves to where it is, so the next notch either way is the same move. */
+        const val VOL_REZERO_MS = 300L
         // 0.06 and no limit in v0.32: up to 9 notches in 1.5 s and up-down flicker on their own (founder, Oct 25: "jumpy").
         const val VOL_STEP = 0.08f
         // 120 until v0.37; 250 = at most 4 notches a second, the cap Chat set for the volume tick (Oct 25).
@@ -330,12 +336,17 @@ class Pointer(
     private var volLast = 0L
     private var volY = 0f
     private var volLevel = 0
+    private var volStep = VOL_STEP
+    private var volStillY = 0f
+    private var volStillSince = 0L
 
     /** Awake again (watching was switched off and on). */
     fun wake() { asleep = false; fistSince = -1; fistDone = false }
 
-    /** gesture = null when no hand is seen. tip = index fingertip, pinch.point in screen units (0..1). */
-    fun frame(rawGesture: String?, tip: P?, now: Long, pinch: Pinch? = null): Out {
+    /** gesture = null when no hand is seen. tip = index fingertip, pinch.point in screen units (0..1).
+     *  knuckleY = the middle knuckle's height on the raw picture and hand = the hand's size there (for volume); without them
+     *  volume falls back to the tip and VOL_STEP. */
+    fun frame(rawGesture: String?, tip: P?, now: Long, pinch: Pinch? = null, knuckleY: Float? = null, hand: Float = 0f): Out {
         val closed = rawGesture != null && pinch != null && when {
             pinch.ok -> pinch.ratio < (if (dragging) OK_OFF else OK_ON)
             dragging -> pinch.ratio < PINCH_OFF
@@ -392,10 +403,17 @@ class Pointer(
             if (volSince < 0) volSince = now
             // Smoothed height (the raw one made it choppy: the hand's own shake counted, Oct 25), and a notch only when the
             // height passes the next step by VOL_HYST, so turning back needs a real move, not a wobble.
-            volY = if (volSince == now) tip.y else volY + (tip.y - volY) * 0.3f
-            if (!volOn && now - max(volSince, quietUntil) >= VOL_HOLD_MS) { volOn = true; volAnchor = volY; volLevel = 0 }
+            val h = knuckleY ?: tip.y
+            volY = if (volSince == now) h else volY + (h - volY) * 0.3f
+            if (!volOn && now - max(volSince, quietUntil) >= VOL_HOLD_MS) {
+                volOn = true; volAnchor = volY; volLevel = 0; volStillY = volY; volStillSince = now
+                volStep = if (knuckleY != null && hand > 0f) VOL_STEP_HAND * hand else VOL_STEP
+            }
             if (!volOn) return Out(x, y, Look.WAITING, null)
-            val pos = (volAnchor - volY) / VOL_STEP
+            // held still: re-zero around the current notch, so any leftover part-step (a dead zone on one side) is dropped
+            if (abs(volY - volStillY) > 0.15f * volStep) { volStillY = volY; volStillSince = now }
+            else if (now - volStillSince >= VOL_REZERO_MS) volAnchor = volY + volLevel * volStep
+            val pos = (volAnchor - volY) / volStep
             if (pos > volLevel + 0.5f + VOL_HYST && now - volLast >= VOL_GAP_MS) { volLevel++; volLast = now; return Out(x, y, Look.VOLUME, null, "VOL_UP") }
             if (pos < volLevel - 0.5f - VOL_HYST && now - volLast >= VOL_GAP_MS) { volLevel--; volLast = now; return Out(x, y, Look.VOLUME, null, "VOL_DOWN") }
             return Out(x, y, Look.VOLUME, null)

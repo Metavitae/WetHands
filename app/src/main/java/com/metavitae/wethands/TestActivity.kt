@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -83,6 +84,7 @@ class TestActivity : ComponentActivity() {
         HandService.instance?.testSink = null // the current step runs again next time
         ui.removeCallbacksAndMessages(null)
         judge = null
+        volBefore = -1; volumeBack()
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) { super.onConfigurationChanged(newConfig); view.invalidate() }
@@ -140,6 +142,7 @@ class TestActivity : ComponentActivity() {
             val svc = HandService.instance ?: return
             val w = svc.screenW; val h = svc.screenH
             judge = TestPlan.Judge(steps[index], SystemClock.uptimeMillis(), w, h.toFloat() / w)
+            if (steps[index].expect.startsWith("VOL_")) volumeStart(steps[index].expect == "VOL_UP")
             phase = Phase.RUNNING
             buzz(20); view.invalidate(); return
         }
@@ -147,8 +150,33 @@ class TestActivity : ComponentActivity() {
         ui.postDelayed({ ready(run) }, 1000)
     }
 
-    private fun finish(r: TestPlan.Result) {
+    /** Media volume when a volume step began, and the user's own level to put back after it (-1 = none). */
+    private var volBefore = -1
+    private var volOwn = -1
+    private val audio by lazy { getSystemService(AudioManager::class.java) }
+
+    /** A volume step really changes the volume (Oct 26: a broken "down" must not pass). At the top or bottom it starts from the middle. */
+    private fun volumeStart(up: Boolean) {
+        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        volOwn = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+        if (up && volOwn >= max || !up && volOwn <= 0) audio.setStreamVolume(AudioManager.STREAM_MUSIC, max / 2, 0)
+        volBefore = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+    }
+
+    private fun volumeBack() {
+        if (volOwn >= 0) audio.setStreamVolume(AudioManager.STREAM_MUSIC, volOwn, 0)
+        volOwn = -1
+    }
+
+    private fun finish(result: TestPlan.Result) {
         val step = steps[index]
+        var r = result
+        if (step.expect.startsWith("VOL_") && volBefore >= 0) {
+            val after = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+            val moved = if (step.expect == "VOL_UP") after > volBefore else after < volBefore
+            r = r.copy(pass = r.pass && moved, got = r.got + " (volume $volBefore to $after)")
+            volBefore = -1; volumeBack()
+        }
         judge = null
         record(step, r)
         note = (if (r.pass) "✓ " else "✗ ") + step.code + ": " + r.got + (if (r.missPx >= 0) " (" + r.missPx + " px from the centre)" else "")
@@ -204,6 +232,7 @@ class TestActivity : ComponentActivity() {
             out += "Stray actions while resting: $strays."
             rows.filter { it[9] == "FAIL" }.forEach { out += "${it[6]} wanted ${it[7]}, saw ${it[8]}." }
             rows.filter { it[8].contains("thumb") }.forEach { out += "${it[6]}: " + it[8].substringAfterLast("(").removeSuffix(")") }
+            rows.filter { it[8].contains("(volume") }.forEach { out += "${it[6]}: " + it[8].substringAfterLast("(").removeSuffix(")") }
         }
         // normal use in the 30 minutes before the test: which signs fired (the founder says which he didn't mean)
         val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)

@@ -372,6 +372,44 @@ class PointerTest {
         assertEquals(Pointer.Look.VOLUME, o.look)
     }
 
+    /** Volume run: hold the little finger at [startY] (raw picture), then move the knuckle by [dy] over 1.5 s; count notches. */
+    private fun volumeRun(startY: Float, dy: Float, hand: Float = 0.2f): Pair<Int, Int> {
+        val p = Pointer(); var up = 0; var down = 0
+        for (t in 0L..1200L step 33) p.frame("PINKY", P(0.5f, 0.5f), t, knuckleY = startY, hand = hand)
+        for (i in 1..45) {
+            val o = p.frame("PINKY", P(0.5f, 0.5f), 1200L + i * 33, knuckleY = startY + dy * i / 45, hand = hand)
+            if (o.action == "VOL_UP") up++; if (o.action == "VOL_DOWN") down++
+        }
+        for (i in 1..30) { val o = p.frame("PINKY", P(0.5f, 0.5f), 2700L + i * 33, knuckleY = startY + dy, hand = hand)
+            if (o.action == "VOL_UP") up++; if (o.action == "VOL_DOWN") down++ }
+        return up to down
+    }
+
+    @Test fun volumeDownFiveNotchesIsFive() {
+        // 5 notches = 5 x 0.35 hand down (picture y grows downward); the founder (Oct 26): "it doesn't come down"
+        assertEquals(0 to 5, volumeRun(0.5f, 5 * Pointer.VOL_STEP_HAND * 0.2f + 0.02f))
+        assertEquals(5 to 0, volumeRun(0.5f, -(5 * Pointer.VOL_STEP_HAND * 0.2f + 0.02f)))
+    }
+
+    @Test fun volumeGoesDownWithTheHandLow() {
+        // the old height stopped at the bottom of the screen: a hand already low could not go down at all
+        assertEquals(0 to 3, volumeRun(0.7f, 3 * Pointer.VOL_STEP_HAND * 0.2f + 0.02f))
+    }
+
+    @Test fun volumeStepIsTheSameRealMoveFarAway() {
+        // at 1 m the hand is small (0.08): the same move in hand-lengths gives the same notches
+        assertEquals(0 to 4, volumeRun(0.5f, 4 * Pointer.VOL_STEP_HAND * 0.08f + 0.01f, hand = 0.08f))
+    }
+
+    @Test fun volumeRezeroMakesTurningBackOneStep() {
+        val p = Pointer(); val step = Pointer.VOL_STEP_HAND * 0.2f; var t = 0L
+        fun at(y: Float, ms: Long): List<String> { val got = mutableListOf<String>(); val end = t + ms
+            while (t < end) { t += 33; p.frame("PINKY", P(0.5f, 0.5f), t, knuckleY = y, hand = 0.2f).action?.let { got += it } }; return got }
+        at(0.5f, 1200)
+        assertEquals(listOf("VOL_UP"), at(0.5f - 1.4f * step, 800))   // 1 notch up, then held still (re-zero)
+        assertEquals(listOf("VOL_DOWN"), at(0.5f - 0.5f * step, 800)) // back down less than one step: still one notch down
+    }
+
     @Test fun vulcanNeedsTheWideMiddleGap() {
         val vulcan = Gestures.gaps(fingers(listOf(true, true, true, true), listOf(-12f, -10f, 12f, 14f)))
         val relaxed = Gestures.gaps(fingers(listOf(true, true, true, true), listOf(-15f, -5f, 5f, 15f)))

@@ -466,7 +466,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         val gain = Gestures.reach(sizeAvg)
         val pin = pinchNow?.let { it.copy(point = Gestures.toScreen(it.point, clamp = false, gain = gain)) }
         lm?.let { main.post { meter(it[9], now) } } ?: if (now - followedAt > 3000 && meterAt != null) main.post { meter(null, now) } else Unit
-        val out = pointer.frame(g, lm?.let { Gestures.toScreen(it[8], gain = gain) }, now, pin)
+        val out = pointer.frame(g, lm?.let { Gestures.toScreen(it[8], gain = gain) }, now, pin, lm?.get(9)?.y, lm?.let { Gestures.handSize(it) } ?: 0f)
         handView?.set(seen, if (seen == null) "no hand" else (g ?: "ignored") + (if (lm != null) "  V %.0f°".format(Locale.US, Gestures.spread(lm, aspect)) else "") +
             (if (lm != null && (g == "OPEN" || g == "VULCAN")) Gestures.gaps(lm, aspect).let { "  %.0f/%.0f/%.0f".format(Locale.US, it.first, it.second, it.third) } else "") +
             "  x%.1f".format(Locale.US, gain) + if (pointer.asleep) "  zz" else "")
@@ -476,6 +476,8 @@ class HandService : AccessibilityService(), LifecycleOwner {
             // Self-test running: only report what was understood; nothing is really tapped, paged or pressed.
             testSink?.let { sink ->
                 val action = when { out.tap != null -> "TAP"; out.flick != null -> out.flick; else -> out.action }
+                // except the volume: it really changes, so the self-test can see that "down" goes down (Oct 26); the test puts it back
+                if (action == "VOL_UP" || action == "VOL_DOWN") button(action)
                 sink(TestPlan.Seen(now, if (out.look == Pointer.Look.HIDDEN) null else P(out.x, out.y), action, out.tap,
                     hands.size, if (hands.size >= 2) Gestures.wristGap(hands[0], hands[1], aspect) else -1f))
                 return@post
