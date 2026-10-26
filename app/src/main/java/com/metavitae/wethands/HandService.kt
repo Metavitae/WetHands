@@ -71,6 +71,9 @@ class HandService : AccessibilityService(), LifecycleOwner {
         /** The hand in charge keeps control this long after it was last seen; then a hand must point [CLAIM_MS] to take over. */
         const val OWNER_HOLD_MS = 1500L
         const val CLAIM_MS = 500L
+        /** Rest after this long with no hand at all, then look at one picture every IDLE_GAP_MS. */
+        const val IDLE_AFTER_MS = 3000L
+        const val IDLE_GAP_MS = 100L
         @Volatile var instance: HandService? = null
     }
 
@@ -179,6 +182,9 @@ class HandService : AccessibilityService(), LifecycleOwner {
     private var claimAt: P? = null; private var claimSince = 0L
     /** Left/right label of the hand whose fist is waking it: if it isn't the chosen one, waking swaps hands. */
     private var wakeLabel = ""
+    @Volatile private var anyHandAt = 0L
+    @Volatile private var lastLookAt = 0L
+    private var rested = 0
     private var birdMissSeen = false
 
     /**
@@ -270,7 +276,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
 
     fun startTracking() {
         if (running) return
-        running = true; frames = 0; handFrames = 0; taps = 0; buttons = 0; tooClose = 0; lastError = ""
+        running = true; frames = 0; rested = 0; anyHandAt = SystemClock.uptimeMillis(); handFrames = 0; taps = 0; buttons = 0; tooClose = 0; lastError = ""
         pointer.wake()
         // The victory angle can be changed on the test phones without a new build (app setting "vmin").
         vMin = getSharedPreferences("app", Context.MODE_PRIVATE).getFloat("vmin", Gestures.V_MIN)
@@ -312,6 +318,11 @@ class HandService : AccessibilityService(), LifecycleOwner {
             analysis.setAnalyzer(exec) { proxy ->
                 val lmk = landmarker
                 if (lmk == null) { proxy.close(); return@setAnalyzer }
+                // Resting (founder, Oct 25: the POCO warmed 2.7 °C in 10 min): no hand for IDLE_AFTER_MS, then only one picture
+                // every IDLE_GAP_MS is looked at (about 10 a second); full speed again as soon as any hand is seen.
+                val t = SystemClock.uptimeMillis()
+                if (t - anyHandAt > IDLE_AFTER_MS && t - lastLookAt < IDLE_GAP_MS) { rested++; proxy.close(); return@setAnalyzer }
+                lastLookAt = t
                 val bmp = proxy.toBitmap()
                 val rot = proxy.imageInfo.rotationDegrees
                 rawRot = rot
@@ -347,7 +358,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         showHandView(false)
         @Suppress("DEPRECATION") stopForeground(true)
         Log.i(TAG, "tracking stopped: $frames frames, $handFrames with a hand, $taps taps, $buttons back/home")
-        record("stop", "", "", "$frames pictures, $handFrames with a hand, $tooClose too close, $taps taps, $buttons back/home, star $starFps fps while moving")
+        record("stop", "", "", "$frames pictures, $rested rested, $handFrames with a hand, $tooClose too close, $taps taps, $buttons back/home, star $starFps fps while moving")
         ToggleTile.refresh(this); StarWidget.refresh(this)
     }
 
@@ -390,6 +401,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
     private fun handle(r: HandLandmarkerResult) {
         val now = SystemClock.uptimeMillis()
         frames++
+        if (r.landmarks().isNotEmpty()) anyHandAt = now
         val hands = r.landmarks().map { h -> h.map { P(it.x(), it.y(), it.z()) } }
         val labels = r.handedness().map { it.firstOrNull()?.categoryName() ?: "" }
         if (now < choosingUntil) choosing(hands, labels, now)
