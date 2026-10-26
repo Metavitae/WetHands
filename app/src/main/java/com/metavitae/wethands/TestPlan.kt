@@ -12,7 +12,8 @@ object TestPlan {
     enum class Kind { POINT, TAP, PAGE, SIGN, REST, TAP_RELAX, WATCH }
 
     /** at = target centre in screen shares; expect = page direction or BACK/HOME/CAST; seconds = REST/RELAX length. */
-    data class Step(val code: String, val kind: Kind, val say: String, val at: P? = null, val expect: String = "", val seconds: Int = 0)
+    /** personal = only on the founder's phones (the "personal" setting), like the signs themselves. */
+    data class Step(val code: String, val kind: Kind, val say: String, val at: P? = null, val expect: String = "", val seconds: Int = 0, val personal: Boolean = false)
 
     /** Target radius, as a share of the screen width (about a fingertip-sized button). */
     const val RADIUS = 0.09f
@@ -33,6 +34,9 @@ object TestPlan {
         Step("B1", Kind.SIGN, "Back: hold your open hand up for 1.5 seconds.", expect = "BACK"),
         Step("H1", Kind.SIGN, "Home: hold a thumbs-up.", expect = "HOME"),
         Step("C1", Kind.SIGN, "Cast: hold up three fingers for 1.5 seconds (it won't really cast now).", expect = "CAST"),
+        Step("V1", Kind.SIGN, "Volume up: raise only your little finger and hold it a second, then move your hand up (it won't really change now).", expect = "VOL_UP"),
+        Step("V2", Kind.SIGN, "Volume down: raise only your little finger and hold it a second, then move your hand down.", expect = "VOL_DOWN"),
+        Step("L1", Kind.SIGN, "Hang loose: thumb and little finger out, the other three curled. Hold it 2 seconds (nothing opens now).", expect = "APP:LOOSE", personal = true),
         Step("R1", Kind.REST, "Rest: keep your hand in view, relaxed, like watching a video. Do nothing for 20 seconds.", seconds = 20),
         Step("R2", Kind.TAP_RELAX, "Tap the circle with the victory sign, then just relax your hand for 10 seconds.", P(0.5f, 0.4f), seconds = 10),
         Step("R3", Kind.REST, "Take your hand away and bring it back, twice, slowly. Nothing should happen. 20 seconds.", seconds = 20),
@@ -41,6 +45,8 @@ object TestPlan {
         Step("W2", Kind.WATCH, "Both hands side by side, touching, palms to the camera. Hold 6 seconds.", seconds = 6),
         Step("W3", Kind.WATCH, "Palms together, then open them like a book toward the camera. Hold open 6 seconds.", seconds = 6),
     )
+
+    fun steps(personal: Boolean) = STEPS.filter { personal || !it.personal }
 
     /** What Handloft understood at one moment. dot = screen shares; action = TAP, UP/DOWN/LEFT/RIGHT, BACK/HOME/CAST. */
     data class Seen(val now: Long, val dot: P?, val action: String? = null, val tapAt: P? = null, val hands: Int = -1, val gap: Float = -1f)

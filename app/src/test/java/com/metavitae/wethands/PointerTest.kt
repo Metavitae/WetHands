@@ -345,6 +345,21 @@ class PointerTest {
         assertEquals("BIRD", Gestures.classify(fingers(listOf(false, true, false, false))))
     }
 
+    @Test fun hangLooseNeedsTheThumbOut() {
+        val tucked = fingers(listOf(false, false, false, true)).also { it[4] = P(0.47f, 0.6f) }   // thumb tip on the curled fingers
+        val out = fingers(listOf(false, false, false, true)).also { it[4] = P(0.26f, 0.55f) }      // thumb stretched to the side
+        assertEquals("PINKY", Gestures.classify(tucked))
+        assertEquals("LOOSE", Gestures.classify(out))
+        assertEquals("HORNS", Gestures.classify(fingers(listOf(true, false, false, true)).also { it[4] = P(0.26f, 0.55f) }))
+    }
+
+    @Test fun volumeModeHasItsOwnLook() {
+        val p = Pointer()
+        var o = p.frame("PINKY", P(0.5f, 0.5f), 0)
+        for (t in 33L..1200L step 33) o = p.frame("PINKY", P(0.5f, 0.5f), t)
+        assertEquals(Pointer.Look.VOLUME, o.look)
+    }
+
     @Test fun vulcanNeedsTheWideMiddleGap() {
         val vulcan = Gestures.gaps(fingers(listOf(true, true, true, true), listOf(-12f, -10f, 12f, 14f)))
         val relaxed = Gestures.gaps(fingers(listOf(true, true, true, true), listOf(-15f, -5f, 5f, 15f)))

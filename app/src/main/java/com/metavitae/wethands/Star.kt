@@ -27,6 +27,8 @@ import kotlin.math.min
  *   (Chat's description; the board's own drawing is still to come). Waking = one short brighten.
  * - Out of the way (founder, Oct 24: "it should go away, not block the view"): with no hand for [awayMs], or [sleepShowMs]
  *   after falling asleep, the star fades out; it comes back as soon as a hand (or the wake fist) is seen.
+ * - VOLUME (the lone little finger, Chat Oct 25): the star holds still in its LOCKED look with two small orange chevrons
+ *   above and below; the one on the side of each notch brightens for 150 ms. Calm mode: the chevrons just show.
  * - Calm mode: no motion at all; each state keeps its own look and a sign made just brightens once.
  * The centre never moves off the tap spot.
  */
@@ -74,6 +76,9 @@ class StarView(c: Context) : View(c) {
     private var sleptAt = 0L
     private var seenAt = 0L
     private var away = false
+    private var volume = false
+    private var tickUp = false
+    private var tickAt = 0L
     private val awayMs = 4000L
     private val sleepShowMs = 1600L
 
@@ -130,6 +135,8 @@ class StarView(c: Context) : View(c) {
             if (o.look != Pointer.Look.WAITING) lastHandAt = now
         }
         visible = true
+        volume = o.look == Pointer.Look.VOLUME
+        if (o.action == "VOL_UP" || o.action == "VOL_DOWN") { tickUp = o.action == "VOL_UP"; tickAt = now }
         when {
             o.tap != null -> { sign = Sign.VICTORY; signAt = now; x = px; y = py }   // the flourish lands exactly on the tap spot
             o.flick != null -> { sign = Sign.PINCH; signAt = now }
@@ -171,14 +178,27 @@ class StarView(c: Context) : View(c) {
         else if (sign != null && !still) flourish(canvas, sign!!, sAge)
         else if (!locked) searching(canvas, t, still)
         else lockedStar(canvas, still, speed)
+        if (volume && sign == null) chevrons(canvas, now, still)
         if (sign != null && sign != Sign.WAKE && still) { // calm: a sign made just brightens once
             fill.color = Color.argb((140 * (1 - sAge / 0.95f)).toInt().coerceIn(0, 255), 255, 255, 255)
             canvas.drawCircle(0f, 0f, 120f, fill)
         }
         canvas.restore()
 
-        val moving = sign == Sign.WAKE || !still && (sign != null || !locked || speed > 20f || abs(tx - x) + abs(ty - y) > 0.5f || abs(lean) > 0.2f)
+        val moving = volume && !still && now - tickAt < 200 || sign == Sign.WAKE || !still && (sign != null || !locked || speed > 20f || abs(tx - x) + abs(ty - y) > 0.5f || abs(lean) > 0.2f)
         if (moving) { animFrames++; animMs += dt.toLong(); postInvalidateOnAnimation() }
+    }
+
+    /** Volume mode: an up chevron above and a down chevron below, at 1.3 star-radii (the points reach 170 units). */
+    private fun chevrons(canvas: Canvas, now: Long, still: Boolean) {
+        val lit = !still && now - tickAt < 150
+        for (up in listOf(true, false)) {
+            val cy = if (up) -221f else 221f; val dir = if (up) -1f else 1f
+            tailPath.reset(); tailPath.moveTo(-46f, cy - dir * 20f); tailPath.lineTo(0f, cy + dir * 20f); tailPath.lineTo(46f, cy - dir * 20f)
+            line.strokeJoin = Paint.Join.ROUND
+            line.color = NAVY; line.alpha = 200; line.strokeWidth = 34f; canvas.drawPath(tailPath, line)
+            line.color = ORANGE; line.alpha = if (lit && up == tickUp) 255 else 110; line.strokeWidth = 20f; canvas.drawPath(tailPath, line)
+        }
     }
 
     private fun star(canvas: Canvas, alpha: Int = 255) {

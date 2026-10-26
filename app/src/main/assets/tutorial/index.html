@@ -116,6 +116,18 @@ h2::after{content:"";flex:1;height:1px;background:var(--navy);opacity:.35}
   box-shadow:0 0 0 1.5px var(--navy)}
 #s7 .night b{position:absolute;right:26px;top:26px;width:22px;height:22px;border-radius:50%;box-shadow:-6px 4px 0 0 var(--cream)}
 #s7 .pstar{opacity:calc(1 - var(--p) * .55);filter:saturate(calc(1 - var(--p)))}
+#s8 .mover{transform:translateY(calc(var(--p) * -24px))}
+#s8 .pop img{height:84%}
+#s8 .pstar{top:30px}
+#s8 .chev{position:absolute;left:50%;width:12px;height:12px;margin-left:-7px;border:solid var(--orange);border-width:4px 4px 0 0;transform:translateZ(3px) rotate(-45deg);opacity:.45}
+#s8 .chev.up{top:12px}
+#s8 .chev.down{top:66px;transform:translateZ(3px) rotate(135deg)}
+#s8.louder .chev.up{opacity:1;filter:drop-shadow(0 0 4px var(--orange))}
+#s8 .vol{position:absolute;right:16px;top:40px;display:flex;align-items:flex-end;gap:3px;height:56px}
+#s8 .vol i{width:6px;border-radius:2px;background:var(--navy);opacity:.25}
+#s8 .vol i:nth-child(1){height:20%}#s8 .vol i:nth-child(2){height:34%}#s8 .vol i:nth-child(3){height:48%}#s8 .vol i:nth-child(4){height:62%}#s8 .vol i:nth-child(5){height:80%}#s8 .vol i:nth-child(6){height:100%}
+#s8 .vol i.on{background:var(--orange);opacity:1}
+#s8 .volword{position:absolute;right:6px;top:104px;font-size:9px;letter-spacing:.2em}
 
 .note{background:var(--navy);color:#fff;border-radius:14px;padding:14px 16px;margin-top:20px;font-size:14px;line-height:1.5}
 .note b{font-weight:500;letter-spacing:.14em;font-size:12px;display:block;color:var(--orange);margin-bottom:4px}
@@ -139,7 +151,7 @@ footer{text-align:center;font-size:10.5px;letter-spacing:.24em;margin-top:26px;o
 
 <p class="intro">Welcome aboard. Stand your phone up, step back up to an arm's length, and let your hand do the flying. Each page below pops up: pull the tabs, press the button and turn the wheel to see how each sign moves.</p>
 
-<h2>THE SEVEN SIGNS</h2>
+<h2>THE EIGHT SIGNS</h2>
 
 <section class="spread" id="s1">
   <div class="scene"><div class="page">
@@ -224,6 +236,19 @@ footer{text-align:center;font-size:10.5px;letter-spacing:.24em;margin-top:26px;o
     <div class="does">Handloft sleeps: nothing happens, and the star folds up and fades away. The same fist held 2 seconds wakes it.</div></div><span class="pill">HOLD 2 S</span></div>
 </section>
 
+<section class="spread" id="s8">
+  <div class="scene"><div class="page">
+    <div class="port" style="background:#245F66"><div class="blk" style="left:-6%;top:50%;width:112%;height:60%;background:var(--sky);opacity:.45"></div><div class="grid"></div></div>
+    <div class="vol" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="volword">VOLUME</div>
+    <div class="mover"><div class="shadow"></div><div class="pop"><img src="img/pinky.webp" alt="Only the little finger up"><svg class="pstar" viewBox="0 0 400 400" aria-hidden="true"></svg>
+      <span class="chev up"></span><span class="chev down"></span><div class="tab"></div></div></div>
+  </div></div>
+  <div class="mech"><div class="track y"><button class="knob" role="slider" aria-label="Move the hand up for louder" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">VOL</button></div><span class="hint">PULL UP<br>FOR LOUDER</span></div>
+  <div class="words"><div><div class="nick"><span class="num">8</span>CABIN VOLUME</div>
+    <div class="what">Raise only your little finger and hold it for a second.</div>
+    <div class="does">Move your hand up for louder, down for softer. Lower the finger to stop.</div></div><span class="pill">HOLD 1 S</span></div>
+</section>
+
 <div class="note"><b>AT REST</b>A quick fist does nothing. Rest your hand any time; the star waits for you.</div>
 
 
@@ -255,6 +280,8 @@ function setP(sp,p){
   p=Math.max(0,Math.min(1,p)); sp.style.setProperty("--p",p.toFixed(3)); sp._p=p;
   var ctl=sp.querySelector("[role=slider]"); if(ctl) ctl.setAttribute("aria-valuenow",Math.round(p*100));
   if(sp.id==="s6") sp.classList.toggle("lit",p>.85);
+  if(sp.id==="s8"){ var n=Math.round(p*6); sp.classList.toggle("louder",n>(sp._n||0)); sp._n=n;
+    sp.querySelectorAll(".vol i").forEach(function(b,i){b.classList.toggle("on",i<n);}); }
   if(sp.id==="s3"&&p<.05) sp._turned=false;
 }
 // drag helper: turns a pointer drag on el into 0..1 through fn(event) -> p

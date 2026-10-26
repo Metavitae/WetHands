@@ -65,6 +65,7 @@ object Gestures {
             e[0] && !e[1] && !e[2] && !e[3] -> "POINT"
             e[0] && !e[1] && !e[2] && e[3] -> "HORNS"          // personal sign (index and little finger up)
             !e[0] && e[1] && !e[2] && !e[3] -> "BIRD"          // personal sign (middle finger up)
+            !e[0] && !e[1] && !e[2] && e[3] && thumbOut(lm) -> "LOOSE"   // personal sign (founder, Oct 25): hang loose, thumb out too
             !e[0] && !e[1] && !e[2] && e[3] -> "PINKY"         // volume (founder, Oct 25): only the little finger up
             e[0] && e[1] && !e[2] && !e[3] && loneMiddle(lm) -> "BIRD"   // index half straight but the middle much taller (Oct 25 log: 1.63/2.41)
             e[0] && e[1] && !e[2] && !e[3] -> "PEACE"
@@ -72,6 +73,7 @@ object Gestures {
             n == 4 -> "OPEN"
             n == 0 && thumbUp(lm) -> "THUMB"
             n == 0 -> "FIST"
+            loneLittle(lm) && thumbOut(lm) -> "LOOSE"
             loneLittle(lm) -> "PINKY"   // the ring finger half up too (founder, Oct 25: "doesn't recognize the pinky")
             loneMiddle(lm) -> "BIRD"   // index and ring only half bent (founder, Oct 25: the middle finger was missed most times)
             else -> "OTHER"
@@ -79,7 +81,15 @@ object Gestures {
     }
 
     /** Each finger's tip-to-wrist over knuckle-to-wrist (straight above 1.35), for the log. */
-    fun fingerReport(lm: List<P>): String = FINGERS.joinToString(" ") { (k, t) -> "%.2f".format(java.util.Locale.US, d(lm[0], lm[t]) / max(1e-6f, d(lm[0], lm[k]))) }
+    fun fingerReport(lm: List<P>): String = FINGERS.joinToString(" ") { (k, t) -> "%.2f".format(java.util.Locale.US, d(lm[0], lm[t]) / max(1e-6f, d(lm[0], lm[k]))) } +
+        "  thumb %.2f".format(java.util.Locale.US, thumbGap(lm))
+
+    /** Thumb tip to the middle knuckle, as a share of the hand (wrist to middle knuckle). Tucked across the fingers ~0.5,
+     *  stretched out to the side (hang loose) ~1 or more. */
+    fun thumbGap(lm: List<P>): Float = d(lm[4], lm[9]) / max(1e-6f, d(lm[0], lm[9]))
+    /** A first guess (Oct 25): every "loose missed" and "pinky missed" line logs thumbGap, to be set from real hands. */
+    const val THUMB_OUT = 0.8f
+    fun thumbOut(lm: List<P>): Boolean = thumbGap(lm) >= THUMB_OUT
 
     /** Little finger fairly straight (1.3) and clearly straighter than the others, index and middle curled. */
     fun loneLittle(lm: List<P>): Boolean {
@@ -196,7 +206,7 @@ object Gestures {
     /** Distance between the two wrists, as a share of the picture's width (for the swap-hands test poses). */
     fun wristGap(a: List<P>, b: List<P>, aspect: Float): Float = hypot((a[0].x - b[0].x) * aspect, a[0].y - b[0].y)
 
-    private val SIGNS = setOf("POINT", "PEACE", "THREE", "THUMB", "OPEN", "HORNS", "BIRD", "VULCAN")
+    private val SIGNS = setOf("POINT", "PEACE", "THREE", "THUMB", "OPEN", "HORNS", "BIRD", "VULCAN", "PINKY", "LOOSE")
 }
 
 
@@ -253,7 +263,7 @@ class Pointer(
     private val pinchHoldMs: Long = 150, private val pinchGapMs: Long = 400, private val sleepMs: Long = 2000, private val personalMs: Long = 2000,
 ) {
     /** Founder's personal signs (his phones only; HandService passes them only when switched on). Held [personalMs] (2 s, founder): action APP:<sign>. */
-    private val personal = setOf("HORNS", "BIRD", "VULCAN")
+    private val personal = setOf("HORNS", "BIRD", "VULCAN", "LOOSE")
     companion object {
         /** Pinch closes below PINCH_ON (and the index reaches out past REACH), opens above PINCH_OFF. 0.25 in v0.9: pages were hard. */
         const val PINCH_ON = 0.30f
@@ -270,11 +280,12 @@ class Pointer(
         const val VOL_HOLD_MS = 1000L
         // 0.06 and no limit in v0.32: up to 9 notches in 1.5 s and up-down flicker on their own (founder, Oct 25: "jumpy").
         const val VOL_STEP = 0.08f
-        const val VOL_GAP_MS = 120L
+        // 120 until v0.37; 250 = at most 4 notches a second, the cap Chat set for the volume tick (Oct 25).
+        const val VOL_GAP_MS = 250L
         /** Extra share of a step to pass before a notch (0.25 each side: turning back takes 1.5 steps). */
         const val VOL_HYST = 0.25f
     }
-    enum class Look { HIDDEN, POINTING, WAITING, ARMED, TAPPED, DRAGGING, ASLEEP }
+    enum class Look { HIDDEN, POINTING, WAITING, ARMED, TAPPED, DRAGGING, ASLEEP, VOLUME }
     /** flick = UP, DOWN, LEFT or RIGHT: one page that way. action = BACK, HOME, CAST, SLEEP, WAKE, VOL_UP or VOL_DOWN. */
     data class Out(val x: Float, val y: Float, val look: Look, val tap: P?, val action: String? = null, val flick: String? = null)
 
@@ -374,9 +385,9 @@ class Pointer(
             if (!volOn && now - max(volSince, quietUntil) >= VOL_HOLD_MS) { volOn = true; volAnchor = volY; volLevel = 0 }
             if (!volOn) return Out(x, y, Look.WAITING, null)
             val pos = (volAnchor - volY) / VOL_STEP
-            if (pos > volLevel + 0.5f + VOL_HYST && now - volLast >= VOL_GAP_MS) { volLevel++; volLast = now; return Out(x, y, Look.DRAGGING, null, "VOL_UP") }
-            if (pos < volLevel - 0.5f - VOL_HYST && now - volLast >= VOL_GAP_MS) { volLevel--; volLast = now; return Out(x, y, Look.DRAGGING, null, "VOL_DOWN") }
-            return Out(x, y, Look.DRAGGING, null)
+            if (pos > volLevel + 0.5f + VOL_HYST && now - volLast >= VOL_GAP_MS) { volLevel++; volLast = now; return Out(x, y, Look.VOLUME, null, "VOL_UP") }
+            if (pos < volLevel - 0.5f - VOL_HYST && now - volLast >= VOL_GAP_MS) { volLevel--; volLast = now; return Out(x, y, Look.VOLUME, null, "VOL_DOWN") }
+            return Out(x, y, Look.VOLUME, null)
         } else if (volSince >= 0 && (gesture != null || now - volSeen > dragLostMs)) {
             if (volOn) quietUntil = now + quietMs
             volSince = -1; volOn = false

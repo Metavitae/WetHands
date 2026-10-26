@@ -104,7 +104,7 @@ class LabActivity : ComponentActivity() {
 
         col.addView(head("Self-test"))
         col.addView(text("Using Handloft normally is NOT the test: the test only runs when you press the button below. " +
-            "16 short steps, about 3 minutes a round, done alone: the screen says what to do and checks it. Nothing is really tapped while it runs. " +
+            "About 20 short steps, about 5 minutes a round, done alone: the screen says what to do and checks it. Nothing is really tapped while it runs. " +
             "Results are kept on the phone: afterwards tell Claude \"read the self-test\".", 14f))
         col.addView(button("Start the self-test") { startActivity(Intent(this, TestActivity::class.java)) })
 

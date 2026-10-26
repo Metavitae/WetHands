@@ -20,11 +20,12 @@ import kotlin.math.sin
  * The star's sounds (Chat's "Handloft Star Sounds", cleared by the founder Oct 25 2026): eleven short vibraphone and
  * marimba notes in C major pentatonic, the same family as the opening tune. Made inside the phone from notes when
  * watching starts (no sound files), kept ready in memory, each under a second and quiet, with a soft room echo.
+ * Plus the volume tick (G5 up, E5 down), dry and short.
  * They follow the media volume (the same one the little-finger sign changes; the ring volume was near zero on the POCO).
  * Silent or vibrate-only phone = no sound; the "Sounds" switch on Home (on by default) and Calm mode turn them off.
  */
 class Sounds(private val ctx: Context) {
-    enum class S { FOUND, LOST, TAP, PAGE_UP, PAGE_DOWN, BACK, HOME, CAST, SLEEP, WAKE, OPEN }
+    enum class S { FOUND, LOST, TAP, PAGE_UP, PAGE_DOWN, BACK, HOME, CAST, SLEEP, WAKE, OPEN, TICK_UP, TICK_DOWN }
 
     private class Note(val t: Double, val f: Double, val g: Double, val d: Double, val vibes: Boolean)
     private class Glide(val t: Double, val dur: Double, val f0: Double, val f1: Double)
@@ -39,7 +40,7 @@ class Sounds(private val ctx: Context) {
         val t0 = SystemClock.uptimeMillis()
         runCatching {
             for (s in S.values()) {
-                val pcm = render(SEQ.getValue(s), GLIDES[s])
+                val pcm = if (s in TICKS) tick(TICKS.getValue(s)) else render(SEQ.getValue(s), GLIDES[s])
                 tracks[s] = AudioTrack.Builder()
                     .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
@@ -89,6 +90,15 @@ class Sounds(private val ctx: Context) {
         glide?.let { whoosh(dry, it) }
         val wet = room(dry)
         return ShortArray(n) { i -> ((dry[i] + 0.2 * wet[i]) * LEVEL * 32767).coerceIn(-32767.0, 32767.0).toInt().toShort() }
+    }
+
+    /** Chat's volume tick (Oct 25): one soft vibraphone note, 0.12 s in all, loudness 0.16, dry (no room echo). */
+    private fun tick(f: Double): ShortArray {
+        val n = (0.12 * RATE).toInt()
+        val dry = DoubleArray(n)
+        add(dry, 0.0, f, 0.12, 0.16, 0.006, 0.12)
+        add(dry, 0.0, f * 4, 0.12, 0.16 * 0.2, 0.004, 0.0)
+        return ShortArray(n) { i -> (dry[i] * LEVEL * 32767).coerceIn(-32767.0, 32767.0).toInt().toShort() }
     }
 
     /** One sine with an exponential rise to [g] in [att] s and an exponential fall to silence at [dur] s (Web Audio's ramps). */
@@ -159,6 +169,7 @@ class Sounds(private val ctx: Context) {
             S.SLEEP to listOf(v(0.0, "E5", .22, .6), v(.2, "C5", .20, .7), v(.4, "G4", .18, 1.0)),
             S.WAKE to listOf(v(0.0, "G4", .2, .5), v(.12, "C5", .22, .5), v(.24, "E5", .24, .5), v(.38, "C6", .34, 1.0)),
             S.OPEN to listOf(v(0.0, "C5", .22, .4), v(.07, "E5", .24, .4), v(.14, "G5", .26, .4), v(.21, "C6", .30, .7)))
+        private val TICKS = mapOf(S.TICK_UP to 783.99, S.TICK_DOWN to 659.25)   // G5 up, E5 down
         private val GLIDES = mapOf(S.CAST to Glide(.4, 1.0, 600.0, 2400.0))
     }
 }

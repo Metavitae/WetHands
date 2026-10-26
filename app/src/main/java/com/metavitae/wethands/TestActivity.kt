@@ -34,6 +34,8 @@ import java.util.Locale
 class TestActivity : ComponentActivity() {
     private val ui = Handler(Looper.getMainLooper())
     private val prefs by lazy { getSharedPreferences("test", Context.MODE_PRIVATE) }
+    /** The steps for this phone: the founder's personal-sign steps only where those signs are switched on. */
+    private val steps by lazy { TestPlan.steps(getSharedPreferences("app", Context.MODE_PRIVATE).getBoolean("personal", false)) }
     private lateinit var view: TestView
 
     private enum class Phase { CHOOSE, COUNTDOWN, READY, RUNNING, BETWEEN, PAUSED, DONE }
@@ -100,7 +102,7 @@ class TestActivity : ComponentActivity() {
                 val svc = HandService.instance ?: return
                 val row = view.choiceAt(y) ?: return
                 if (row == 3) { index = 0; return }               // "start over"
-                if (distance != distances[row] || index >= TestPlan.STEPS.size) { index = 0 }
+                if (distance != distances[row] || index >= steps.size) { index = 0 }
                 distance = distances[row]
                 if (index == 0) run = SimpleDateFormat("MMdd-HHmm", Locale.US).format(Date())
                 if (!svc.running) svc.startTracking()
@@ -123,7 +125,7 @@ class TestActivity : ComponentActivity() {
 
     private fun startStep() {
         val svc = HandService.instance
-        if (svc == null || index >= TestPlan.STEPS.size) { phase = Phase.DONE; return }
+        if (svc == null || index >= steps.size) { phase = Phase.DONE; return }
         if (!svc.running) svc.startTracking()
         note = ""; judge = null
         phase = Phase.READY; readyLeft = readySeconds; readyRun++
@@ -137,7 +139,7 @@ class TestActivity : ComponentActivity() {
         if (readyLeft <= 0) {
             val svc = HandService.instance ?: return
             val w = svc.screenW; val h = svc.screenH
-            judge = TestPlan.Judge(TestPlan.STEPS[index], SystemClock.uptimeMillis(), w, h.toFloat() / w)
+            judge = TestPlan.Judge(steps[index], SystemClock.uptimeMillis(), w, h.toFloat() / w)
             phase = Phase.RUNNING
             buzz(20); view.invalidate(); return
         }
@@ -146,14 +148,14 @@ class TestActivity : ComponentActivity() {
     }
 
     private fun finish(r: TestPlan.Result) {
-        val step = TestPlan.STEPS[index]
+        val step = steps[index]
         judge = null
         record(step, r)
         note = (if (r.pass) "✓ " else "✗ ") + step.code + ": " + r.got + (if (r.missPx >= 0) " (" + r.missPx + " px from the centre)" else "")
         buzz(if (r.pass) 40 else 200)
         index += 1
         phase = Phase.BETWEEN
-        ui.postDelayed({ if (phase == Phase.BETWEEN) { if (index >= TestPlan.STEPS.size) done() else startStep() } }, 3000)
+        ui.postDelayed({ if (phase == Phase.BETWEEN) { if (index >= steps.size) done() else startStep() } }, 3000)
         view.invalidate()
     }
 
@@ -303,15 +305,15 @@ class TestActivity : ComponentActivity() {
 
         override fun onDraw(c: Canvas) {
             val svc = HandService.instance
-            val total = TestPlan.STEPS.size
+            val total = steps.size
             when (phase) {
                 Phase.CHOOSE -> {
                     var y = header(c, "SELF-TEST")
                     c.drawText("PRE-FLIGHT CHECK", 20 * d, y + 8 * d, tp(11f, INK2, j600, .26f)); y += 16 * d
-                    y += para(c, "$total steps, about 3 minutes", 20 * d, y, width - 40 * d, tp(27f, OCEAN, j600)) + 6 * d
+                    y += para(c, "$total steps, about 5 minutes", 20 * d, y, width - 40 * d, tp(27f, OCEAN, j600)) + 6 * d
                     y += para(c, if (svc == null) "Gate 2 first: switch on Handloft in Accessibility (see Home)."
                         else "The screen says what to do and checks it. Nothing is really tapped while it runs. Tap with your finger how far your hand will be." +
-                            (if (index in 1 until total) " It carries on at " + TestPlan.STEPS[index].code + "." else ""),
+                            (if (index in 1 until total) " It carries on at " + steps[index].code + "." else ""),
                         20 * d, y, width - 40 * d, tp(13f, INK2, j400)) + 16 * d
                     val dist = listOf(Triple("30", "CLOSE", "About 30 cm (1 ft)"), Triple("60", "ARM'S LENGTH", "About 60 cm (2 ft)"), Triple("1 M", "FAR", "About 1 m (3 ft)"))
                     dist.forEachIndexed { i, (n, t, sub) ->
@@ -320,7 +322,7 @@ class TestActivity : ComponentActivity() {
                         ticket(c, y, h, "CM".takeIf { i < 2 } ?: "", n, t, sub, act = chosen, stamp = if (chosen) "CARRY ON" to ORANGE else null)
                         rows[i][0] = y; rows[i][1] = y + h; y += h + 10 * d
                     }
-                    val b = pill(c, height - 74 * d, "START OVER FROM " + TestPlan.STEPS[0].code, false)
+                    val b = pill(c, height - 74 * d, "START OVER FROM " + steps[0].code, false)
                     rows[3][0] = b[0]; rows[3][1] = b[1]
                 }
                 Phase.COUNTDOWN -> {
@@ -332,7 +334,7 @@ class TestActivity : ComponentActivity() {
                 Phase.PAUSED -> {
                     header(c, "STEP " + (index + 1) + " OF " + total)
                     flap(c, "PAUSED", height * 0.38f, false)
-                    para(c, "At " + TestPlan.STEPS.getOrNull(index)?.code + ". Tap with your finger to carry on.", 20 * d, height * 0.38f + 34 * d, width - 40 * d, tp(16f, INK2, j400), center = true)
+                    para(c, "At " + steps.getOrNull(index)?.code + ". Tap with your finger to carry on.", 20 * d, height * 0.38f + 34 * d, width - 40 * d, tp(16f, INK2, j400), center = true)
                 }
                 Phase.DONE -> {
                     var y = header(c, "SELF-TEST")
@@ -343,7 +345,7 @@ class TestActivity : ComponentActivity() {
                 }
                 Phase.READY, Phase.RUNNING, Phase.BETWEEN -> {
                     val shown = if (phase == Phase.BETWEEN) index - 1 else index
-                    val step = TestPlan.STEPS.getOrNull(shown) ?: return
+                    val step = steps.getOrNull(shown) ?: return
                     header(c, "STEP " + (shown + 1) + " OF " + total)
                     getLocationOnScreen(loc)
                     val sw = (svc?.screenW ?: width).toFloat(); val sh = (svc?.screenH ?: height).toFloat()

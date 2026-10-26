@@ -72,7 +72,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         const val OWNER_HOLD_MS = 1500L
         const val CLAIM_MS = 500L
         /** Any clear sign held CLAIM_MS takes charge (not only pointing: founder, Oct 25). Not the fist, a resting hand (it wakes only). */
-        val CLAIM_SIGNS = setOf("POINT", "PEACE", "OPEN", "THUMB", "THREE", "PINKY", "HORNS", "BIRD")
+        val CLAIM_SIGNS = setOf("POINT", "PEACE", "OPEN", "THUMB", "THREE", "PINKY", "HORNS", "BIRD", "LOOSE")
         /** Rest after this long with no hand at all, then look at one picture every IDLE_GAP_MS. */
         const val IDLE_AFTER_MS = 3000L
         const val IDLE_GAP_MS = 100L
@@ -189,6 +189,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
     private var rested = 0
     private var birdMissSeen = false
     private var pinkyMissSeen = false
+    private var looseMissSeen = false
 
     /**
      * Measure only (founder, Oct 25): the palm's shape (width, and the two wrist-to-knuckle sides, each over the palm's
@@ -434,7 +435,13 @@ class HandService : AccessibilityService(), LifecycleOwner {
         if (lm != null && g == "OTHER" && lm[20].y < minOf(lm[8].y, lm[12].y) - 0.2f * Gestures.handSize(lm)) {
             if (!pinkyMissSeen) { pinkyMissSeen = true; main.post { record("pinky missed", "", topApp, Gestures.fingerReport(lm)) } }
         } else pinkyMissSeen = false
+        // thumb and little finger out, the rest curled, but not read as hang loose: written once per pose, to tune it
+        if (personal && lm != null && g != "LOOSE" && Gestures.thumbOut(lm) && lm[20].y < minOf(lm[8].y, lm[12].y) - 0.2f * Gestures.handSize(lm) &&
+            lm[8].y > lm[5].y - 0.3f * Gestures.handSize(lm)) {
+            if (!looseMissSeen) { looseMissSeen = true; main.post { record("loose missed", "", topApp, "read as $g; " + Gestures.fingerReport(lm)) } }
+        } else looseMissSeen = false
         if (!personal && (g == "HORNS" || g == "BIRD")) g = "OTHER"
+        if (!personal && g == "LOOSE") g = "PINKY"   // elsewhere a thumb out doesn't matter: it is the volume sign
         // Two fingers held together (a cigarette, combing hair) are not a victory sign: written once per pose.
         if (g == "PEACE") {
             lastSpread = Gestures.spread(lm!!, aspect)
@@ -528,6 +535,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
             val up = which == "VOL_UP"
             getSystemService(AudioManager::class.java).adjustStreamVolume(AudioManager.STREAM_MUSIC,
                 if (up) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)
+            sounds.play(if (up) Sounds.S.TICK_UP else Sounds.S.TICK_DOWN)
             record(if (up) "volume up" else "volume down", "", topApp, "done")
             return
         }
@@ -549,21 +557,30 @@ class HandService : AccessibilityService(), LifecycleOwner {
         } else buzz()
     }
 
-    /** The founder's personal signs: horns = YouTube Music, Vulcan salute = Claude, middle finger = a choice of Meta's three apps. */
+    /** The founder's personal signs: horns = YouTube Music, Vulcan salute = Claude, middle finger = a choice of Meta's three apps,
+     *  hang loose = WhatsApp or the contacts. */
     private fun personalApp(sign: String) {
         val app = topApp
         val i = when (sign) {
             "HORNS" -> packageManager.getLaunchIntentForPackage("com.google.android.apps.youtube.music")
             "VULCAN" -> packageManager.getLaunchIntentForPackage("com.anthropic.claude")
             "BIRD" -> Intent(this, PickerActivity::class.java)
+            // hang loose: WhatsApp's chats on wifi, the contacts without it. Only the network state is read: no internet permission.
+            "LOOSE" -> if (onWifi()) packageManager.getLaunchIntentForPackage("com.whatsapp")
+                else Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CONTACTS)
             else -> null
         }
         val ok = i != null && runCatching { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
-        record(sign.lowercase(), "", app, if (ok) "opened" else "NOT OPENED")
+        record(sign.lowercase(), "", app, (if (ok) "opened" else "NOT OPENED") + if (sign == "LOOSE") (if (onWifi()) " whatsapp (wifi)" else " contacts (no wifi)") else "")
         buttons++
         if (ok) sounds.play(Sounds.S.OPEN)
         buzz()
     }
+
+    private fun onWifi(): Boolean = runCatching {
+        val cm = getSystemService(android.net.ConnectivityManager::class.java)
+        cm.getNetworkCapabilities(cm.activeNetwork)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true
+    }.getOrDefault(false)
 
     private fun buzz() = runCatching {
         getSystemService(VibratorManager::class.java).defaultVibrator.vibrate(VibrationEffect.createOneShot(30, VibrationEffect.DEFAULT_AMPLITUDE))
