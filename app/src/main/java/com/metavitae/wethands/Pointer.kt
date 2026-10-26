@@ -72,6 +72,7 @@ object Gestures {
             n == 4 -> "OPEN"
             n == 0 && thumbUp(lm) -> "THUMB"
             n == 0 -> "FIST"
+            loneLittle(lm) -> "PINKY"   // the ring finger half up too (founder, Oct 25: "doesn't recognize the pinky")
             loneMiddle(lm) -> "BIRD"   // index and ring only half bent (founder, Oct 25: the middle finger was missed most times)
             else -> "OTHER"
         }
@@ -80,11 +81,17 @@ object Gestures {
     /** Each finger's tip-to-wrist over knuckle-to-wrist (straight above 1.35), for the log. */
     fun fingerReport(lm: List<P>): String = FINGERS.joinToString(" ") { (k, t) -> "%.2f".format(java.util.Locale.US, d(lm[0], lm[t]) / max(1e-6f, d(lm[0], lm[k]))) }
 
+    /** Little finger fairly straight (1.3) and clearly straighter than the others, index and middle curled. */
+    fun loneLittle(lm: List<P>): Boolean {
+        val r = FINGERS.map { (k, t) -> d(lm[0], lm[t]) / max(1e-6f, d(lm[0], lm[k])) }
+        return r[3] >= 1.3f && r[0] < 1.3f && r[1] < 1.3f && r[3] >= r[2] + 0.15f
+    }
+
     /** Middle finger straight and clearly the tallest: its tip at least 1.25 times as far from the wrist as any other finger's. */
     fun loneMiddle(lm: List<P>): Boolean {
         val t = listOf(8, 12, 16, 20).map { d(lm[0], lm[it]) }
         val straight = d(lm[0], lm[12]) / max(1e-6f, d(lm[0], lm[9])) > EXTEND_RATIO
-        return straight && t[1] >= 1.25f * maxOf(t[0], t[2], t[3])
+        return straight && t[1] >= 1.2f * maxOf(t[0], t[2], t[3])
     }
 
     /**
@@ -262,8 +269,10 @@ class Pointer(
         /** Volume mode: the lone little finger held this long, then each move of VOL_STEP up or down = one notch. */
         const val VOL_HOLD_MS = 1000L
         // 0.06 and no limit in v0.32: up to 9 notches in 1.5 s and up-down flicker on their own (founder, Oct 25: "jumpy").
-        const val VOL_STEP = 0.12f
-        const val VOL_GAP_MS = 250L
+        const val VOL_STEP = 0.08f
+        const val VOL_GAP_MS = 120L
+        /** Extra share of a step to pass before a notch (0.25 each side: turning back takes 1.5 steps). */
+        const val VOL_HYST = 0.25f
     }
     enum class Look { HIDDEN, POINTING, WAITING, ARMED, TAPPED, DRAGGING, ASLEEP }
     /** flick = UP, DOWN, LEFT or RIGHT: one page that way. action = BACK, HOME, CAST, SLEEP, WAKE, VOL_UP or VOL_DOWN. */
@@ -286,6 +295,7 @@ class Pointer(
     private var pinchSince = -1L
     private var pinchGapUntil = -1L
     private var actionLock = false
+    private var lockedBy: String? = null
     private var flicked = false
     var asleep = false; private set
     private var fistSince = -1L
@@ -296,6 +306,8 @@ class Pointer(
     private var volOn = false
     private var volAnchor = 0f
     private var volLast = 0L
+    private var volY = 0f
+    private var volLevel = 0
 
     /** Awake again (watching was switched off and on). */
     fun wake() { asleep = false; fistSince = -1; fistDone = false }
@@ -356,10 +368,14 @@ class Pointer(
         if (gesture == "PINKY" && tip != null) {
             lastHand = now; volSeen = now
             if (volSince < 0) volSince = now
-            if (!volOn && now - max(volSince, quietUntil) >= VOL_HOLD_MS) { volOn = true; volAnchor = tip.y }
+            // Smoothed height (the raw one made it choppy: the hand's own shake counted, Oct 25), and a notch only when the
+            // height passes the next step by VOL_HYST, so turning back needs a real move, not a wobble.
+            volY = if (volSince == now) tip.y else volY + (tip.y - volY) * 0.3f
+            if (!volOn && now - max(volSince, quietUntil) >= VOL_HOLD_MS) { volOn = true; volAnchor = volY; volLevel = 0 }
             if (!volOn) return Out(x, y, Look.WAITING, null)
-            val d = volAnchor - tip.y
-            if (abs(d) >= VOL_STEP && now - volLast >= VOL_GAP_MS) { volAnchor = tip.y; volLast = now; return Out(x, y, Look.DRAGGING, null, if (d > 0) "VOL_UP" else "VOL_DOWN") }
+            val pos = (volAnchor - volY) / VOL_STEP
+            if (pos > volLevel + 0.5f + VOL_HYST && now - volLast >= VOL_GAP_MS) { volLevel++; volLast = now; return Out(x, y, Look.DRAGGING, null, "VOL_UP") }
+            if (pos < volLevel - 0.5f - VOL_HYST && now - volLast >= VOL_GAP_MS) { volLevel--; volLast = now; return Out(x, y, Look.DRAGGING, null, "VOL_DOWN") }
             return Out(x, y, Look.DRAGGING, null)
         } else if (volSince >= 0 && (gesture != null || now - volSeen > dragLostMs)) {
             if (volOn) quietUntil = now + quietMs
@@ -368,10 +384,12 @@ class Pointer(
 
         // Back / Home: the same sign held for signMs fires once.
         var action: String? = null
-        if (gesture == "POINT" || gesture == "PEACE") actionLock = false
+        // After Back or Home: armed again by any other clear sign (a quick fist counts), not only pointing (founder, Oct 25:
+        // "it keeps on waiting for an index first"). Holding the same sign, or a relaxed hand (OTHER), stays locked.
+        if (gesture != null && gesture != "OTHER" && gesture != lockedBy) actionLock = false
         if (gesture != sign) { sign = gesture; signSince = now; signDone = false }
         else if (!signDone && !actionLock && now - max(signSince, quietUntil) >= (if (gesture == "OPEN") backMs else signMs) && (gesture == "OPEN" || gesture == "THUMB")) {
-            signDone = true; actionLock = true
+            signDone = true; actionLock = true; lockedBy = gesture
             action = if (gesture == "OPEN") "BACK" else "HOME"
             quietUntil = now + quietMs
         }
@@ -390,6 +408,7 @@ class Pointer(
             peaceSince = -1
             if (notPeaceSince < 0) notPeaceSince = now
             if (now - notPeaceSince >= rearmMs) armed = true
+            if (lastHand >= 0 && now - lastHand > 500) actionLock = false   // hand taken away half a second: armed again
             if (lastHand >= 0 && now - lastHand > hideMs) { fx.reset(); fy.reset() }
             val look = if (!hasDot || lastHand < 0 || now - lastHand > hideMs) Look.HIDDEN else Look.WAITING
             return Out(x, y, look, null)

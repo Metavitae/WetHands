@@ -71,6 +71,8 @@ class HandService : AccessibilityService(), LifecycleOwner {
         /** The hand in charge keeps control this long after it was last seen; then a hand must point [CLAIM_MS] to take over. */
         const val OWNER_HOLD_MS = 1500L
         const val CLAIM_MS = 500L
+        /** Any clear sign held CLAIM_MS takes charge (not only pointing: founder, Oct 25). Not the fist, a resting hand (it wakes only). */
+        val CLAIM_SIGNS = setOf("POINT", "PEACE", "OPEN", "THUMB", "THREE", "PINKY", "HORNS", "BIRD")
         /** Rest after this long with no hand at all, then look at one picture every IDLE_GAP_MS. */
         const val IDLE_AFTER_MS = 3000L
         const val IDLE_GAP_MS = 100L
@@ -166,7 +168,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         // One hand alone and not tiny: it takes charge at once, whatever sign it makes (founder, Oct 25: signs worked
         // better after pointing first, and they shouldn't need that). Pointing for CLAIM_MS is only for two hands, or a far one.
         if (hands.size == 1 && ok(0) && Gestures.handSize(hands[0]) >= 0.06f) { claimAt = null; return 0 }
-        val c = hands.indices.filter { ok(it) || pointer.asleep }.filter { val g = Gestures.classify(hands[it]); (g == "POINT" && ok(it)) || (pointer.asleep && g == "FIST") }
+        val c = hands.indices.filter { ok(it) || pointer.asleep }.filter { val g = Gestures.classify(hands[it]); (g in CLAIM_SIGNS && ok(it)) || (pointer.asleep && g == "FIST") }
             .minByOrNull { i -> claimAt?.let { kotlin.math.hypot(hands[i][0].x - it.x, hands[i][0].y - it.y) } ?: 0f }
         if (c == null) { claimAt = null; return null }
         val at = claimAt
@@ -186,6 +188,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
     @Volatile private var lastLookAt = 0L
     private var rested = 0
     private var birdMissSeen = false
+    private var pinkyMissSeen = false
 
     /**
      * Measure only (founder, Oct 25): the palm's shape (width, and the two wrist-to-knuckle sides, each over the palm's
@@ -427,6 +430,10 @@ class HandService : AccessibilityService(), LifecycleOwner {
         if (personal && lm != null && g == "OTHER" && lm[12].y < minOf(lm[8].y, lm[16].y, lm[20].y) - 0.5f * Gestures.handSize(lm)) {
             if (!birdMissSeen) { birdMissSeen = true; main.post { record("bird missed", "", topApp, Gestures.fingerReport(lm)) } }
         } else birdMissSeen = false
+        // a little finger up that still wasn't read as one: written once per pose, to tune it
+        if (lm != null && g == "OTHER" && lm[20].y < minOf(lm[8].y, lm[12].y) - 0.2f * Gestures.handSize(lm)) {
+            if (!pinkyMissSeen) { pinkyMissSeen = true; main.post { record("pinky missed", "", topApp, Gestures.fingerReport(lm)) } }
+        } else pinkyMissSeen = false
         if (!personal && (g == "HORNS" || g == "BIRD")) g = "OTHER"
         // Two fingers held together (a cigarette, combing hair) are not a victory sign: written once per pose.
         if (g == "PEACE") {
