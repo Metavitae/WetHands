@@ -66,6 +66,7 @@ object Gestures {
             e[0] && !e[1] && !e[2] && e[3] -> "HORNS"          // personal sign (index and little finger up)
             !e[0] && e[1] && !e[2] && !e[3] -> "BIRD"          // personal sign (middle finger up)
             !e[0] && !e[1] && !e[2] && e[3] -> "PINKY"         // volume (founder, Oct 25): only the little finger up
+            e[0] && e[1] && !e[2] && !e[3] && loneMiddle(lm) -> "BIRD"   // index half straight but the middle much taller (Oct 25 log: 1.63/2.41)
             e[0] && e[1] && !e[2] && !e[3] -> "PEACE"
             e[0] && e[1] && e[2] && !e[3] -> "THREE"
             n == 4 -> "OPEN"
