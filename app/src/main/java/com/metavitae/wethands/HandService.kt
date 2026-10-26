@@ -192,7 +192,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
     private var looseMissSeen = false
     private var thumbMissSeen = false
     /** The thumb's angle when the last thumbs-up or hitchhiker was read (logged with Home and Maps, to tune the 35/55 rule). */
-    private var lastThumbAngle = -1f
+    var lastThumbAngle = -1f; private set
 
     /**
      * Measure only (founder, Oct 25): the palm's shape (width, and the two wrist-to-knuckle sides, each over the palm's
@@ -444,13 +444,13 @@ class HandService : AccessibilityService(), LifecycleOwner {
             if (!looseMissSeen) { looseMissSeen = true; main.post { record("loose missed", "", topApp, "read as $g; " + Gestures.fingerReport(lm)) } }
         } else looseMissSeen = false
         if (!personal && (g == "HORNS" || g == "BIRD")) g = "OTHER"
-        if (!personal && g == "LOOSE") g = "PINKY"
+        if (!personal && g == "LOOSE") g = "PINKY"   // elsewhere a thumb out doesn't matter: it is the volume sign
         // a thumb out from a fist but between sideways and up (neither sign): written once per pose with its angle, to tune it
         if (lm != null && g == "OTHER" && Gestures.classify(lm, aspect) == "OTHER" && Gestures.thumbOut(lm) &&
             Gestures.fingerReport(lm).split(" ").take(4).all { (it.toFloatOrNull() ?: 9f) < Gestures.EXTEND_RATIO }) {
             if (!thumbMissSeen) { thumbMissSeen = true; main.post { record("thumb between", "", topApp, "angle %.0f°; ".format(Locale.US, Gestures.thumbAngle(lm, aspect)) + Gestures.fingerReport(lm)) } }
         } else thumbMissSeen = false
-        if (lm != null && (g == "THUMB" || g == "HITCH")) lastThumbAngle = Gestures.thumbAngle(lm, aspect)   // elsewhere a thumb out doesn't matter: it is the volume sign
+        if (lm != null && (g == "THUMB" || g == "HITCH")) lastThumbAngle = Gestures.thumbAngle(lm, aspect)
         // Two fingers held together (a cigarette, combing hair) are not a victory sign: written once per pose.
         if (g == "PEACE") {
             lastSpread = Gestures.spread(lm!!, aspect)

@@ -159,8 +159,11 @@ class TestActivity : ComponentActivity() {
         view.invalidate()
     }
 
+    private var results: List<String> = emptyList()
+
     private fun done() {
         HandService.instance?.testSink = null
+        results = report()
         phase = Phase.DONE
         view.invalidate()
     }
@@ -171,12 +174,62 @@ class TestActivity : ComponentActivity() {
         val ver = packageManager.getPackageInfo(packageName, 0).versionName
         val f = File(getExternalFilesDir(null), "tests.csv")
         val head = if (f.exists()) "" else "time,run,phone,version,distance,turn,code,expected,got,pass,seconds,miss_px,strays,hand_size\n"
+        // the thumb's angle with Home and the hitchhiker, to tune the 35° rule from real hands
+        val got = r.got + if (step.expect == "HOME" || step.expect == "MAPS") " (thumb %.0f°)".format(Locale.US, svc?.lastThumbAngle ?: -1f) else ""
         val line = listOf(
             SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date()), run, Build.MODEL, ver,
-            "\"$distance\"", turn, step.code, step.expect.ifEmpty { step.kind.name }, "\"${r.got}\"",
+            "\"$distance\"", turn, step.code, step.expect.ifEmpty { step.kind.name }, "\"$got\"",
             if (r.pass) "PASS" else "FAIL", "%.1f".format(Locale.US, r.ms / 1000f), r.missPx, r.strays,
             "%.2f".format(Locale.US, svc?.lastSize ?: 0f)).joinToString(",")
         runCatching { f.appendText(head + line + "\n") }
+    }
+
+    /**
+     * The results page (Chat, Oct 25: the founder tests away from the computer): passed and missed, time per step, stray
+     * actions during the rest steps, thumb angles, and what fired in normal use in the half hour before the test. Kept as
+     * results-<run>.txt next to tests.csv, so it can be read later.
+     */
+    private fun report(): List<String> {
+        val dir = getExternalFilesDir(null)
+        val mine = runCatching { File(dir, "tests.csv").readLines().filter { it.split(",").getOrNull(1) == run } }.getOrDefault(emptyList())
+        // columns: time,run,phone,version,distance,turn,code,expected,got,pass,seconds,miss_px,strays,hand_size (got is quoted)
+        val rows = mine.map { cells(it) }.filter { it.size >= 14 }
+        val out = mutableListOf<String>()
+        out += summary()
+        if (rows.isNotEmpty()) {
+            val v = rows[0][3]; val dist = rows[0][4]
+            out += "Version $v, ${rows[0][2]}, hand ${dist.lowercase()}."
+            out += rows.joinToString("  ") { (if (it[9] == "PASS") "✓" else "✗") + it[6] + " " + it[10] + "s" }
+            val strays = rows.filter { it[6].startsWith("R") }.sumOf { it[12].toIntOrNull() ?: 0 }
+            out += "Stray actions while resting: $strays."
+            rows.filter { it[9] == "FAIL" }.forEach { out += "${it[6]} wanted ${it[7]}, saw ${it[8]}." }
+            rows.filter { it[8].contains("thumb") }.forEach { out += "${it[6]}: " + it[8].substringAfterLast("(").removeSuffix(")") }
+        }
+        // normal use in the 30 minutes before the test: which signs fired (the founder says which he didn't mean)
+        val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
+        val start = rows.firstOrNull()?.let { runCatching { fmt.parse(it[0])?.time }.getOrNull() }
+        if (start != null) {
+            val acts = setOf("tap", "page up", "page down", "page left", "page right", "back", "home", "cast", "sleep", "wake",
+                "volume up", "volume down", "hitchhiker", "horns", "bird", "vulcan", "loose", "thumb between")
+            val counts = runCatching { File(dir, "taps.csv").readLines() }.getOrDefault(emptyList()).mapNotNull { l ->
+                val c = l.split(","); val t = runCatching { fmt.parse(c[0].take(19))?.time }.getOrNull() ?: return@mapNotNull null
+                c.getOrNull(1)?.takeIf { t in (start - 30 * 60_000)..start && it in acts }
+            }.groupingBy { it }.eachCount()
+            out += "In the 30 minutes before: " + if (counts.isEmpty()) "nothing fired." else counts.entries.joinToString(", ") { "${it.key} ${it.value}" } + "."
+        }
+        runCatching { File(dir, "results-$run.txt").writeText(out.joinToString("\n") + "\n") }
+        return out
+    }
+
+    /** One tests.csv line into its cells; commas inside quotes stay in the cell. */
+    private fun cells(line: String): List<String> {
+        val out = mutableListOf<String>(); val cur = StringBuilder(); var quoted = false
+        for (ch in line) when {
+            ch == '"' -> quoted = !quoted
+            ch == ',' && !quoted -> { out += cur.toString(); cur.clear() }
+            else -> cur.append(ch)
+        }
+        out += cur.toString(); return out
     }
 
     /** Pass/fail counts of this run, read back from the file. */
@@ -339,9 +392,11 @@ class TestActivity : ComponentActivity() {
                 Phase.DONE -> {
                     var y = header(c, "SELF-TEST")
                     flap(c, "LANDED", y + 40 * d, false); y += 80 * d
-                    y += para(c, "Self-test done", 20 * d, y, width - 40 * d, tp(27f, OCEAN, j600), center = true) + 8 * d
-                    y += para(c, summary(), 20 * d, y, width - 40 * d, tp(15f, OCEAN, j400), center = true) + 12 * d
-                    para(c, "Saved on the phone. Tell Claude \"read the self-test\". Tap with your finger to go back to the start.", 20 * d, y, width - 40 * d, tp(13f, INK2, j400), center = true)
+                    y += para(c, "Self-test done", 20 * d, y, width - 40 * d, tp(24f, OCEAN, j600), center = true) + 6 * d
+                    val lines = results.ifEmpty { listOf(summary()) }
+                    y += para(c, lines[0], 20 * d, y, width - 40 * d, tp(15f, OCEAN, j600), center = true) + 8 * d
+                    for (l in lines.drop(1)) y += para(c, l, 20 * d, y, width - 40 * d, tp(12f, INK2, j400)) + 4 * d
+                    para(c, "Saved on the phone. Tell Claude \"read the self-test\". Tap with your finger to go back to the start.", 20 * d, y + 8 * d, width - 40 * d, tp(12f, INK2, j400), center = true)
                 }
                 Phase.READY, Phase.RUNNING, Phase.BETWEEN -> {
                     val shown = if (phase == Phase.BETWEEN) index - 1 else index
