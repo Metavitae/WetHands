@@ -4,7 +4,7 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- A library (MediaPipe) adds INTERNET; Handloft never goes online, so it is taken out ("no internet" must stay true). -->
+    <!-- A library adds INTERNET (it was in every build up to v0.37); Handloft never goes online, so it is taken out ("no internet" must stay true). -->
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
