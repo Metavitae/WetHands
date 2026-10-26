@@ -36,7 +36,12 @@ class TestActivity : ComponentActivity() {
     private val prefs by lazy { getSharedPreferences("test", Context.MODE_PRIVATE) }
     private lateinit var view: TestView
 
-    private enum class Phase { CHOOSE, COUNTDOWN, RUNNING, BETWEEN, PAUSED, DONE }
+    private enum class Phase { CHOOSE, COUNTDOWN, READY, RUNNING, BETWEEN, PAUSED, DONE }
+    /** Seconds to read each step before it counts (founder, Oct 25: steps left before he could read them, and the sign
+     *  still held from the step before failed the next one at once). Nothing the hand does while getting ready counts. */
+    private val readySeconds = 4
+    private var readyLeft = 0
+    private var readyRun = 0   // a pause and carry-on starts a new countdown; the old one's leftover tick is ignored
     private var phase = Phase.CHOOSE
     private var count = 0
     private var judge: TestPlan.Judge? = null
@@ -102,7 +107,7 @@ class TestActivity : ComponentActivity() {
                 count = 10; phase = Phase.COUNTDOWN; countdown()
             }
             Phase.COUNTDOWN -> { ui.removeCallbacksAndMessages(null); phase = Phase.CHOOSE; tick() }
-            Phase.RUNNING, Phase.BETWEEN -> { HandService.instance?.testSink = null; judge = null; phase = Phase.PAUSED }
+            Phase.READY, Phase.RUNNING, Phase.BETWEEN -> { HandService.instance?.testSink = null; judge = null; phase = Phase.PAUSED }
             Phase.PAUSED -> startStep()
             Phase.DONE -> { index = 0; phase = Phase.CHOOSE }
         }
@@ -120,14 +125,24 @@ class TestActivity : ComponentActivity() {
         val svc = HandService.instance
         if (svc == null || index >= TestPlan.STEPS.size) { phase = Phase.DONE; return }
         if (!svc.running) svc.startTracking()
-        val step = TestPlan.STEPS[index]
-        val w = svc.screenW; val h = svc.screenH
-        judge = TestPlan.Judge(step, SystemClock.uptimeMillis(), w, h.toFloat() / w)
-        note = ""
-        phase = Phase.RUNNING
+        note = ""; judge = null
+        phase = Phase.READY; readyLeft = readySeconds; readyRun++
         svc.testSink = { seen -> lastDot = seen.dot; if (phase == Phase.RUNNING) judge?.see(seen)?.let { finish(it) } }
-        buzz(20)
-        view.invalidate()
+        ready(readyRun)
+    }
+
+    /** "Get ready" countdown with the step's words on screen, then the step starts counting. */
+    private fun ready(run: Int) {
+        if (phase != Phase.READY || run != readyRun) return
+        if (readyLeft <= 0) {
+            val svc = HandService.instance ?: return
+            val w = svc.screenW; val h = svc.screenH
+            judge = TestPlan.Judge(TestPlan.STEPS[index], SystemClock.uptimeMillis(), w, h.toFloat() / w)
+            phase = Phase.RUNNING
+            buzz(20); view.invalidate(); return
+        }
+        view.invalidate(); readyLeft--
+        ui.postDelayed({ ready(run) }, 1000)
     }
 
     private fun finish(r: TestPlan.Result) {
@@ -326,7 +341,7 @@ class TestActivity : ComponentActivity() {
                     y += para(c, summary(), 20 * d, y, width - 40 * d, tp(15f, OCEAN, j400), center = true) + 12 * d
                     para(c, "Saved on the phone. Tell Claude \"read the self-test\". Tap with your finger to go back to the start.", 20 * d, y, width - 40 * d, tp(13f, INK2, j400), center = true)
                 }
-                Phase.RUNNING, Phase.BETWEEN -> {
+                Phase.READY, Phase.RUNNING, Phase.BETWEEN -> {
                     val shown = if (phase == Phase.BETWEEN) index - 1 else index
                     val step = TestPlan.STEPS.getOrNull(shown) ?: return
                     header(c, "STEP " + (shown + 1) + " OF " + total)
@@ -349,8 +364,13 @@ class TestActivity : ComponentActivity() {
                     val h = 160 * d
                     val ty = step.at?.y ?: 1f
                     val top = if (ty < 0.4f) height - h - 60 * d else 92 * d
-                    val stamp = if (phase == Phase.BETWEEN) (if (pass) "CLEARED" to SKY else "MISSED" to ORANGE) else "NOW BOARDING" to ORANGE
+                    val stamp = when (phase) {
+                        Phase.BETWEEN -> if (pass) "CLEARED" to SKY else "MISSED" to ORANGE
+                        Phase.READY -> "READY IN " + (readyLeft + 1) to SKY
+                        else -> "NOW BOARDING" to ORANGE
+                    }
                     ticket(c, top, h, "STEP", step.code, step.say, result.removePrefix("✓ ").removePrefix("✗ "), act = phase == Phase.RUNNING, stamp = stamp, titleSize = 19f)
+                    if (phase == Phase.READY) para(c, "Read it, get your hand ready. It starts after the countdown.", 20 * d, top + h + 12 * d, width - 40 * d, tp(13f, INK2, j400), center = true)
                     if (phase == Phase.RUNNING) para(c, "Tap with your finger to pause.", 20 * d, top + h + 12 * d, width - 40 * d, tp(13f, INK2, j400), center = true)
                 }
             }
