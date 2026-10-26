@@ -72,7 +72,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         const val OWNER_HOLD_MS = 1500L
         const val CLAIM_MS = 500L
         /** Any clear sign held CLAIM_MS takes charge (not only pointing: founder, Oct 25). Not the fist, a resting hand (it wakes only). */
-        val CLAIM_SIGNS = setOf("POINT", "PEACE", "OPEN", "THUMB", "THREE", "PINKY", "HORNS", "BIRD", "LOOSE")
+        val CLAIM_SIGNS = setOf("POINT", "PEACE", "OPEN", "THUMB", "THREE", "PINKY", "HORNS", "BIRD", "LOOSE", "HITCH")
         /** Rest after this long with no hand at all, then look at one picture every IDLE_GAP_MS. */
         const val IDLE_AFTER_MS = 3000L
         const val IDLE_GAP_MS = 100L
@@ -190,6 +190,9 @@ class HandService : AccessibilityService(), LifecycleOwner {
     private var birdMissSeen = false
     private var pinkyMissSeen = false
     private var looseMissSeen = false
+    private var thumbMissSeen = false
+    /** The thumb's angle when the last thumbs-up or hitchhiker was read (logged with Home and Maps, to tune the 35/55 rule). */
+    private var lastThumbAngle = -1f
 
     /**
      * Measure only (founder, Oct 25): the palm's shape (width, and the two wrist-to-knuckle sides, each over the palm's
@@ -423,7 +426,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         if (seen != null && lm == null) tooClose++
         val pinchNow = lm?.let { Gestures.pinch(it) }
         // Thumb on the index tip is a pinch with the middle finger up, not a victory sign (it made taps instead of pages).
-        var g = lm?.let { Gestures.classify(it) }?.let { if (it == "PEACE" && pinchNow!!.ratio < Pointer.PINCH_OFF) "OTHER" else it }
+        var g = lm?.let { Gestures.classify(it, aspect) }?.let { if (it == "PEACE" && pinchNow!!.ratio < Pointer.PINCH_OFF) "OTHER" else it }
         // The founder's personal signs count only on his phones (app setting "personal", switched on over adb); elsewhere
         // horns and the middle finger are nothing, and the Vulcan salute stays an open hand.
         if (g == "OPEN" && personal && Gestures.vulcan(Gestures.gaps(lm!!, aspect))) g = "VULCAN"
@@ -441,7 +444,14 @@ class HandService : AccessibilityService(), LifecycleOwner {
             if (!looseMissSeen) { looseMissSeen = true; main.post { record("loose missed", "", topApp, "read as $g; " + Gestures.fingerReport(lm)) } }
         } else looseMissSeen = false
         if (!personal && (g == "HORNS" || g == "BIRD")) g = "OTHER"
-        if (!personal && g == "LOOSE") g = "PINKY"   // elsewhere a thumb out doesn't matter: it is the volume sign
+        if (!personal && g == "LOOSE") g = "PINKY"
+        if (!personal && g == "HITCH") g = "FIST"     // elsewhere a sideways thumb stays what it was before: a fist
+        // a thumb out from a fist but between sideways and up (neither sign): written once per pose with its angle, to tune it
+        if (personal && lm != null && g == "OTHER" && Gestures.classify(lm, aspect) == "OTHER" && Gestures.thumbOut(lm) &&
+            Gestures.fingerReport(lm).split(" ").take(4).all { (it.toFloatOrNull() ?: 9f) < Gestures.EXTEND_RATIO }) {
+            if (!thumbMissSeen) { thumbMissSeen = true; main.post { record("thumb between", "", topApp, "angle %.0f°; ".format(Locale.US, Gestures.thumbAngle(lm, aspect)) + Gestures.fingerReport(lm)) } }
+        } else thumbMissSeen = false
+        if (lm != null && (g == "THUMB" || g == "HITCH")) lastThumbAngle = Gestures.thumbAngle(lm, aspect)   // elsewhere a thumb out doesn't matter: it is the volume sign
         // Two fingers held together (a cigarette, combing hair) are not a victory sign: written once per pose.
         if (g == "PEACE") {
             lastSpread = Gestures.spread(lm!!, aspect)
@@ -541,7 +551,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         }
         val app = topApp
         val ok = performGlobalAction(if (which == "BACK") AccessibilityService.GLOBAL_ACTION_BACK else AccessibilityService.GLOBAL_ACTION_HOME)
-        record(which.lowercase(), "", app, if (ok) "done" else "REFUSED")
+        record(which.lowercase(), "", app, (if (ok) "done" else "REFUSED") + if (which == "HOME") ", thumb %.0f°".format(Locale.US, lastThumbAngle) else "")
         buttons++
         sounds.play(if (which == "BACK") Sounds.S.BACK else Sounds.S.HOME)
         buzz()
@@ -558,7 +568,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
     }
 
     /** The founder's personal signs: horns = YouTube Music, Vulcan salute = Claude, middle finger = a choice of Meta's three apps,
-     *  hang loose = WhatsApp or the contacts. */
+     *  hang loose = WhatsApp or the contacts, hitchhiker = Google Maps. */
     private fun personalApp(sign: String) {
         val app = topApp
         val i = when (sign) {
@@ -566,12 +576,17 @@ class HandService : AccessibilityService(), LifecycleOwner {
             "VULCAN" -> packageManager.getLaunchIntentForPackage("com.anthropic.claude")
             "BIRD" -> Intent(this, PickerActivity::class.java)
             // hang loose: WhatsApp's chats on wifi, the contacts without it. Only the network state is read: no internet permission.
+            "HITCH" -> packageManager.getLaunchIntentForPackage("com.google.android.apps.maps")
             "LOOSE" -> if (onWifi()) packageManager.getLaunchIntentForPackage("com.whatsapp")
                 else Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CONTACTS)
             else -> null
         }
         val ok = i != null && runCatching { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
-        record(sign.lowercase(), "", app, (if (ok) "opened" else "NOT OPENED") + if (sign == "LOOSE") (if (onWifi()) " whatsapp (wifi)" else " contacts (no wifi)") else "")
+        val name = if (sign == "HITCH") "hitchhiker" else sign.lowercase()
+        record(name, "", app, (if (ok) "opened" else "NOT OPENED") + when (sign) {
+            "LOOSE" -> if (onWifi()) " whatsapp (wifi)" else " contacts (no wifi)"
+            "HITCH" -> " maps, thumb %.0f°".format(Locale.US, lastThumbAngle)
+            else -> "" })
         buttons++
         if (ok) sounds.play(Sounds.S.OPEN)
         buzz()

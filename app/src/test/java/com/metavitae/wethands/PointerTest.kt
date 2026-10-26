@@ -121,6 +121,12 @@ class PointerTest {
         assertEquals("FIST", Gestures.classify(hand(P(0.47f, 0.63f), P(0.43f, 0.66f), P(0.42f, 0.70f))))
     }
 
+    @Test fun hitchhikerIsTheSidewaysThumb() {
+        assertEquals("HITCH", Gestures.classify(hand(P(0.25f, 0.62f), P(0.32f, 0.63f), P(0.40f, 0.66f))))   // ~15° from level
+        assertEquals("OTHER", Gestures.classify(hand(P(0.27f, 0.50f), P(0.35f, 0.58f), P(0.42f, 0.65f))))   // ~45°: neither
+        assertEquals("THUMB", Gestures.classify(hand(P(0.39f, 0.45f), P(0.40f, 0.55f), P(0.42f, 0.65f))))   // ~81°: Home
+    }
+
     @Test fun briefOpenOrFistDoesNothing() {
         val p = Pointer()
         var t = 0L

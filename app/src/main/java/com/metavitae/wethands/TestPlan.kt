@@ -37,6 +37,7 @@ object TestPlan {
         Step("V1", Kind.SIGN, "Volume up: raise only your little finger and hold it a second, then move your hand up (it won't really change now).", expect = "VOL_UP"),
         Step("V2", Kind.SIGN, "Volume down: raise only your little finger and hold it a second, then move your hand down.", expect = "VOL_DOWN"),
         Step("L1", Kind.SIGN, "Hang loose: thumb and little finger out, the other three curled. Hold it 2 seconds (nothing opens now).", expect = "APP:LOOSE", personal = true),
+        Step("M1", Kind.SIGN, "Hitchhiker: a fist with the thumb pointing sideways. Hold it 2 seconds (nothing opens now).", expect = "APP:HITCH", personal = true),
         Step("R1", Kind.REST, "Rest: keep your hand in view, relaxed, like watching a video. Do nothing for 20 seconds.", seconds = 20),
         Step("R2", Kind.TAP_RELAX, "Tap the circle with the victory sign, then just relax your hand for 10 seconds.", P(0.5f, 0.4f), seconds = 10),
         Step("R3", Kind.REST, "Take your hand away and bring it back, twice, slowly. Nothing should happen. 20 seconds.", seconds = 20),

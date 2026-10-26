@@ -58,7 +58,8 @@ object Gestures {
         return sqrt(dx * dx + dy * dy + dz * dz)
     }
 
-    fun classify(lm: List<P>): String {
+    /** [aspect] = picture width / height, so the thumb's angle is measured in true proportion. */
+    fun classify(lm: List<P>, aspect: Float = 1f): String {
         val e = FINGERS.map { (knuckle, tip) -> d(lm[0], lm[tip]) / max(1e-6f, d(lm[0], lm[knuckle])) > EXTEND_RATIO }
         val n = e.count { it }
         return when {
@@ -71,7 +72,11 @@ object Gestures {
             e[0] && e[1] && !e[2] && !e[3] -> "PEACE"
             e[0] && e[1] && e[2] && !e[3] -> "THREE"
             n == 4 -> "OPEN"
-            n == 0 && thumbUp(lm) -> "THUMB"
+            // Hitchhiker (personal, founder Oct 25) vs thumbs-up (Home): by the thumb's angle (Chat's rule). Sideways within
+            // HITCH_DEG of level = hitchhiker; within THUMB_DEG of straight up = thumbs-up; in between = neither.
+            n == 0 && thumbOut(lm) && thumbAngle(lm, aspect) <= HITCH_DEG -> "HITCH"
+            n == 0 && thumbUp(lm) && thumbAngle(lm, aspect) >= THUMB_DEG -> "THUMB"
+            n == 0 && thumbOut(lm) && thumbAngle(lm, aspect) > HITCH_DEG -> "OTHER"
             n == 0 -> "FIST"
             loneLittle(lm) && thumbOut(lm) -> "LOOSE"
             loneLittle(lm) -> "PINKY"   // the ring finger half up too (founder, Oct 25: "doesn't recognize the pinky")
@@ -90,6 +95,12 @@ object Gestures {
     /** A first guess (Oct 25): every "loose missed" and "pinky missed" line logs thumbGap, to be set from real hands. */
     const val THUMB_OUT = 0.8f
     fun thumbOut(lm: List<P>): Boolean = thumbGap(lm) >= THUMB_OUT
+
+    /** The thumb's direction (its base joint to its tip) above level, in degrees: 0 = sideways, 90 = straight up or down. */
+    fun thumbAngle(lm: List<P>, aspect: Float = 1f): Float =
+        Math.toDegrees(kotlin.math.atan2(abs(lm[4].y - lm[2].y).toDouble(), (abs(lm[4].x - lm[2].x) * aspect).toDouble())).toFloat()
+    const val HITCH_DEG = 35f
+    const val THUMB_DEG = 55f
 
     /** Little finger fairly straight (1.3) and clearly straighter than the others, index and middle curled. */
     fun loneLittle(lm: List<P>): Boolean {
@@ -206,7 +217,7 @@ object Gestures {
     /** Distance between the two wrists, as a share of the picture's width (for the swap-hands test poses). */
     fun wristGap(a: List<P>, b: List<P>, aspect: Float): Float = hypot((a[0].x - b[0].x) * aspect, a[0].y - b[0].y)
 
-    private val SIGNS = setOf("POINT", "PEACE", "THREE", "THUMB", "OPEN", "HORNS", "BIRD", "VULCAN", "PINKY", "LOOSE")
+    private val SIGNS = setOf("POINT", "PEACE", "THREE", "THUMB", "OPEN", "HORNS", "BIRD", "VULCAN", "PINKY", "LOOSE", "HITCH")
 }
 
 
@@ -263,7 +274,7 @@ class Pointer(
     private val pinchHoldMs: Long = 150, private val pinchGapMs: Long = 400, private val sleepMs: Long = 2000, private val personalMs: Long = 2000,
 ) {
     /** Founder's personal signs (his phones only; HandService passes them only when switched on). Held [personalMs] (2 s, founder): action APP:<sign>. */
-    private val personal = setOf("HORNS", "BIRD", "VULCAN", "LOOSE")
+    private val personal = setOf("HORNS", "BIRD", "VULCAN", "LOOSE", "HITCH")
     companion object {
         /** Pinch closes below PINCH_ON (and the index reaches out past REACH), opens above PINCH_OFF. 0.25 in v0.9: pages were hard. */
         const val PINCH_ON = 0.30f
