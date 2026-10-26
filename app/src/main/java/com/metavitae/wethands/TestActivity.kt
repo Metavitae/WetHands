@@ -203,7 +203,8 @@ class TestActivity : ComponentActivity() {
         val f = File(getExternalFilesDir(null), "tests.csv")
         val head = if (f.exists()) "" else "time,run,phone,version,distance,turn,code,expected,got,pass,seconds,miss_px,strays,hand_size\n"
         // the thumb's angle with Home and the hitchhiker, to tune the 35° rule from real hands
-        val got = r.got + if (step.expect == "HOME" || step.expect == "MAPS") " (thumb %.0f°)".format(Locale.US, svc?.lastThumbAngle ?: -1f) else ""
+        val got = r.got + if (step.expect == "HOME" || step.expect == "MAPS") " (thumb %.0f°)".format(Locale.US, svc?.lastThumbAngle ?: -1f)
+            else if (step.expect == "ZOOM") " (thumb to index %.0f°)".format(Locale.US, svc?.lastLAngle ?: -1f) else ""
         val line = listOf(
             SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date()), run, Build.MODEL, ver,
             "\"$distance\"", turn, step.code, step.expect.ifEmpty { step.kind.name }, "\"$got\"",

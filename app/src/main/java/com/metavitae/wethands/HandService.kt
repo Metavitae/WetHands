@@ -32,6 +32,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.annotation.OptIn
 import android.hardware.camera2.CaptureRequest
 import android.util.Range
@@ -72,7 +73,10 @@ class HandService : AccessibilityService(), LifecycleOwner {
         const val OWNER_HOLD_MS = 1500L
         const val CLAIM_MS = 500L
         /** Any clear sign held CLAIM_MS takes charge (not only pointing: founder, Oct 25). Not the fist, a resting hand (it wakes only). */
-        val CLAIM_SIGNS = setOf("POINT", "PEACE", "OPEN", "THUMB", "THREE", "PINKY", "HORNS", "BIRD", "LOOSE", "HITCH")
+        /** Words of a full-screen / enlarge button and of its way back (Chat, Oct 26), English and Spanish, lower case. */
+        val BIG_WORDS = listOf("full screen", "fullscreen", "enlarge", "expand", "maximize", "maximise", "pantalla completa", "ampliar", "agrandar", "maximizar")
+        val SMALL_WORDS = listOf("exit full", "exit fullscreen", "minimize", "minimise", "collapse", "salir de pantalla completa", "reducir", "minimizar")
+        val CLAIM_SIGNS = setOf("POINT", "PEACE", "OPEN", "THUMB", "THREE", "PINKY", "HORNS", "BIRD", "LOOSE", "HITCH", "L")
         /** Rest after this long with no hand at all, then look at one picture every IDLE_GAP_MS. */
         const val IDLE_AFTER_MS = 3000L
         const val IDLE_GAP_MS = 100L
@@ -191,8 +195,10 @@ class HandService : AccessibilityService(), LifecycleOwner {
     private var pinkyMissSeen = false
     private var looseMissSeen = false
     private var thumbMissSeen = false
+    private var lMissSeen = false
     /** The thumb's angle when the last thumbs-up or hitchhiker was read (logged with Home and Maps, to tune the 35/55 rule). */
     var lastThumbAngle = -1f; private set
+    var lastLAngle = -1f; private set
 
     /**
      * Measure only (founder, Oct 25): the palm's shape (width, and the two wrist-to-knuckle sides, each over the palm's
@@ -451,6 +457,11 @@ class HandService : AccessibilityService(), LifecycleOwner {
             if (!thumbMissSeen) { thumbMissSeen = true; main.post { record("thumb between", "", topApp, "angle %.0f°; ".format(Locale.US, Gestures.thumbAngle(lm, aspect)) + Gestures.fingerReport(lm)) } }
         } else thumbMissSeen = false
         if (lm != null && (g == "THUMB" || g == "HITCH")) lastThumbAngle = Gestures.thumbAngle(lm, aspect)
+        // the L: its thumb-to-index angle kept for the log; a point with the thumb out that is not an L written once per pose
+        if (lm != null && g == "L") lastLAngle = Gestures.thumbIndexAngle(lm, aspect)
+        if (lm != null && g == "POINT" && Gestures.thumbGap(lm) >= 0.6f) {
+            if (!lMissSeen) { lMissSeen = true; main.post { record("L missed", "", topApp, "thumb to index %.0f°; ".format(Locale.US, Gestures.thumbIndexAngle(lm, aspect)) + Gestures.fingerReport(lm)) } }
+        } else if (g != "POINT") lMissSeen = false
         // Two fingers held together (a cigarette, combing hair) are not a victory sign: written once per pose.
         if (g == "PEACE") {
             lastSpread = Gestures.spread(lm!!, aspect)
@@ -466,7 +477,8 @@ class HandService : AccessibilityService(), LifecycleOwner {
         val gain = Gestures.reach(sizeAvg)
         val pin = pinchNow?.let { it.copy(point = Gestures.toScreen(it.point, clamp = false, gain = gain)) }
         lm?.let { main.post { meter(it[9], now) } } ?: if (now - followedAt > 3000 && meterAt != null) main.post { meter(null, now) } else Unit
-        val out = pointer.frame(g, lm?.let { Gestures.toScreen(it[8], gain = gain) }, now, pin, lm?.get(9)?.y, lm?.let { Gestures.handSize(it) } ?: 0f)
+        var out = pointer.frame(g, lm?.let { Gestures.toScreen(it[8], gain = gain) }, now, pin, lm?.get(9)?.y, lm?.let { Gestures.handSize(it) } ?: 0f)
+        if (out.action == "ZOOM") out = out.copy(action = if (zoomNextBig()) "ZOOM_BIG" else "ZOOM_SMALL")
         handView?.set(seen, if (seen == null) "no hand" else (g ?: "ignored") + (if (lm != null) "  V %.0f°".format(Locale.US, Gestures.spread(lm, aspect)) else "") +
             (if (lm != null && (g == "OPEN" || g == "VULCAN")) Gestures.gaps(lm, aspect).let { "  %.0f/%.0f/%.0f".format(Locale.US, it.first, it.second, it.third) } else "") +
             "  x%.1f".format(Locale.US, gain) + if (pointer.asleep) "  zz" else "")
@@ -475,7 +487,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
             dot?.show(if (out.action == "MAPS" && mapsIntent() == null) out.copy(action = null) else out)
             // Self-test running: only report what was understood; nothing is really tapped, paged or pressed.
             testSink?.let { sink ->
-                val action = when { out.tap != null -> "TAP"; out.flick != null -> out.flick; else -> out.action }
+                val action = when { out.tap != null -> "TAP"; out.flick != null -> out.flick; out.action?.startsWith("ZOOM") == true -> "ZOOM"; else -> out.action }
                 // except the volume: it really changes, so the self-test can see that "down" goes down (Oct 26); the test puts it back
                 if (action == "VOL_UP" || action == "VOL_DOWN") button(action)
                 sink(TestPlan.Seen(now, if (out.look == Pointer.Look.HIDDEN) null else P(out.x, out.y), action, out.tap,
@@ -544,6 +556,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         if (which == "CAST") { caster.toggle(); sounds.play(Sounds.S.CAST); buzz(); return }
         if (which.startsWith("APP:")) { personalApp(which.removePrefix("APP:")); return }
         if (which == "MAPS") { maps(); return }
+        if (which.startsWith("ZOOM_")) { zoom(which == "ZOOM_BIG"); return }
         if (which.startsWith("VOL_")) {   // the lone little finger: media volume one notch, with the phone's own volume bar
             val up = which == "VOL_UP"
             getSystemService(AudioManager::class.java).adjustStreamVolume(AudioManager.STREAM_MUSIC,
@@ -613,6 +626,57 @@ class HandService : AccessibilityService(), LifecycleOwner {
         buttons++
         if (ok) sounds.play(Sounds.S.OPEN)
         buzz()
+    }
+
+    /** The L (founder, Oct 26): big or small, each L the opposite of the last one in the same app; a new app starts with big. */
+    private var zoomApp = ""
+    private var zoomBig = false
+    private fun zoomNextBig(): Boolean = topApp != zoomApp || !zoomBig
+
+    /**
+     * The app's own full-screen / enlarge button (English and Spanish words, read from the screen like the Cast screen),
+     * tapped; when the app shows none (photos, maps, web pages), two fingers spread apart (big) or pinch together (small)
+     * around the middle of the screen.
+     */
+    private fun zoom(big: Boolean) {
+        val app = topApp
+        zoomApp = app; zoomBig = big
+        val found = labelled(if (big) BIG_WORDS else SMALL_WORDS, if (big) SMALL_WORDS else emptyList())
+        val how = if (found != null && found.second.performAction(AccessibilityNodeInfo.ACTION_CLICK)) "button \"${found.first}\""
+            else { spread(big); "zoom gesture" }
+        record(if (big) "big" else "small", "", app, how + ", thumb to index %.0f°".format(Locale.US, lastLAngle))
+        buttons++
+        sounds.play(if (big) Sounds.S.PAGE_UP else Sounds.S.PAGE_DOWN)
+        buzz()
+    }
+
+    /** The first clickable thing on screen whose words contain one of [words] and none of [not]: (its words, the node). */
+    private fun labelled(words: List<String>, not: List<String>): Pair<String, AccessibilityNodeInfo>? {
+        val roots = runCatching { windows.mapNotNull { it.root } }.getOrDefault(emptyList()) + listOfNotNull(rootInActiveWindow)
+        val todo = ArrayDeque(roots)
+        var looked = 0
+        while (todo.isNotEmpty() && looked < 3000) {
+            val n = todo.removeFirst(); looked++
+            val said = listOfNotNull(n.contentDescription, n.text).joinToString(" ").lowercase(Locale.ROOT)
+            if (said.isNotEmpty() && words.any { it in said } && not.none { it in said }) {
+                var c: AccessibilityNodeInfo? = n
+                while (c != null && !c.isClickable) c = c.parent
+                if (c != null) return said.take(40) to c
+            }
+            for (i in 0 until n.childCount) n.getChild(i)?.let { todo.addLast(it) }
+        }
+        return null
+    }
+
+    /** Two fingers from near the middle out to 30% of the width each way (big), or the reverse (small), in 0.4 s. */
+    private fun spread(big: Boolean) {
+        val cx = screenW / 2f; val cy = screenH / 2f
+        val near = screenW * 0.06f; val far = screenW * 0.30f
+        fun finger(dir: Float): GestureDescription.StrokeDescription {
+            val (a, b) = if (big) near to far else far to near
+            return GestureDescription.StrokeDescription(Path().apply { moveTo(cx + dir * a, cy + dir * a); lineTo(cx + dir * b, cy + dir * b) }, 0, 400)
+        }
+        dispatchGesture(GestureDescription.Builder().addStroke(finger(-1f)).addStroke(finger(1f)).build(), null, null)
     }
 
     private fun onWifi(): Boolean = runCatching {

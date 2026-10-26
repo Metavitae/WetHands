@@ -33,7 +33,7 @@ import kotlin.math.min
  * The centre never moves off the tap spot.
  */
 class StarView(c: Context) : View(c) {
-    enum class Sign { VICTORY, PINCH, OPEN, THUMB, THREE, WAKE }
+    enum class Sign { VICTORY, PINCH, OPEN, THUMB, THREE, WAKE, BIG, SMALL }
 
     private val size = 56f * resources.displayMetrics.density
     private val k = size / 400f                          // design units -> pixels
@@ -143,6 +143,8 @@ class StarView(c: Context) : View(c) {
             o.action == "BACK" -> { sign = Sign.OPEN; signAt = now }
             o.action == "HOME" -> { sign = Sign.THUMB; signAt = now }
             o.action == "CAST" -> { sign = Sign.THREE; signAt = now }
+            o.action == "ZOOM_BIG" -> { sign = Sign.BIG; signAt = now }
+            o.action == "ZOOM_SMALL" -> { sign = Sign.SMALL; signAt = now }
             o.action?.startsWith("APP:") == true || o.action == "MAPS" -> { sign = Sign.THREE; signAt = now }   // an app opens: the star departs and returns
         }
         postInvalidateOnAnimation()
@@ -336,6 +338,22 @@ class StarView(c: Context) : View(c) {
                 }
                 star(canvas); core(canvas); canvas.restore()
                 if (p in 0.4f..0.95f) core(canvas, 0.6f, 160)     // keep the tap spot marked while the star is away
+            }
+            Sign.BIG, Sign.SMALL -> {  // the L (Chat, Oct 26): grows to 1.4 (big) or shrinks to 0.7 (small), eight ticks fly out or in, settles in 0.4 s
+                val big = s == Sign.BIG
+                val p = (a / 0.4f).coerceIn(0f, 1f)
+                val peak = if (big) 0.4f else -0.3f
+                val sc = 1 + peak * (if (p < 0.5f) ease(p / 0.5f) else 1 - ease((p - 0.5f) / 0.5f))
+                val tk = (if (big) p else 1 - p)
+                val r0 = 190f + 150f * tk; val alpha = (255 * (1 - seg(p, 0.6f, 1f))).toInt()
+                if (alpha > 0) for (i in 0 until 8) {
+                    val ang = Math.toRadians(i * 45.0 + 22.5); val cx = kotlin.math.cos(ang).toFloat(); val cy = kotlin.math.sin(ang).toFloat()
+                    for ((col, w) in listOf(NAVY to 20f, ORANGE to 11f)) {
+                        line.color = col; line.alpha = alpha; line.strokeWidth = w
+                        canvas.drawLine(cx * r0, cy * r0, cx * (r0 + 40f), cy * (r0 + 40f), line)
+                    }
+                }
+                canvas.save(); canvas.scale(sc, sc); star(canvas); canvas.restore(); core(canvas)
             }
             Sign.WAKE -> { lockedStar(canvas, true, 0f) }   // drawn in onDraw; never reaches here
         }

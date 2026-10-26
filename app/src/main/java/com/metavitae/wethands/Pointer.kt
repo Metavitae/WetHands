@@ -63,6 +63,7 @@ object Gestures {
         val e = FINGERS.map { (knuckle, tip) -> d(lm[0], lm[tip]) / max(1e-6f, d(lm[0], lm[knuckle])) > EXTEND_RATIO }
         val n = e.count { it }
         return when {
+            e[0] && !e[1] && !e[2] && !e[3] && lShape(lm, aspect) -> "L"   // big/small screen (founder, Oct 26): the star still follows it
             e[0] && !e[1] && !e[2] && !e[3] -> "POINT"
             e[0] && !e[1] && !e[2] && e[3] -> "HORNS"          // personal sign (index and little finger up)
             !e[0] && e[1] && !e[2] && !e[3] -> "BIRD"          // personal sign (middle finger up)
@@ -99,6 +100,19 @@ object Gestures {
     /** The thumb's direction (its base joint to its tip) above level, in degrees: 0 = sideways, 90 = straight up or down. */
     fun thumbAngle(lm: List<P>, aspect: Float = 1f): Float =
         Math.toDegrees(kotlin.math.atan2(abs(lm[4].y - lm[2].y).toDouble(), (abs(lm[4].x - lm[2].x) * aspect).toDouble())).toFloat()
+    /** The angle between the thumb (base joint to tip) and the index (knuckle to tip), on the true-proportion picture. */
+    fun thumbIndexAngle(lm: List<P>, aspect: Float = 1f): Float {
+        val tx = (lm[4].x - lm[2].x) * aspect; val ty = lm[4].y - lm[2].y
+        val ix = (lm[8].x - lm[5].x) * aspect; val iy = lm[8].y - lm[5].y
+        val c = (tx * ix + ty * iy) / max(1e-6f, hypot(tx, ty) * hypot(ix, iy))
+        return Math.toDegrees(kotlin.math.acos(c.coerceIn(-1f, 1f).toDouble())).toFloat()
+    }
+    /** The L (Chat, Oct 26): index up, thumb stretched well out (tip 0.8 hand from the middle knuckle) at 70-110° from the index.
+     *  A relaxed point with the thumb loosely out sits nearer the index (or less far out) and stays POINT. */
+    fun lShape(lm: List<P>, aspect: Float = 1f): Boolean =
+        thumbOut(lm) && thumbIndexAngle(lm, aspect) in L_MIN_DEG..L_MAX_DEG
+    const val L_MIN_DEG = 70f
+    const val L_MAX_DEG = 110f
     const val HITCH_DEG = 35f
     const val THUMB_DEG = 55f
 
@@ -217,7 +231,7 @@ object Gestures {
     /** Distance between the two wrists, as a share of the picture's width (for the swap-hands test poses). */
     fun wristGap(a: List<P>, b: List<P>, aspect: Float): Float = hypot((a[0].x - b[0].x) * aspect, a[0].y - b[0].y)
 
-    private val SIGNS = setOf("POINT", "PEACE", "THREE", "THUMB", "OPEN", "HORNS", "BIRD", "VULCAN", "PINKY", "LOOSE", "HITCH")
+    private val SIGNS = setOf("POINT", "PEACE", "THREE", "THUMB", "OPEN", "HORNS", "BIRD", "VULCAN", "PINKY", "LOOSE", "HITCH", "L")
 }
 
 
@@ -271,7 +285,7 @@ class Pointer(
     private val holdMs: Long = 200, private val rearmMs: Long = 200, private val hideMs: Long = 600,
     private val lookBackMs: Long = 150, private val signMs: Long = 500, private val backMs: Long = 1500, private val castMs: Long = 1500, private val deadZone: Float = 0.004f,
     private val dragLostMs: Long = 250, private val quietMs: Long = 1500,
-    private val pinchHoldMs: Long = 150, private val pinchGapMs: Long = 400, private val sleepMs: Long = 2000, private val personalMs: Long = 2000,
+    private val pinchHoldMs: Long = 150, private val zoomMs: Long = 1500, private val pinchGapMs: Long = 400, private val sleepMs: Long = 2000, private val personalMs: Long = 2000,
 ) {
     /** Founder's personal signs (his phones only; HandService passes them only when switched on). Held [personalMs] (2 s, founder): action APP:<sign>. */
     private val personal = setOf("HORNS", "BIRD", "VULCAN", "LOOSE")
@@ -289,6 +303,8 @@ class Pointer(
         const val FLICK_MOVE = 0.10f
         /** Volume mode: the lone little finger held this long, then each move of VOL_STEP up or down = one notch. */
         const val VOL_HOLD_MS = 1000L
+        /** The L counts only while the star stays within this (screen share) for the whole 1.5 s hold. */
+        const val ZOOM_STILL = 0.03f
         /** One notch = this share of the hand (wrist to middle knuckle), measured on the raw picture (Oct 26: the old
          *  height was the curled index tip on the screen scale, boosted by reach up to 4x and stopped at the bottom edge,
          *  so a low hand could not go down and small shakes ran up). The same real move at any distance. */
@@ -303,7 +319,7 @@ class Pointer(
         const val VOL_HYST = 0.25f
     }
     enum class Look { HIDDEN, POINTING, WAITING, ARMED, TAPPED, DRAGGING, ASLEEP, VOLUME }
-    /** flick = UP, DOWN, LEFT or RIGHT: one page that way. action = BACK, HOME, CAST, SLEEP, WAKE, VOL_UP or VOL_DOWN. */
+    /** flick = UP, DOWN, LEFT or RIGHT: one page that way. action = BACK, HOME, CAST, SLEEP, WAKE, VOL_UP, VOL_DOWN or ZOOM (the L). */
     data class Out(val x: Float, val y: Float, val look: Look, val tap: P?, val action: String? = null, val flick: String? = null)
 
     private var x = 0.5f; private var y = 0.5f
@@ -339,6 +355,7 @@ class Pointer(
     private var volStep = VOL_STEP
     private var volStillY = 0f
     private var volStillSince = 0L
+    private var lX = 0f; private var lY = 0f
 
     /** Awake again (watching was switched off and on). */
     fun wake() { asleep = false; fistSince = -1; fistDone = false }
@@ -427,7 +444,9 @@ class Pointer(
         // After Back or Home: armed again by any other clear sign (a quick fist counts), not only pointing (founder, Oct 25:
         // "it keeps on waiting for an index first"). Holding the same sign, or a relaxed hand (OTHER), stays locked.
         if (gesture != null && gesture != "OTHER" && gesture != lockedBy) actionLock = false
-        if (gesture != sign) { sign = gesture; signSince = now; signDone = false }
+        if (gesture != sign) { sign = gesture; signSince = now; signDone = false; lX = x; lY = y }
+        // The L only counts while the star is quiet: a move restarts its count (pointing with the thumb out must never zoom)
+        else if (gesture == "L" && hypot(x - lX, y - lY) > ZOOM_STILL) { signSince = now; lX = x; lY = y }
         else if (!signDone && !actionLock && now - max(signSince, quietUntil) >= (if (gesture == "OPEN") backMs else signMs) && (gesture == "OPEN" || gesture == "THUMB")) {
             signDone = true; actionLock = true; lockedBy = gesture
             action = if (gesture == "OPEN") "BACK" else "HOME"
@@ -441,6 +460,11 @@ class Pointer(
         else if (!signDone && gesture == "HITCH" && now - max(signSince, quietUntil) >= personalMs) {   // held 2 s like the personal signs
             signDone = true
             action = "MAPS"
+            quietUntil = now + quietMs
+        }
+        else if (!signDone && gesture == "L" && now - max(signSince, quietUntil) >= zoomMs) {
+            signDone = true
+            action = "ZOOM"
             quietUntil = now + quietMs
         }
         else if (!signDone && gesture == "THREE" && now - max(signSince, quietUntil) >= castMs) {
@@ -477,13 +501,13 @@ class Pointer(
         peaceSince = -1
         if (notPeaceSince < 0) notPeaceSince = now
         if (now - notPeaceSince >= rearmMs) armed = true
-        if (gesture == "POINT") {
+        if (gesture == "POINT" || gesture == "L") {
             val sx = fx.filter(tip.x, now); val sy = fy.filter(tip.y, now)
             if (!hasDot) { x = sx; y = sy; hasDot = true }
             else if (hypot(sx - x, sy - y) >= deadZone) { x = sx; y = sy }
             recent.addLast(Triple(now, x, y))
             while (recent.size > 2 && now - recent.first().first > 1000) recent.removeFirst()
-            return Out(x, y, Look.POINTING, null)
+            return Out(x, y, Look.POINTING, null, action)
         }
         return Out(x, y, if (hasDot) Look.WAITING else Look.HIDDEN, null, action)
     }

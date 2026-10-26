@@ -365,6 +365,33 @@ class PointerTest {
         assertEquals("HORNS", Gestures.classify(fingers(listOf(true, false, false, true)).toMutableList().also { it[4] = P(0.26f, 0.55f) }))
     }
 
+    /** Index up, the thumb from its base (0.42, 0.7) out [deg] degrees from the index (0 = along it, 90 = straight out to the side). */
+    private fun pointWithThumb(deg: Double, len: Float = 0.17f) = fingers(listOf(true, false, false, false)).toMutableList().also {
+        val a = Math.toRadians(deg)
+        it[2] = P(0.42f, 0.7f)
+        it[3] = P((0.42 - len / 2 * kotlin.math.sin(a)).toFloat(), (0.7 - len / 2 * kotlin.math.cos(a)).toFloat())
+        it[4] = P((0.42 - len * kotlin.math.sin(a)).toFloat(), (0.7 - len * kotlin.math.cos(a)).toFloat())
+    }
+
+    @Test fun lNeedsTheThumbStraightOutToTheSide() {
+        assertEquals("L", Gestures.classify(pointWithThumb(90.0)))
+        assertEquals("L", Gestures.classify(pointWithThumb(75.0)))
+        assertEquals("POINT", Gestures.classify(pointWithThumb(40.0)))   // a relaxed point, thumb loosely out
+        assertEquals("POINT", Gestures.classify(fingers(listOf(true, false, false, false)).toMutableList().also { it[4] = P(0.47f, 0.6f) }))   // thumb tucked
+        assertEquals("POINT", Gestures.classify(pointWithThumb(90.0, len = 0.06f)))   // thumb only a little out
+    }
+
+    @Test fun lHeldStillZoomsOnceAndMovingNever() {
+        val still = Pointer(); val fired = mutableListOf<String>()
+        for (t in 0L..3000L step 33) still.frame("L", P(0.5f, 0.5f), t).action?.let { fired += it }
+        assertEquals(listOf("ZOOM"), fired)
+        val moving = Pointer(); fired.clear()
+        for (t in 0L..3000L step 33) moving.frame("L", P(0.2f + t / 6000f, 0.5f), t).action?.let { fired += it }
+        assertEquals(emptyList<String>(), fired)
+        val o = Pointer().frame("L", P(0.3f, 0.4f), 0)
+        assertEquals(Pointer.Look.POINTING, o.look)   // the star still follows an L
+    }
+
     @Test fun volumeModeHasItsOwnLook() {
         val p = Pointer()
         var o = p.frame("PINKY", P(0.5f, 0.5f), 0)

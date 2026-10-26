@@ -135,6 +135,13 @@ h2::after{content:"";flex:1;height:1px;background:var(--navy);opacity:.35}
   transform-origin:50% 100%;transform:rotateX(-50deg) rotate(-45deg) scale(calc(.2 + var(--p) * .8));opacity:min(1,calc(var(--p) * 2))}
 #s9 .pin::after{content:"";position:absolute;left:7px;top:7px;width:8px;height:8px;border-radius:50%;background:var(--paper)}
 
+#s10 .mover{transform:translateX(calc(var(--p) * -40px))}
+#s10 .pop img{height:84%}
+#s10 .win{position:absolute;right:14px;top:22px;width:64px;height:44px;border-radius:6px;background:var(--cream);box-shadow:0 0 0 2px var(--navy);
+  transform-origin:100% 0;transform:translateZ(2px) scale(calc(.45 + var(--p) * .75))}
+#s10 .win::before{content:"";position:absolute;left:8%;top:12%;width:84%;height:62%;border-radius:3px;background:var(--sky)}
+#s10 .win::after{content:"";position:absolute;left:8%;bottom:10%;width:40%;height:4px;border-radius:2px;background:var(--orange)}
+#s10 .zword{position:absolute;right:10px;top:132px;font-size:9px;letter-spacing:.2em}
 .note{background:var(--navy);color:#fff;border-radius:14px;padding:14px 16px;margin-top:20px;font-size:14px;line-height:1.5}
 .note b{font-weight:500;letter-spacing:.14em;font-size:12px;display:block;color:var(--orange);margin-bottom:4px}
 .list{margin:0;padding:0;list-style:none;counter-reset:s}
@@ -157,7 +164,7 @@ footer{text-align:center;font-size:10.5px;letter-spacing:.24em;margin-top:26px;o
 
 <p class="intro">Welcome aboard. Stand your phone up, step back up to an arm's length, and let your hand do the flying. Each page below pops up: pull the tabs, press the button and turn the wheel to see how each sign moves.</p>
 
-<h2>THE NINE SIGNS</h2>
+<h2>THE TEN SIGNS</h2>
 
 <section class="spread" id="s1">
   <div class="scene"><div class="page">
@@ -265,6 +272,18 @@ footer{text-align:center;font-size:10.5px;letter-spacing:.24em;margin-top:26px;o
   <div class="words"><div><div class="nick"><span class="num">9</span>GROUND TRANSPORT</div>
     <div class="what">Make a fist and point your thumb to the side, as if asking for a ride. Hold it for two seconds. Your maps app opens.</div>
     <div class="does">Hold still. A thumb pointing up is Home.</div></div><span class="pill">HOLD 2 S</span></div>
+</section>
+
+<section class="spread" id="s10">
+  <div class="scene"><div class="page">
+    <div class="port" style="background:#1E4D63"><div class="blk" style="left:-6%;top:56%;width:112%;height:50%;background:var(--sky);opacity:.4"></div><div class="grid"></div></div>
+    <div class="win" aria-hidden="true"></div><div class="zword">WINDOW SEAT</div>
+    <div class="mover"><div class="shadow"></div><div class="pop"><img src="img/lsign.webp" alt="Index finger up and thumb stretched out to the side, like an L"><svg class="pstar" viewBox="0 0 400 400" aria-hidden="true"></svg><div class="tab"></div></div></div>
+  </div></div>
+  <div class="mech"><span class="hint">ZOOM</span><div class="track x"><button class="knob" role="slider" aria-label="Make the picture big" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">ZOOM</button></div></div>
+  <div class="words"><div><div class="nick"><span class="num">10</span>BIG SCREEN</div>
+    <div class="what">Point your finger up and stretch your thumb out to the side, like an L. Hold it for a second and a half. The picture goes big. Do it again to go back.</div>
+    <div class="does">Pointing with your thumb tucked in does nothing.</div></div><span class="pill">HOLD 1.5 S</span></div>
 </section>
 
 <div class="note"><b>AT REST</b>A quick fist does nothing. Rest your hand any time; the star waits for you.</div>
