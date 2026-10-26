@@ -160,6 +160,9 @@ class HandService : AccessibilityService(), LifecycleOwner {
             return hands.indices.filter { ok(it) || d(it) < 0.12f }.minByOrNull { d(it) }?.takeIf { d(it) < 0.25f }
         }
         // While asleep either hand may wake it with the fist: waking with the other hand is the swap (founder, Oct 25).
+        // One hand alone and not tiny: it takes charge at once, whatever sign it makes (founder, Oct 25: signs worked
+        // better after pointing first, and they shouldn't need that). Pointing for CLAIM_MS is only for two hands, or a far one.
+        if (hands.size == 1 && ok(0) && Gestures.handSize(hands[0]) >= 0.06f) { claimAt = null; return 0 }
         val c = hands.indices.filter { ok(it) || pointer.asleep }.filter { val g = Gestures.classify(hands[it]); (g == "POINT" && ok(it)) || (pointer.asleep && g == "FIST") }
             .minByOrNull { i -> claimAt?.let { kotlin.math.hypot(hands[i][0].x - it.x, hands[i][0].y - it.y) } ?: 0f }
         if (c == null) { claimAt = null; return null }
@@ -176,6 +179,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
     private var claimAt: P? = null; private var claimSince = 0L
     /** Left/right label of the hand whose fist is waking it: if it isn't the chosen one, waking swaps hands. */
     private var wakeLabel = ""
+    private var birdMissSeen = false
 
     /**
      * Measure only (founder, Oct 25): the palm's shape (width, and the two wrist-to-knuckle sides, each over the palm's
@@ -407,6 +411,10 @@ class HandService : AccessibilityService(), LifecycleOwner {
         // The founder's personal signs count only on his phones (app setting "personal", switched on over adb); elsewhere
         // horns and the middle finger are nothing, and the Vulcan salute stays an open hand.
         if (g == "OPEN" && personal && Gestures.vulcan(Gestures.gaps(lm!!, aspect))) g = "VULCAN"
+        // a middle finger up that still wasn't read as one: written once per pose, to tune it
+        if (personal && lm != null && g == "OTHER" && lm[12].y < minOf(lm[8].y, lm[16].y, lm[20].y) - 0.5f * Gestures.handSize(lm)) {
+            if (!birdMissSeen) { birdMissSeen = true; main.post { record("bird missed", "", topApp, Gestures.fingerReport(lm)) } }
+        } else birdMissSeen = false
         if (!personal && (g == "HORNS" || g == "BIRD")) g = "OTHER"
         // Two fingers held together (a cigarette, combing hair) are not a victory sign: written once per pose.
         if (g == "PEACE") {

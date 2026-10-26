@@ -71,8 +71,19 @@ object Gestures {
             n == 4 -> "OPEN"
             n == 0 && thumbUp(lm) -> "THUMB"
             n == 0 -> "FIST"
+            loneMiddle(lm) -> "BIRD"   // index and ring only half bent (founder, Oct 25: the middle finger was missed most times)
             else -> "OTHER"
         }
+    }
+
+    /** Each finger's tip-to-wrist over knuckle-to-wrist (straight above 1.35), for the log. */
+    fun fingerReport(lm: List<P>): String = FINGERS.joinToString(" ") { (k, t) -> "%.2f".format(java.util.Locale.US, d(lm[0], lm[t]) / max(1e-6f, d(lm[0], lm[k]))) }
+
+    /** Middle finger straight and clearly the tallest: its tip at least 1.25 times as far from the wrist as any other finger's. */
+    fun loneMiddle(lm: List<P>): Boolean {
+        val t = listOf(8, 12, 16, 20).map { d(lm[0], lm[it]) }
+        val straight = d(lm[0], lm[12]) / max(1e-6f, d(lm[0], lm[9])) > EXTEND_RATIO
+        return straight && t[1] >= 1.25f * maxOf(t[0], t[2], t[3])
     }
 
     /**
