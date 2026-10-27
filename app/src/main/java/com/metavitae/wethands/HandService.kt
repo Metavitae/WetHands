@@ -69,6 +69,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
     companion object {
         const val TAG = "WetHands"
         private const val STOP = "com.metavitae.wethands.STOP"
+        private const val TRY = "com.metavitae.wethands.TRY"
         /** The hand in charge keeps control this long after it was last seen; then a hand must point [CLAIM_MS] to take over. */
         const val OWNER_HOLD_MS = 1500L
         const val CLAIM_MS = 500L
@@ -250,10 +251,22 @@ class HandService : AccessibilityService(), LifecycleOwner {
         override fun onReceive(c: Context, i: Intent) = stopTracking()
     }
 
+    /**
+     * Test door for CC over adb (Oct 27): `am broadcast -a com.metavitae.wethands.TRY --es sign ZOOM_BIG` fires a sign as if
+     * the hand made it. Only the shell can send it (it holds DUMP, apps can't), so no other app can drive the phone.
+     */
+    private val tryReceiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            if (screenW <= 1) getSystemService(WindowManager::class.java).currentWindowMetrics.bounds.let { screenW = it.width(); screenH = it.height() }
+            i.getStringExtra("sign")?.let { button(it) }
+        }
+    }
+
     override fun onServiceConnected() {
         instance = this
         registry.currentState = Lifecycle.State.CREATED
         registerReceiver(stopReceiver, IntentFilter(STOP), Context.RECEIVER_NOT_EXPORTED)
+        registerReceiver(tryReceiver, IntentFilter(TRY), android.Manifest.permission.DUMP, null, Context.RECEIVER_EXPORTED)
         caster.start()
         sounds.prepare()
         Log.i(TAG, "service connected")
@@ -286,6 +299,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
     override fun onDestroy() {
         stopTracking()
         runCatching { unregisterReceiver(stopReceiver) }
+        runCatching { unregisterReceiver(tryReceiver) }
         caster.stop()
         sounds.release()
         if (registry.currentState.isAtLeast(Lifecycle.State.CREATED)) registry.currentState = Lifecycle.State.DESTROYED
@@ -604,7 +618,14 @@ class HandService : AccessibilityService(), LifecycleOwner {
             val front = rootInActiveWindow?.packageName?.toString() ?: topApp
             val launcher = packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName
             when {
-                front == launcher -> record("home", "", from, (if (tries == 0) "ok" else "retried $tries") + "; $nums")
+                front == launcher -> {
+                    record("home", "", from, (if (tries == 0) "ok" else "retried $tries") + "; $nums")
+                    // POCO Oct 27: "ok" at 0.6 s, then Xiaomi's app search (com.mi.appfinder) was in front 0.8 s later
+                    main.postDelayed({
+                        val later = rootInActiveWindow?.packageName?.toString() ?: topApp
+                        if (later != launcher) record("home", "", from, "AFTER HOME $later opened (1.5 s)")
+                    }, 900)
+                }
                 tries < 2 -> home(from, tries + 1, nums)
                 else -> record("home", "", from, "failed" + (if (!ok) " (REFUSED)" else "") + ", in front: $front; $nums")
             }
@@ -750,30 +771,41 @@ class HandService : AccessibilityService(), LifecycleOwner {
     }
 
     /**
-     * The biggest video picture on screen (a video surface), at least a fifth of the screen wide; a view whose id says
-     * player only when there is no surface. YouTube's "slim_status_bar_player_container" covers the whole screen, so taking
-     * ids first read every upright video as already full (both phones, Oct 27: 10 L's went "small", none changed).
+     * The video picture on screen: the biggest video surface, else the SMALLEST view whose id says player (at least a fifth
+     * of the screen wide and a tenth high). Accessibility usually hides YouTube's real surface, and its
+     * "slim_status_bar_player_container" covers the whole screen: taking the biggest "player" read every upright video as
+     * 1080x2400, already full (POCO Oct 27). The real one is "watch_player" / "player_view" (0,111-1080,719, upright).
+     * With the phone upright, anything exactly the whole screen is never the video (a 16:9 video full upright is a strip).
      * Every app window is searched, not only the active one (the keyboard can be the active window).
      */
     private fun videoBounds(): android.graphics.Rect? {
         val apps = runCatching { windows.filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION }.mapNotNull { it.root } }.getOrDefault(emptyList())
         val todo = ArrayDeque(apps.ifEmpty { listOfNotNull(rootInActiveWindow) })
         var surface: android.graphics.Rect? = null; var named: android.graphics.Rect? = null; var looked = 0
-        fun bigger(r: android.graphics.Rect, b: android.graphics.Rect?) = r.width() > screenW / 5 && r.height() > 0 && (b == null || r.width() * r.height() > b.width() * b.height())
+        var surfaceWhat = ""; var namedWhat = ""
+        val upright = screenH > screenW
+        fun usable(r: android.graphics.Rect) = r.width() > screenW / 5 && r.height() > screenH / 10 &&
+            !(upright && r.width() >= screenW && r.height() >= screenH)
+        fun area(r: android.graphics.Rect) = r.width() * r.height()
         while (todo.isNotEmpty() && looked < 3000) {
             val n = todo.removeFirst(); looked++
             val cls = n.className?.toString() ?: ""; val id = n.viewIdResourceName?.lowercase(Locale.ROOT) ?: ""
             val isSurface = cls.endsWith("SurfaceView") || cls.endsWith("TextureView") || cls.endsWith("VideoView")
             if (isSurface || "player" in id && "miniplayer" !in id) {
                 val r = android.graphics.Rect().also { n.getBoundsInScreen(it) }
-                if (isSurface) { if (bigger(r, surface)) surface = r } else if (bigger(r, named)) named = r
+                if (usable(r)) {
+                    if (isSurface) { if (surface == null || area(r) > area(surface!!)) { surface = r; surfaceWhat = cls.substringAfterLast('.') } }
+                    else if (named == null || area(r) < area(named!!)) { named = r; namedWhat = id.substringAfterLast('/') }
+                }
             }
             for (i in 0 until n.childCount) n.getChild(i)?.let { todo.addLast(it) }
         }
+        videoWhat = if (surface != null) surfaceWhat else namedWhat
         return surface ?: named
     }
+    private var videoWhat = ""
 
-    private fun sizeOf(r: android.graphics.Rect?) = if (r == null) "no video" else "video ${r.width()}x${r.height()} at ${r.left},${r.top} of ${screenW}x$screenH"
+    private fun sizeOf(r: android.graphics.Rect?) = if (r == null) "no video" else "video ${r.width()}x${r.height()} at ${r.left},${r.top} of ${screenW}x$screenH ($videoWhat)"
 
     /**
      * The MIC (founder's sign, Oct 26): taps the keyboard's own microphone button (its window first, then the app's), so he
