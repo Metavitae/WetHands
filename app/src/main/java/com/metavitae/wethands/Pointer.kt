@@ -380,7 +380,7 @@ class Pointer(
     private var sign: String? = null
     private var signSince = -1L
     private var signDone = false
-    private var dragging = false
+    var dragging = false; private set
     private var quietUntil = -1L
     private var dragStart = P(0f, 0f)
     private var pinchSince = -1L

@@ -489,7 +489,9 @@ class HandService : AccessibilityService(), LifecycleOwner {
         // Not held to the screen's edges: a page started near an edge still measures the whole move.
         if (lm != null) sizeAvg = if (sizeAvg == 0f) size else sizeAvg + (size - sizeAvg) * 0.05f
         val gain = Gestures.reach(sizeAvg)
-        val pin = pinchNow?.let { it.copy(point = Gestures.toScreen(it.point, clamp = false, gain = gain)) }
+        // a page starts only from the OK ring (other three fingers up). A fist with the thumb on the index tip looked like the
+        // curled pinch and paged on its own (POCO log Oct 26, ~15 times with "no fingers shown"); once a page drag runs it may continue.
+        val pin = pinchNow?.takeIf { it.ok || pointer.dragging }?.let { it.copy(point = Gestures.toScreen(it.point, clamp = false, gain = gain)) }
         lm?.let { main.post { meter(it[9], now) } } ?: if (now - followedAt > 3000 && meterAt != null) main.post { meter(null, now) } else Unit
         var out = pointer.frame(g, lm?.let { Gestures.toScreen(it[8], gain = gain) }, now, pin, lm?.get(9)?.y, lm?.let { Gestures.handSize(it) } ?: 0f, gain)
         if (out.action == "ZOOM") out = out.copy(action = if (zoomNextBig()) "ZOOM_BIG" else "ZOOM_SMALL")
