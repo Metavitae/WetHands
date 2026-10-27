@@ -257,7 +257,8 @@ class HandService : AccessibilityService(), LifecycleOwner {
      */
     private val tryReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
-            if (screenW <= 1) getSystemService(WindowManager::class.java).currentWindowMetrics.bounds.let { screenW = it.width(); screenH = it.height() }
+            // paused, the turn of the phone isn't followed ([onConfigurationChanged]); running, the dot layer needs it to
+            if (!running) getSystemService(WindowManager::class.java).currentWindowMetrics.bounds.let { screenW = it.width(); screenH = it.height() }
             i.getStringExtra("sign")?.let { button(it) }
         }
     }
@@ -726,6 +727,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
      */
     private fun videoZoom(v: android.graphics.Rect) {
         val app = topApp
+        val vWhat = videoWhat
         val big = !isFull(v)
         val x = v.exactCenterX(); val h = v.height().toFloat()
         val (from, to) = if (big) v.top + h * 0.70f to v.top + h * 0.20f else v.top + h * 0.30f to v.top + h * 0.85f
@@ -738,7 +740,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         val angle = ", thumb to index %.0f°".format(Locale.US, lastLAngle)
         main.postDelayed({
             val now = videoBounds()
-            if (now != null && isFull(now) == big) { record(if (big) "big" else "small", "", app, "swipe on the video, worked; ${sizeOf(v)} -> ${sizeOf(now)}$angle"); return@postDelayed }
+            if (now != null && isFull(now) == big) { record(if (big) "big" else "small", "", app, "swipe on the video, worked; ${sizeOf(v, vWhat)} -> ${sizeOf(now)}$angle"); return@postDelayed }
             val w = (now ?: v)
             tapAt(w.exactCenterX(), w.exactCenterY())
             main.postDelayed({
@@ -747,7 +749,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
                 main.postDelayed({
                     val after = videoBounds()
                     val ok = after != null && isFull(after) == big
-                    record(if (big) "big" else "small", "", app, "swipe did nothing, corner tap " + (if (ok) "worked" else "DID NOT CHANGE THE VIDEO") + "; ${sizeOf(v)} -> ${sizeOf(after)}" + angle)
+                    record(if (big) "big" else "small", "", app, "swipe did nothing, corner tap " + (if (ok) "worked" else "DID NOT CHANGE THE VIDEO") + "; ${sizeOf(v, vWhat)} -> ${sizeOf(after)}" + angle)
                 }, 1500)
             }, 600)
         }, 1500)
@@ -805,7 +807,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
     }
     private var videoWhat = ""
 
-    private fun sizeOf(r: android.graphics.Rect?) = if (r == null) "no video" else "video ${r.width()}x${r.height()} at ${r.left},${r.top} of ${screenW}x$screenH ($videoWhat)"
+    private fun sizeOf(r: android.graphics.Rect?, what: String = videoWhat) = if (r == null) "no video" else "video ${r.width()}x${r.height()} at ${r.left},${r.top} of ${screenW}x$screenH ($what)"
 
     /**
      * The MIC (founder's sign, Oct 26): taps the keyboard's own microphone button (its window first, then the app's), so he
