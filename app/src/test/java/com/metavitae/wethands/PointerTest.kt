@@ -357,6 +357,18 @@ class PointerTest {
         assertEquals("BIRD", Gestures.classify(fingers(listOf(false, true, false, false))))
     }
 
+    @Test fun halfStraightLittleFingerWithThumbOutIsCallNotMaps() {
+        // Oct 26: hang loose with the little finger at ~1.28 read as the hitchhiker (fist + sideways thumb) and opened Maps
+        val lm = fingers(listOf(false, false, false, false)).toMutableList().also {
+            it[8] = P(0.44f, 0.64f); it[12] = P(0.48f, 0.64f); it[16] = P(0.52f, 0.64f)   // curled tight
+            it[20] = P(0.62f, 0.56f)                                                      // little finger half straight (1.28)
+            it[2] = P(0.42f, 0.7f); it[3] = P(0.34f, 0.69f); it[4] = P(0.26f, 0.68f)       // thumb out sideways
+        }
+        assertEquals("LOOSE", Gestures.classify(lm))
+        val hitch = lm.toMutableList().also { it[20] = P(0.58f, 0.64f) }                  // little finger curled: the real hitchhiker
+        assertEquals("HITCH", Gestures.classify(hitch))
+    }
+
     @Test fun hangLooseNeedsTheThumbOut() {
         val tucked = fingers(listOf(false, false, false, true)).toMutableList().also { it[4] = P(0.47f, 0.6f) }   // thumb tip on the curled fingers
         val out = fingers(listOf(false, false, false, true)).toMutableList().also { it[4] = P(0.26f, 0.55f) }      // thumb stretched to the side

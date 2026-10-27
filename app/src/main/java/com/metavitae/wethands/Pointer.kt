@@ -76,6 +76,8 @@ object Gestures {
             n == 4 -> "OPEN"
             // Hitchhiker (for everyone since v0.40, founder Oct 25: opens the maps app) vs thumbs-up (Home): by the thumb's angle (Chat's rule). Sideways within
             // HITCH_DEG of level = hitchhiker; within THUMB_DEG of straight up = thumbs-up; in between = neither.
+            // hang loose with the little finger only half straight (Oct 26 logs: 9 of his misses read as the hitchhiker); checked first
+            n == 0 && thumbOut(lm) && halfLittle(lm) -> "LOOSE"
             n == 0 && thumbOut(lm) && thumbNear(lm).first >= HITCH_NEAR && thumbAngle(lm, aspect) <= HITCH_DEG -> "HITCH"
             n == 0 && thumbUp(lm) && thumbAngle(lm, aspect) >= THUMB_DEG -> "THUMB"
             // after the thumbs-up, so Home reads exactly as before; a thumb far out stays THUMB or HITCH
@@ -151,6 +153,13 @@ object Gestures {
     const val L_MAX_DEG = 110f
     const val HITCH_DEG = 35f
     const val THUMB_DEG = 55f
+
+    /** Little finger at least half straight (1.1) and clearly the straightest finger (0.25 more than any other). Photos: hang
+     *  loose 1.78 vs others under 0.9; hitchhiker 0.58 (curled). */
+    fun halfLittle(lm: List<P>): Boolean {
+        val r = FINGERS.map { (k, t) -> d(lm[0], lm[t]) / max(1e-6f, d(lm[0], lm[k])) }
+        return r[3] >= 1.1f && r[3] >= maxOf(r[0], r[1], r[2]) + 0.25f
+    }
 
     /** Little finger fairly straight (1.3) and clearly straighter than the others, index and middle curled. */
     fun loneLittle(lm: List<P>): Boolean {
