@@ -99,6 +99,7 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface fun safetyCard() = go(Intent(this@MainActivity, TutorialActivity::class.java))
         @JavascriptInterface fun cast() = go(Intent(Settings.ACTION_CAST_SETTINGS))
         @JavascriptInterface fun selfTest() = go(Intent(this@MainActivity, TestActivity::class.java))
+        @JavascriptInterface fun mySigns() = go(Intent(this@MainActivity, MySignsActivity::class.java))
         @JavascriptInterface fun lab() = go(Intent(this@MainActivity, LabActivity::class.java))
         private fun go(i: Intent) = runOnUiThread { runCatching { startActivity(i) } }
     }

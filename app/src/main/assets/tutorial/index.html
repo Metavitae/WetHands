@@ -149,6 +149,11 @@ h2::after{content:"";flex:1;height:1px;background:var(--navy);opacity:.35}
 #s11 .typed{position:absolute;left:14px;right:14px;bottom:16px;height:22px;border-radius:5px;background:var(--paper);box-shadow:0 0 0 1.5px var(--navy);overflow:hidden}
 #s11 .typed::before{content:"";position:absolute;left:8px;top:8px;height:6px;border-radius:3px;background:var(--navy);width:calc(var(--p) * 70%)}
 #s11 .aword{position:absolute;right:10px;top:132px;font-size:9px;letter-spacing:.2em}
+#s12 .pop img{height:84%}
+#s12 .phone{position:absolute;right:22px;top:26px;width:30px;height:50px;border-radius:7px;background:var(--navy);transform:translateZ(3px) rotate(calc(var(--p) * 18deg)) scale(calc(.6 + var(--p) * .5));opacity:calc(.3 + var(--p) * .7)}
+#s12 .phone::before{content:"";position:absolute;left:5px;right:5px;top:7px;bottom:12px;border-radius:2px;background:var(--sky)}
+#s12 .phone::after{content:"";position:absolute;left:50%;bottom:4px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#fff}
+#s12 .cword{position:absolute;right:10px;top:132px;font-size:9px;letter-spacing:.2em}
 .note{background:var(--navy);color:#fff;border-radius:14px;padding:14px 16px;margin-top:20px;font-size:14px;line-height:1.5}
 .note b{font-weight:500;letter-spacing:.14em;font-size:12px;display:block;color:var(--orange);margin-bottom:4px}
 .list{margin:0;padding:0;list-style:none;counter-reset:s}
@@ -171,7 +176,7 @@ footer{text-align:center;font-size:10.5px;letter-spacing:.24em;margin-top:26px;o
 
 <p class="intro">Welcome aboard. Stand your phone up, step back up to an arm's length, and let your hand do the flying. Each page below pops up: pull the tabs, press the button and turn the wheel to see how each sign moves.</p>
 
-<h2>THE ELEVEN SIGNS</h2>
+<h2>THE TWELVE SIGNS</h2>
 
 <section class="spread" id="s1">
   <div class="scene"><div class="page">
@@ -190,8 +195,8 @@ footer{text-align:center;font-size:10.5px;letter-spacing:.24em;margin-top:26px;o
     <div class="mover"><div class="shadow"></div><div class="pop"><img src="img/victory.webp" alt="Victory sign"><svg class="pstar" viewBox="0 0 400 400" aria-hidden="true"></svg><span class="ripple"></span><div class="tab"></div></div></div>
   </div></div>
   <div class="mech"><button class="push" aria-label="Press to make the victory sign tap">PUSH</button></div>
-  <div class="words"><div><div class="nick"><span class="num">2</span>CLEARED</div>
-    <div class="what">Make the victory sign, fingers clearly apart, and hold it a moment.</div>
+  <div class="words"><div><div class="nick"><span class="num">2</span>OPEN</div>
+    <div class="what">The click on anything. Make the victory sign, fingers clearly apart, and hold it a moment.</div>
     <div class="does">A tap, right under the centre of the star. Fingers held together, as with a cigarette, do nothing.</div></div><span class="pill">HOLD 0.2 S</span></div>
 </section>
 
@@ -304,6 +309,18 @@ footer{text-align:center;font-size:10.5px;letter-spacing:.24em;margin-top:26px;o
   <div class="words"><div><div class="nick"><span class="num">11</span>SPEAK</div>
     <div class="what">Hold your hand as if holding a microphone. Hold it for a second and a half. Speak, and your words are typed. Do it again to stop.</div>
     <div class="does">Keep every finger and the thumb tucked in. A thumb sticking out to the side is the hitchhiker.</div></div><span class="pill">HOLD 1.5 S</span></div>
+</section>
+
+<section class="spread" id="s12">
+  <div class="scene"><div class="page">
+    <div class="port" style="background:#2E7F83"><div class="blk" style="left:-6%;top:58%;width:112%;height:50%;background:var(--mustard);opacity:.5"></div><div class="grid"></div></div>
+    <div class="phone" aria-hidden="true"></div><div class="cword">CALL</div>
+    <div class="mover"><div class="shadow"></div><div class="pop"><img src="img/loose.webp" alt="Thumb and little finger out, the other three fingers curled"><div class="tab"></div></div></div>
+  </div></div>
+  <div class="mech"><span class="hint">RING</span><div class="track x"><button class="knob" role="slider" aria-label="Start a call" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">CALL</button></div></div>
+  <div class="words"><div><div class="nick"><span class="num">12</span>CALL</div>
+    <div class="what">Thumb and little finger out, the other three curled. Hold it for two seconds. Starts a call in the app you choose.</div>
+    <div class="does">Choose the app in My signs. At first it is your phone's own Phone app.</div></div><span class="pill">HOLD 2 S</span></div>
 </section>
 
 <div class="note"><b>AT REST</b>A quick fist does nothing. Rest your hand any time; the star waits for you.</div>

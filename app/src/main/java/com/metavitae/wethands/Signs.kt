@@ -1,0 +1,61 @@
+package com.metavitae.wethands
+
+import android.content.Context
+
+/**
+ * MY SIGNS (founder, Oct 26): what the optional signs do, and which app the Call sign uses. Kept on the phone only.
+ * - Optional signs (horns, Vulcan salute): open an app the user picks, or nothing. A new user starts with nothing.
+ * - CALL (hang loose, one of the ten normal signs): "" = the phone's own Phone app (the default), [CALL_RULE] = the
+ *   founder's rule (WhatsApp on wifi, contacts without), or an app's package.
+ * - The middle finger is not here: it stays the founder's hidden sign (the "personal" switch).
+ */
+class Signs(private val store: Store) {
+    /** The few reads and writes Signs needs, so the rules can be checked without a phone. */
+    interface Store {
+        fun get(key: String): String?
+        fun put(key: String, value: String)
+        fun remove(key: String)
+    }
+
+    /** The app an optional sign opens, or "" for nothing (also for any sign that is not optional). */
+    fun app(sign: String): String = if (sign in OPTIONAL) store.get("app_$sign") ?: "" else ""
+
+    /** Sets what an optional sign opens ("" = nothing). Fixed signs cannot be given a job: false. */
+    fun setApp(sign: String, pkg: String): Boolean {
+        if (sign !in OPTIONAL) return false
+        if (pkg.isEmpty()) store.remove("app_$sign") else store.put("app_$sign", pkg)
+        return true
+    }
+
+    fun call(): String = store.get("call") ?: CALL_PHONE
+    fun setCall(value: String) { if (value == CALL_PHONE) store.remove("call") else store.put("call", value) }
+
+    /** RESET ALL SIGNS: every optional sign does nothing again and Call goes back to the Phone app. */
+    fun reset() { OPTIONAL.forEach { store.remove("app_$it") }; store.remove("call") }
+
+    /** Once: the founder's phones (the old hidden "personal" switch on) keep what they did before MY SIGNS. */
+    fun migrate(personal: Boolean) {
+        if (store.get("migrated") != null) return
+        if (personal) {
+            store.put("app_HORNS", "com.google.android.apps.youtube.music")
+            store.put("app_VULCAN", "com.anthropic.claude")
+            store.put("call", CALL_RULE)
+        }
+        store.put("migrated", "1")
+    }
+
+    companion object {
+        val OPTIONAL = listOf("HORNS", "VULCAN")
+        const val CALL_PHONE = ""
+        const val CALL_RULE = "rule"
+
+        fun of(c: Context): Signs {
+            val p = c.getSharedPreferences("signs", Context.MODE_PRIVATE)
+            return Signs(object : Store {
+                override fun get(key: String) = p.getString(key, null)
+                override fun put(key: String, value: String) { p.edit().putString(key, value).apply() }
+                override fun remove(key: String) { p.edit().remove(key).apply() }
+            })
+        }
+    }
+}

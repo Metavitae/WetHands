@@ -106,6 +106,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
     @Volatile private var aspect = 0.75f
     private var vMin = Gestures.V_MIN
     private var personal = false
+    private val signs by lazy { Signs.of(this) }
     private var narrowSeen = false
     private var lastSpread = 0f
     /** Hand size smoothed over about a second, for the automatic reach (a pose change must not make the star jump). */
@@ -299,6 +300,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         // The victory angle can be changed on the test phones without a new build (app setting "vmin").
         vMin = getSharedPreferences("app", Context.MODE_PRIVATE).getFloat("vmin", Gestures.V_MIN)
         personal = getSharedPreferences("app", Context.MODE_PRIVATE).getBoolean("personal", false)
+        signs.migrate(personal)
         startForeground(1, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA)
 
         val wm = getSystemService(WindowManager::class.java)
@@ -440,7 +442,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         var g = lm?.let { Gestures.classify(it, aspect) }?.let { if (it == "PEACE" && pinchNow!!.ratio < Pointer.PINCH_OFF) "OTHER" else it }
         // The founder's personal signs count only on his phones (app setting "personal", switched on over adb); elsewhere
         // horns and the middle finger are nothing, and the Vulcan salute stays an open hand.
-        if (g == "OPEN" && personal && Gestures.vulcan(Gestures.gaps(lm!!, aspect))) g = "VULCAN"
+        if (g == "OPEN" && signs.app("VULCAN").isNotEmpty() && Gestures.vulcan(Gestures.gaps(lm!!, aspect))) g = "VULCAN"
         // a middle finger up that still wasn't read as one: written once per pose, to tune it
         if (personal && lm != null && g == "OTHER" && lm[12].y < minOf(lm[8].y, lm[16].y, lm[20].y) - 0.5f * Gestures.handSize(lm)) {
             if (!birdMissSeen) { birdMissSeen = true; main.post { record("bird missed", "", topApp, Gestures.fingerReport(lm)) } }
@@ -454,7 +456,8 @@ class HandService : AccessibilityService(), LifecycleOwner {
             lm[8].y > lm[5].y - 0.3f * Gestures.handSize(lm)) {
             if (!looseMissSeen) { looseMissSeen = true; main.post { record("loose missed", "", topApp, "read as $g; " + Gestures.fingerReport(lm)) } }
         } else looseMissSeen = false
-        if (!personal && (g == "HORNS" || g == "BIRD")) g = "OTHER"
+        // MY SIGNS: an optional sign with no job is nothing; the middle finger counts only on the founder's phones
+        if (g == "HORNS" && signs.app("HORNS").isEmpty() || g == "BIRD" && !personal) g = "OTHER"
         // the thumb numbers of every fist-like pose, for the Home, sleep and mic lines (to tell the three apart from real hands)
         if (lm != null && (g == "THUMB" || g == "FIST" || g == "MIC" || g == "HITCH")) lastThumbNums = Gestures.thumbNumbers(lm, aspect)
         // an upright fist with the thumb up a little that was not read as the mic: written once per pose, to tune it
@@ -619,19 +622,22 @@ class HandService : AccessibilityService(), LifecycleOwner {
      *  hang loose = WhatsApp or the contacts. (The hitchhiker is for everyone: [maps].) */
     private fun personalApp(sign: String) {
         val app = topApp
+        var how = ""
         val i = when (sign) {
-            "HORNS" -> packageManager.getLaunchIntentForPackage("com.google.android.apps.youtube.music")
-            "VULCAN" -> packageManager.getLaunchIntentForPackage("com.anthropic.claude")
+            "HORNS", "VULCAN" -> signs.app(sign).let { how = " $it"; packageManager.getLaunchIntentForPackage(it) }
             "BIRD" -> Intent(this, PickerActivity::class.java)
-            // hang loose: WhatsApp's chats on wifi, the contacts without it. Only the network state is read: no internet permission.
-            "LOOSE" -> if (onWifi()) packageManager.getLaunchIntentForPackage("com.whatsapp")
-                else Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CONTACTS)
+            // CALL (hang loose): the app chosen in MY SIGNS. Default = the phone's own Phone app (no permission needed);
+            // the founder's rule = WhatsApp's chats on wifi, the contacts without (only the network state is read).
+            "LOOSE" -> when (val c = signs.call()) {
+                Signs.CALL_PHONE -> { how = " phone app"; Intent(Intent.ACTION_DIAL) }
+                Signs.CALL_RULE -> if (onWifi()) { how = " whatsapp (wifi)"; packageManager.getLaunchIntentForPackage("com.whatsapp") }
+                    else { how = " contacts (no wifi)"; Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CONTACTS) }
+                else -> { how = " $c"; packageManager.getLaunchIntentForPackage(c) }
+            }
             else -> null
         }
         val ok = i != null && runCatching { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
-        record(sign.lowercase(), "", app, (if (ok) "opened" else "NOT OPENED") + when (sign) {
-            "LOOSE" -> if (onWifi()) " whatsapp (wifi)" else " contacts (no wifi)"
-            else -> "" })
+        record(if (sign == "LOOSE") "call" else sign.lowercase(), "", app, (if (ok) "opened" else "NOT OPENED") + how)
         buttons++
         if (ok) sounds.play(Sounds.S.OPEN)
         buzz()

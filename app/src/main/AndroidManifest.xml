@@ -24,6 +24,15 @@
         <package android:name="com.whatsapp" />
         <package android:name="com.facebook.katana" />
         <package android:name="com.instagram.android" />
+        <!-- MY SIGNS: the apps with a home-screen icon, by name (no "see all apps" permission) -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <!-- CALL default: the phone's own Phone app -->
+        <intent>
+            <action android:name="android.intent.action.DIAL" />
+        </intent>
     </queries>
 
     <application
@@ -61,6 +70,11 @@
             android:name=".LabActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
+        <activity
+            android:name=".MySignsActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar" />
         <activity
             android:name=".TutorialActivity"
             android:exported="false"

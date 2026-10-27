@@ -241,7 +241,7 @@ class TestActivity : ComponentActivity() {
         val start = rows.firstOrNull()?.let { runCatching { fmt.parse(it[0])?.time }.getOrNull() }
         if (start != null) {
             val acts = setOf("tap", "page up", "page down", "page left", "page right", "back", "home", "cast", "sleep", "wake",
-                "volume up", "volume down", "hitchhiker", "horns", "bird", "vulcan", "loose", "thumb between")
+                "volume up", "volume down", "hitchhiker", "horns", "bird", "vulcan", "call", "mic", "big", "small", "thumb between")
             val counts = runCatching { File(dir, "taps.csv").readLines() }.getOrDefault(emptyList()).mapNotNull { l ->
                 val c = l.split(","); val t = runCatching { fmt.parse(c[0].take(19))?.time }.getOrNull() ?: return@mapNotNull null
                 c.getOrNull(1)?.takeIf { t in (start - 30 * 60_000)..start && it in acts }
