@@ -459,7 +459,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         // the thumb numbers of every fist-like pose, for the Home, sleep and mic lines (to tell the three apart from real hands)
         if (lm != null && (g == "THUMB" || g == "FIST" || g == "MIC")) lastThumbNums = Gestures.thumbNumbers(lm, aspect)
         // an upright fist with the thumb up a little that was not read as the mic: written once per pose, to tune it
-        if (personal && lm != null && (g == "FIST" || g == "OTHER") && Gestures.upright(lm) >= Pointer.MIC_UPRIGHT - 0.1f && Gestures.thumbLift(lm) > 0f) {
+        if (personal && lm != null && (g == "FIST" || g == "OTHER") && Gestures.upright(lm) >= Gestures.MIC_UPRIGHT - 0.1f && Gestures.thumbLift(lm) > 0f) {
             if (!micMissSeen) { micMissSeen = true; main.post { record("mic missed", "", topApp, "read as $g; " + Gestures.thumbNumbers(lm, aspect)) } }
         } else if (g != "FIST" && g != "OTHER") micMissSeen = false
         if (!personal && g == "LOOSE") g = "PINKY"   // elsewhere a thumb out doesn't matter: it is the volume sign
