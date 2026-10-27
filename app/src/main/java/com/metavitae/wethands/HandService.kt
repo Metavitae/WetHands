@@ -635,15 +635,24 @@ class HandService : AccessibilityService(), LifecycleOwner {
     /**
      * POCO Oct 27: twice in ~9 Homes, Xiaomi's app search (com.mi.appfinder) came up ~0.9 s after a good Home, with no touch
      * from Handloft. Its window belongs to the launcher's package, so only the window event names it. Up to 2 s after the
-     * Home: app search in front = Home once more (a second thumbs-up closed it, 16:10:10).
+     * Home: app search in front = Back (test door, POCO 16:34: a second Home within ~1 s of the first does nothing, Back
+     * closes it), then Home if it is still there.
      */
     private fun appSearchWatch(from: String, until: Long) {
         main.postDelayed({
             if (topApp == APP_SEARCH) {
-                performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
+                // what it really is on screen (an activity of its own, or the launcher's overlay window): for the log
+                val seen = runCatching { windows.filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION }
+                    .joinToString(" + ") { "${it.title}/${it.root?.packageName}" } }.getOrDefault("?").replace(',', ';')
+                fun front() = rootInActiveWindow?.packageName?.toString() ?: "?"
+                performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
                 main.postDelayed({
-                    val still = topApp == APP_SEARCH
-                    record("home", "", from, if (still) "app search opened, Home again DID NOT CLOSE IT" else "app search closed")
+                    if (front() != APP_SEARCH) { topApp = front(); record("home", "", from, "app search opened, closed by Back ($seen)"); return@postDelayed }
+                    performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
+                    main.postDelayed({
+                        val f = front(); if (f != APP_SEARCH) topApp = f
+                        record("home", "", from, (if (f == APP_SEARCH) "app search opened, Back and Home DID NOT CLOSE IT" else "app search opened, closed by Home") + " ($seen)")
+                    }, 600)
                 }, 600)
             } else if (System.currentTimeMillis() < until) appSearchWatch(from, until)
         }, 200)
