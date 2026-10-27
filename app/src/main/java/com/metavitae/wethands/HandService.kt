@@ -676,22 +676,56 @@ class HandService : AccessibilityService(), LifecycleOwner {
 
     /**
      * The app's own full-screen / enlarge button (English and Spanish words, read from the screen like the Cast screen),
-     * tapped; when the app shows none (photos, maps, web pages), two fingers spread apart (big) or pinch together (small)
-     * around the middle of the screen.
+     * tapped; a video with no button: [videoZoom]; nothing of either (photos, maps, web pages): two fingers spread apart
+     * (big) or pinch together (small) around the middle of the screen.
      */
     private fun zoom(bigHint: Boolean) {
-        // YouTube and most players hide their buttons until the video is tapped (POCO log Oct 26: "zoom gesture" in YouTube,
-        // which does nothing there). No button showing but a video on screen: tap the video once, then look again.
+        // YouTube hides its player buttons from accessibility (POCO Oct 27: only "Video player" and the time bar), and the
+        // two-finger spread in the middle of the screen grew the comments instead. A video on screen: work on the video.
         if (labelled(SMALL_WORDS, emptyList()) == null && labelled(BIG_WORDS, SMALL_WORDS) == null) {
             val v = videoBounds()
-            if (v != null) {
-                dispatchGesture(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(
-                    Path().apply { moveTo(v.exactCenterX(), v.exactCenterY()) }, 0, 60)).build(), null, null)
-                main.postDelayed({ zoomNow(bigHint, " (tapped the video first)") }, 600)
-                return
-            }
+            if (v != null) { videoZoom(v); return }
         }
         zoomNow(bigHint, "")
+    }
+
+    private fun isFull(v: android.graphics.Rect) = v.width() >= screenW * 0.9f && v.height() >= screenH * 0.8f
+    private fun tapAt(x: Float, y: Float) = dispatchGesture(GestureDescription.Builder().addStroke(
+        GestureDescription.StrokeDescription(Path().apply { moveTo(x, y) }, 0, 60)).build(), null, null)
+
+    /**
+     * Big or small by the video itself: a video filling the screen goes small, any other goes big. First the swipe YouTube
+     * understands (up on the video = full screen, down = back; checked on the POCO Oct 27). If the video size has not
+     * changed 1.5 s later: show the buttons and tap the full-screen corner (bottom right; POCO: 93%/86% of a small video,
+     * 91%/74% of a full one). The line says whether the video really changed, not only that the touch was sent.
+     */
+    private fun videoZoom(v: android.graphics.Rect) {
+        val app = topApp
+        val big = !isFull(v)
+        val x = v.exactCenterX(); val h = v.height().toFloat()
+        val (from, to) = if (big) v.top + h * 0.70f to v.top + h * 0.20f else v.top + h * 0.30f to v.top + h * 0.85f
+        dispatchGesture(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(
+            Path().apply { moveTo(x, from); lineTo(x, to) }, 0, 250)).build(), null, null)
+        zoomApp = app; zoomBig = big
+        buttons++
+        sounds.play(if (big) Sounds.S.PAGE_UP else Sounds.S.PAGE_DOWN)
+        buzz()
+        val angle = ", thumb to index %.0f°".format(Locale.US, lastLAngle)
+        main.postDelayed({
+            val now = videoBounds()
+            if (now != null && isFull(now) == big) { record(if (big) "big" else "small", "", app, "swipe on the video, worked$angle"); return@postDelayed }
+            val w = (now ?: v)
+            tapAt(w.exactCenterX(), w.exactCenterY())
+            main.postDelayed({
+                val fx = if (big) 0.93f else 0.91f; val fy = if (big) 0.86f else 0.74f
+                tapAt(w.left + w.width() * fx, w.top + w.height() * fy)
+                main.postDelayed({
+                    val after = videoBounds()
+                    val ok = after != null && isFull(after) == big
+                    record(if (big) "big" else "small", "", app, "swipe did nothing, corner tap " + (if (ok) "worked" else "DID NOT CHANGE THE VIDEO") + angle)
+                }, 1500)
+            }, 600)
+        }, 1500)
     }
 
     /** The button on screen decides the way: "exit full screen" showing = go small, a full-screen button = go big. */

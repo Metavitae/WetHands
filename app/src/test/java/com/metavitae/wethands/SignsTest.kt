@@ -29,7 +29,7 @@ class SignsTest {
 
     @Test fun fixedSignsCannotBeReassigned() {
         val s = signs()
-        for (fixed in listOf("POINT", "PEACE", "THUMB", "OPEN", "FIST", "PINKY", "HITCH", "L", "MIC", "LOOSE", "BIRD")) {
+        for (fixed in listOf("POINT", "PEACE", "THUMB", "OPEN", "FIST", "PINKY", "HITCH", "L", "MIC", "LOOSE", "BIRD", "THREE", "PINCH")) {
             assertFalse(fixed, s.setApp(fixed, "com.example.app"))
             assertEquals("", s.app(fixed))
         }
