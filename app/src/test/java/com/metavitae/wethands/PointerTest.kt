@@ -392,6 +392,31 @@ class PointerTest {
         assertEquals(Pointer.Look.POINTING, o.look)   // the star still follows an L
     }
 
+    /** A fist held upright (seen from the side, index knuckle on top) with the thumb's middle joint and tip at [j] and [tip]. */
+    private fun uprightFist(j: P, tip: P): List<P> = MutableList(21) { P(0.5f, 0.8f) }.also {
+        listOf(5 to 0.5f, 9 to 0.6f, 13 to 0.66f, 17 to 0.72f).forEach { (k, y) ->
+            it[k] = P(0.5f, y); it[k + 1] = P(0.55f, y); it[k + 2] = P(0.57f, y + 0.02f); it[k + 3] = P(0.56f, y + 0.02f)   // curled
+        }
+        it[1] = P(0.47f, 0.7f); it[2] = P(0.46f, 0.62f); it[3] = j; it[4] = tip
+    }
+
+    @Test fun micIsTheBentThumbOnTopNotThumbsUpOrFist() {
+        val mic = uprightFist(P(0.44f, 0.54f), P(0.5f, 0.46f))        // thumb bent over the index, tip a little above the knuckles
+        val thumbsUp = uprightFist(P(0.45f, 0.48f), P(0.44f, 0.34f))   // straight up, far above
+        val fist = uprightFist(P(0.47f, 0.56f), P(0.54f, 0.58f))       // thumb across the front, tip below the knuckles
+        assertEquals("MIC", Gestures.classify(mic))
+        assertEquals("THUMB", Gestures.classify(thumbsUp))
+        assertEquals("FIST", Gestures.classify(fist))
+        assertEquals("FIST", Gestures.classify(mic, mic = false))       // phones without personal signs read it as before
+    }
+
+    @Test fun micHeldFiresOnceAfterOneAndAHalfSeconds() {
+        val p = Pointer(); val fired = mutableListOf<Pair<Long, String>>()
+        for (t in 0L..3000L step 33) p.frame("MIC", P(0.5f, 0.5f), t).action?.let { fired += t to it }
+        assertEquals(listOf("MIC"), fired.map { it.second })
+        assert(fired[0].first in 1500L..1600L) { "fired at ${fired[0].first}" }
+    }
+
     @Test fun volumeModeHasItsOwnLook() {
         val p = Pointer()
         var o = p.frame("PINKY", P(0.5f, 0.5f), 0)

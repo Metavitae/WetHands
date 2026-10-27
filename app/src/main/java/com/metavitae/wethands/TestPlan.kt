@@ -38,6 +38,7 @@ object TestPlan {
         Step("V2", Kind.SIGN, "Volume down: raise only your little finger and hold it a second, then move your hand down (the volume really changes, then goes back).", expect = "VOL_DOWN"),
         Step("L1", Kind.SIGN, "Hang loose: thumb and little finger out, the other three curled. Hold it 2 seconds (nothing opens now).", expect = "APP:LOOSE", personal = true),
         Step("M1", Kind.SIGN, "Maps: make a fist and point your thumb to the side. Hold it 2 seconds (nothing opens now).", expect = "MAPS"),
+        Step("K1", Kind.SIGN, "Microphone: a fist held upright like a microphone handle, thumb on top bent over the index. Hold it 1.5 seconds (nothing opens now).", expect = "MIC", personal = true),
         Step("Z1", Kind.SIGN, "Big screen: point your finger up and stretch your thumb out to the side, like an L. Keep still 1.5 seconds (nothing changes now).", expect = "ZOOM"),
         Step("R1", Kind.REST, "Rest: keep your hand in view, relaxed, like watching a video. Do nothing for 20 seconds.", seconds = 20),
         Step("R2", Kind.TAP_RELAX, "Tap the circle with the victory sign, then just relax your hand for 10 seconds.", P(0.5f, 0.4f), seconds = 10),

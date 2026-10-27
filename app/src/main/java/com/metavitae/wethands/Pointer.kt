@@ -59,7 +59,8 @@ object Gestures {
     }
 
     /** [aspect] = picture width / height, so the thumb's angle is measured in true proportion. */
-    fun classify(lm: List<P>, aspect: Float = 1f): String {
+    /** [mic] = false reads the founder's MIC pose as what it was before (for phones without personal signs). */
+    fun classify(lm: List<P>, aspect: Float = 1f, mic: Boolean = true): String {
         val e = FINGERS.map { (knuckle, tip) -> d(lm[0], lm[tip]) / max(1e-6f, d(lm[0], lm[knuckle])) > EXTEND_RATIO }
         val n = e.count { it }
         return when {
@@ -77,6 +78,8 @@ object Gestures {
             // HITCH_DEG of level = hitchhiker; within THUMB_DEG of straight up = thumbs-up; in between = neither.
             n == 0 && thumbOut(lm) && thumbAngle(lm, aspect) <= HITCH_DEG -> "HITCH"
             n == 0 && thumbUp(lm) && thumbAngle(lm, aspect) >= THUMB_DEG -> "THUMB"
+            // after the thumbs-up, so Home reads exactly as before; a thumb that is straight and high stays THUMB
+            mic && n == 0 && micShape(lm) -> "MIC"
             n == 0 && thumbOut(lm) && thumbAngle(lm, aspect) > HITCH_DEG -> "OTHER"
             n == 0 -> "FIST"
             loneLittle(lm) && thumbOut(lm) -> "LOOSE"
@@ -111,6 +114,27 @@ object Gestures {
      *  A relaxed point with the thumb loosely out sits nearer the index (or less far out) and stays POINT. */
     fun lShape(lm: List<P>, aspect: Float = 1f): Boolean =
         thumbOut(lm) && thumbIndexAngle(lm, aspect) in L_MIN_DEG..L_MAX_DEG
+    /** How much the thumb bends at its middle joint, degrees (0 = straight). */
+    fun thumbBend(lm: List<P>): Float {
+        val ax = lm[3].x - lm[2].x; val ay = lm[3].y - lm[2].y; val bx = lm[4].x - lm[3].x; val by = lm[4].y - lm[3].y
+        val c = (ax * bx + ay * by) / max(1e-6f, hypot(ax, ay) * hypot(bx, by))
+        return Math.toDegrees(kotlin.math.acos(c.coerceIn(-1f, 1f).toDouble())).toFloat()
+    }
+    /** Thumb tip above the index knuckle, in hand-lengths (negative = below it, as in a fist with the thumb across). */
+    fun thumbLift(lm: List<P>): Float = (lm[5].y - lm[4].y) / max(1e-6f, handSize(lm))
+    /** Fist held upright like a microphone handle: the index knuckle well above the little-finger knuckle (in hand-lengths). */
+    fun upright(lm: List<P>): Float = (lm[17].y - lm[5].y) / max(1e-6f, handSize(lm))
+    /** The founder's MIC (Oct 26, personal for now): fist upright, thumb on top BENT over the index, its tip a little above
+     *  the knuckles. First guesses, from the pose described (no photos): a thumbs-up is straight (bend under ~25°) and high
+     *  (lift 0.5+); a sleep fist has the thumb across (tip below the knuckles). Every mic, Home and fist line logs the numbers. */
+    fun micShape(lm: List<P>): Boolean =
+        upright(lm) >= MIC_UPRIGHT && thumbLift(lm) in MIC_LIFT_MIN..MIC_LIFT_MAX && thumbBend(lm) >= MIC_BEND
+    const val MIC_UPRIGHT = 0.4f
+    const val MIC_LIFT_MIN = 0.12f
+    const val MIC_LIFT_MAX = 0.6f
+    const val MIC_BEND = 35f
+    fun thumbNumbers(lm: List<P>, aspect: Float = 1f) = "thumb bend %.0f° lift %.2f angle %.0f° upright %.2f".format(
+        java.util.Locale.US, thumbBend(lm), thumbLift(lm), thumbAngle(lm, aspect), upright(lm))
     const val L_MIN_DEG = 70f
     const val L_MAX_DEG = 110f
     const val HITCH_DEG = 35f
@@ -231,7 +255,7 @@ object Gestures {
     /** Distance between the two wrists, as a share of the picture's width (for the swap-hands test poses). */
     fun wristGap(a: List<P>, b: List<P>, aspect: Float): Float = hypot((a[0].x - b[0].x) * aspect, a[0].y - b[0].y)
 
-    private val SIGNS = setOf("POINT", "PEACE", "THREE", "THUMB", "OPEN", "HORNS", "BIRD", "VULCAN", "PINKY", "LOOSE", "HITCH", "L")
+    private val SIGNS = setOf("POINT", "PEACE", "THREE", "THUMB", "OPEN", "HORNS", "BIRD", "VULCAN", "PINKY", "LOOSE", "HITCH", "L", "MIC")
 }
 
 
@@ -319,7 +343,7 @@ class Pointer(
         const val VOL_HYST = 0.25f
     }
     enum class Look { HIDDEN, POINTING, WAITING, ARMED, TAPPED, DRAGGING, ASLEEP, VOLUME }
-    /** flick = UP, DOWN, LEFT or RIGHT: one page that way. action = BACK, HOME, CAST, SLEEP, WAKE, VOL_UP, VOL_DOWN or ZOOM (the L). */
+    /** flick = UP, DOWN, LEFT or RIGHT: one page that way. action = BACK, HOME, CAST, SLEEP, WAKE, VOL_UP, VOL_DOWN, ZOOM (the L) or MIC. */
     data class Out(val x: Float, val y: Float, val look: Look, val tap: P?, val action: String? = null, val flick: String? = null)
 
     private var x = 0.5f; private var y = 0.5f
@@ -460,6 +484,11 @@ class Pointer(
         else if (!signDone && gesture == "HITCH" && now - max(signSince, quietUntil) >= personalMs) {   // held 2 s like the personal signs
             signDone = true
             action = "MAPS"
+            quietUntil = now + quietMs
+        }
+        else if (!signDone && gesture == "MIC" && now - max(signSince, quietUntil) >= zoomMs) {   // 1.5 s like the L
+            signDone = true
+            action = "MIC"
             quietUntil = now + quietMs
         }
         else if (!signDone && gesture == "L" && now - max(signSince, quietUntil) >= zoomMs) {

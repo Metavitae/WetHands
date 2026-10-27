@@ -76,7 +76,10 @@ class HandService : AccessibilityService(), LifecycleOwner {
         /** Words of a full-screen / enlarge button and of its way back (Chat, Oct 26), English and Spanish, lower case. */
         val BIG_WORDS = listOf("full screen", "fullscreen", "enlarge", "expand", "maximize", "maximise", "pantalla completa", "ampliar", "agrandar", "maximizar")
         val SMALL_WORDS = listOf("exit full", "exit fullscreen", "minimize", "minimise", "collapse", "salir de pantalla completa", "reducir", "minimizar")
-        val CLAIM_SIGNS = setOf("POINT", "PEACE", "OPEN", "THUMB", "THREE", "PINKY", "HORNS", "BIRD", "LOOSE", "HITCH", "L")
+        /** Words of a keyboard's or app's microphone button (Chat, Oct 26), and words that mean something else (a call, a voice message). */
+        val MIC_WORDS = listOf("voice typing", "voice input", "dictat", "microphone", "speak", "voice search", "escritura por voz", "dictado", "entrada de voz", "hablar", "micrófono", "microfono", "búsqueda por voz")
+        val MIC_NOT = listOf("call", "llamada", "message", "mensaje", "note", "nota", "record", "grabar", "speaker", "altavoz")
+        val CLAIM_SIGNS = setOf("POINT", "PEACE", "OPEN", "THUMB", "THREE", "PINKY", "HORNS", "BIRD", "LOOSE", "HITCH", "L", "MIC")
         /** Rest after this long with no hand at all, then look at one picture every IDLE_GAP_MS. */
         const val IDLE_AFTER_MS = 3000L
         const val IDLE_GAP_MS = 100L
@@ -196,6 +199,8 @@ class HandService : AccessibilityService(), LifecycleOwner {
     private var looseMissSeen = false
     private var thumbMissSeen = false
     private var lMissSeen = false
+    private var micMissSeen = false
+    var lastThumbNums = ""; private set
     /** The thumb's angle when the last thumbs-up or hitchhiker was read (logged with Home and Maps, to tune the 35/55 rule). */
     var lastThumbAngle = -1f; private set
     var lastLAngle = -1f; private set
@@ -449,7 +454,14 @@ class HandService : AccessibilityService(), LifecycleOwner {
             lm[8].y > lm[5].y - 0.3f * Gestures.handSize(lm)) {
             if (!looseMissSeen) { looseMissSeen = true; main.post { record("loose missed", "", topApp, "read as $g; " + Gestures.fingerReport(lm)) } }
         } else looseMissSeen = false
+        if (!personal && g == "MIC") g = Gestures.classify(lm!!, aspect, mic = false)   // the MIC is personal for now (Oct 26)
         if (!personal && (g == "HORNS" || g == "BIRD")) g = "OTHER"
+        // the thumb numbers of every fist-like pose, for the Home, sleep and mic lines (to tell the three apart from real hands)
+        if (lm != null && (g == "THUMB" || g == "FIST" || g == "MIC")) lastThumbNums = Gestures.thumbNumbers(lm, aspect)
+        // an upright fist with the thumb up a little that was not read as the mic: written once per pose, to tune it
+        if (personal && lm != null && (g == "FIST" || g == "OTHER") && Gestures.upright(lm) >= Pointer.MIC_UPRIGHT - 0.1f && Gestures.thumbLift(lm) > 0f) {
+            if (!micMissSeen) { micMissSeen = true; main.post { record("mic missed", "", topApp, "read as $g; " + Gestures.thumbNumbers(lm, aspect)) } }
+        } else if (g != "FIST" && g != "OTHER") micMissSeen = false
         if (!personal && g == "LOOSE") g = "PINKY"   // elsewhere a thumb out doesn't matter: it is the volume sign
         // a thumb out from a fist but between sideways and up (neither sign): written once per pose with its angle, to tune it
         if (lm != null && g == "OTHER" && Gestures.classify(lm, aspect) == "OTHER" && Gestures.thumbOut(lm) &&
@@ -557,6 +569,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         if (which.startsWith("APP:")) { personalApp(which.removePrefix("APP:")); return }
         if (which == "MAPS") { maps(); return }
         if (which.startsWith("ZOOM_")) { zoom(which == "ZOOM_BIG"); return }
+        if (which == "MIC") { mic(); return }
         if (which.startsWith("VOL_")) {   // the lone little finger: media volume one notch, with the phone's own volume bar
             val up = which == "VOL_UP"
             getSystemService(AudioManager::class.java).adjustStreamVolume(AudioManager.STREAM_MUSIC,
@@ -567,7 +580,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         }
         val app = topApp
         val ok = performGlobalAction(if (which == "BACK") AccessibilityService.GLOBAL_ACTION_BACK else AccessibilityService.GLOBAL_ACTION_HOME)
-        record(which.lowercase(), "", app, (if (ok) "done" else "REFUSED") + if (which == "HOME") ", thumb %.0f°".format(Locale.US, lastThumbAngle) else "")
+        record(which.lowercase(), "", app, (if (ok) "done" else "REFUSED") + if (which == "HOME") ", thumb %.0f°; $lastThumbNums".format(Locale.US, lastThumbAngle) else "")
         buttons++
         sounds.play(if (which == "BACK") Sounds.S.BACK else Sounds.S.HOME)
         buzz()
@@ -575,7 +588,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
 
     /** The pause sign: asleep = nothing fires (two short buzzes), awake again = one. The camera keeps watching for the wake fist. */
     private fun sleep(asleep: Boolean) {
-        record(if (asleep) "sleep" else "wake", "", topApp, "fist held 2 s")
+        record(if (asleep) "sleep" else "wake", "", topApp, "fist held 2 s; $lastThumbNums")
         getSystemService(NotificationManager::class.java).notify(1, notification())
         sounds.play(if (asleep) Sounds.S.SLEEP else Sounds.S.WAKE)
         if (asleep) runCatching {
@@ -650,9 +663,32 @@ class HandService : AccessibilityService(), LifecycleOwner {
         buzz()
     }
 
+    /**
+     * The MIC (founder's sign, Oct 26): taps the keyboard's own microphone button (its window first, then the app's), so he
+     * can talk instead of typing; again to stop. Handloft records nothing itself. No text box or no button: a calm line.
+     */
+    private fun mic() {
+        val app = topApp
+        val ime = runCatching { windows.filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD }.mapNotNull { it.root } }.getOrDefault(emptyList())
+        val found = labelled(MIC_WORDS, MIC_NOT, ime) ?: labelled(MIC_WORDS, MIC_NOT)
+        if (found != null && found.second.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+            micOn = !(micOn && micApp == app); micApp = app
+            record("mic", "", app, (if (micOn) "opened" else "stopped") + ", button \"${found.first}\"" + (if (ime.isNotEmpty()) " (keyboard)" else "") + "; $lastThumbNums")
+            sounds.play(Sounds.S.OPEN)
+        } else {
+            record("mic", "", app, "NO MIC BUTTON" + (if (ime.isEmpty()) ", no keyboard open" else ", keyboard open") + "; $lastThumbNums")
+            android.widget.Toast.makeText(this, "No microphone here", android.widget.Toast.LENGTH_SHORT).show()
+            sounds.play(Sounds.S.LOST)
+        }
+        buttons++
+        buzz()
+    }
+    private var micOn = false
+    private var micApp = ""
+
     /** The first clickable thing on screen whose words contain one of [words] and none of [not]: (its words, the node). */
-    private fun labelled(words: List<String>, not: List<String>): Pair<String, AccessibilityNodeInfo>? {
-        val roots = runCatching { windows.mapNotNull { it.root } }.getOrDefault(emptyList()) + listOfNotNull(rootInActiveWindow)
+    private fun labelled(words: List<String>, not: List<String>, only: List<AccessibilityNodeInfo>? = null): Pair<String, AccessibilityNodeInfo>? {
+        val roots = only ?: (runCatching { windows.mapNotNull { it.root } }.getOrDefault(emptyList()) + listOfNotNull(rootInActiveWindow))
         val todo = ArrayDeque(roots)
         var looked = 0
         while (todo.isNotEmpty() && looked < 3000) {
