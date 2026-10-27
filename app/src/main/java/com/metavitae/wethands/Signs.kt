@@ -3,7 +3,7 @@ package com.metavitae.wethands
 import android.content.Context
 
 /**
- * MY SIGNS (founder, Oct 26): what the optional signs do, and which app the Call sign uses. Kept on the phone only.
+ * MY SIGNS (founder, Oct 26): what the optional signs do; which app the Call sign uses is chosen on Home (CALL APP, Oct 27). Kept on the phone only.
  * - Optional signs (horns, Vulcan salute): open an app the user picks, or nothing. A new user starts with nothing.
  * - CALL (hang loose, one of the ten normal signs): "" = the phone's own Phone app (the default), [CALL_RULE] = the
  *   founder's rule (WhatsApp on wifi, contacts without), or an app's package.
@@ -30,8 +30,8 @@ class Signs(private val store: Store) {
     fun call(): String = store.get("call") ?: CALL_PHONE
     fun setCall(value: String) { if (value == CALL_PHONE) store.remove("call") else store.put("call", value) }
 
-    /** RESET ALL SIGNS: every optional sign does nothing again and Call goes back to the Phone app. */
-    fun reset() { OPTIONAL.forEach { store.remove("app_$it") }; store.remove("call") }
+    /** RESET ALL SIGNS: every optional sign does nothing again. The Call app lives in Settings now (founder, Oct 27), so it stays. */
+    fun reset() { OPTIONAL.forEach { store.remove("app_$it") } }
 
     /** Once: the founder's phones (the old hidden "personal" switch on) keep what they did before MY SIGNS. */
     fun migrate(personal: Boolean) {

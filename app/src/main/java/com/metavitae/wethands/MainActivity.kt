@@ -73,6 +73,7 @@ class MainActivity : ComponentActivity() {
                 .put("calm", prefs.getBoolean("calm", false))
                 .put("sounds", prefs.getBoolean("sounds", true))
                 .put("hand", prefs.getString("hand", "") ?: "")
+                .put("callName", callName())
                 .put("choosing", (s?.choosingUntil ?: 0L) > android.os.SystemClock.uptimeMillis())
                 // a generic name saved before v0.10 ("Cast Receiver") is not a TV: shown as none
                 .put("tv", getSharedPreferences("cast", Context.MODE_PRIVATE).getString("tv", null)
@@ -100,8 +101,15 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface fun cast() = go(Intent(Settings.ACTION_CAST_SETTINGS))
         @JavascriptInterface fun selfTest() = go(Intent(this@MainActivity, TestActivity::class.java))
         @JavascriptInterface fun mySigns() = go(Intent(this@MainActivity, MySignsActivity::class.java))
+        /** CALL APP (founder, Oct 27: chosen in Settings, not MY SIGNS): the same "Which app?" list, opened on its own. */
+        @JavascriptInterface fun callApp() = go(Intent(this@MainActivity, MySignsActivity::class.java).putExtra(MySignsActivity.CALL_ONLY, true))
         @JavascriptInterface fun lab() = go(Intent(this@MainActivity, LabActivity::class.java))
         private fun go(i: Intent) = runOnUiThread { runCatching { startActivity(i) } }
+    }
+
+    private fun callName(): String = when (val c = Signs.of(this).call()) {
+        Signs.CALL_PHONE -> "Phone"; Signs.CALL_RULE -> "WhatsApp, or contacts"
+        else -> runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(c, 0)).toString() }.getOrDefault(c)
     }
 
     private fun addTileNow() {

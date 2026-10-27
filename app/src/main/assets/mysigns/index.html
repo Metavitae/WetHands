@@ -76,7 +76,6 @@ html,body{margin:0;min-height:100%;background:#F1E6C9;-webkit-tap-highlight-colo
 <div class="h1">Make it yours</div>
 <p class="p">Pick what each optional sign does on this phone. The ten normal signs, Scroll and Cast stay as they are, so the safety card is always true.</p>
 <div style="display:flex;flex-direction:column;gap:10px;margin-top:16px">
-<button class="tk act" data-go="call"><div class="gate">SIGN<b>9</b></div><div class="st"><b>CALL</b><span id="callTxt">Starts calls in: Phone</span><div class="stamp bo">YOUR CHOICE</div></div><div class="mini" style="width:58px;height:66px"><img src="img/loose.webp" alt="" style="height:44px"></div></button>
 <button class="tk" data-go="HORNS"><div class="gate">SIGN<b>1</b></div><div class="st"><b>HORNS</b><span id="HORNSTxt">Does nothing</span><div class="stamp" id="HORNSStamp"></div></div><div class="mini" style="width:58px;height:66px"><img src="img/horns.webp" alt="" style="height:50px"></div></button>
 <button class="tk" data-go="VULCAN"><div class="gate">SIGN<b>2</b></div><div class="st"><b>VULCAN SALUTE</b><span id="VULCANTxt">Does nothing</span><div class="stamp" id="VULCANStamp"></div></div><div class="mini" style="width:58px;height:66px"><img src="img/vulcan.webp" alt="" style="height:50px"></div></button>
 </div>
@@ -125,7 +124,6 @@ function read() { try { if (HLx) S = JSON.parse(HLx.state()); } catch (e) {} ren
 function show(id) { ["pList", "pWhat", "pWhich"].forEach(function (p) { $(p).hidden = p !== id; }); window.scrollTo(0, 0); }
 function toast(t) { var e = $("toast"); e.textContent = t; e.classList.add("on"); setTimeout(function () { e.classList.remove("on"); }, 1400); }
 function render() {
-  $("callTxt").textContent = "Starts calls in: " + (S.callName || "Phone");
   ["HORNS", "VULCAN"].forEach(function (k) {
     var set = !!S[k];
     $(k + "Txt").textContent = set ? "Opens " + S[k + "Name"] : "Does nothing";
@@ -145,12 +143,12 @@ function fillApps(current, extra) {
     var b = option(o.v, o.t, o.s, o.v === current); if (o.v === current) pick = o.v; box.appendChild(b);
   });
 }
-// the list
-document.querySelectorAll("[data-go]").forEach(function (t) {
-  t.addEventListener("click", function () {
-    sign = t.dataset.go;
+// the list (CALL is not on it: its app is chosen from Home's CALL APP row, which opens this page at #call)
+var callOnly = location.hash === "#call";
+function open(go) {
+    sign = go;
     if (sign === "call") {
-      $("whichEb").textContent = "SIGN 9 · CALL"; $("whichH").textContent = "Which app starts calls?"; $("whichImg").src = "img/loose.webp";
+      $("whichEb").textContent = "CALL APP"; $("whichH").textContent = "Which app opens for calls?"; $("whichImg").src = "img/loose.webp";
       var extra = [{ v: "", t: "Phone", s: "Your phone's own Phone app" }];
       if (S.rule) extra.push({ v: "rule", t: "WhatsApp, or contacts", s: "WhatsApp on wifi, your contacts without it" });
       fillApps(S.call || "", extra); show("pWhich");
@@ -161,8 +159,8 @@ document.querySelectorAll("[data-go]").forEach(function (t) {
       $("whatGo").firstChild.textContent = S[sign] ? "CHANGE THE APP" : "CHOOSE THE APP";
       show("pWhat");
     }
-  });
-});
+}
+document.querySelectorAll("[data-go]").forEach(function (t) { t.addEventListener("click", function () { open(t.dataset.go); }); });
 // what should it do?
 $("optApp").addEventListener("click", function () { $("optApp").classList.add("on"); $("optNone").classList.remove("on"); });
 $("optNone").addEventListener("click", function () {
@@ -183,12 +181,14 @@ $("apps").addEventListener("click", function (e) {
 $("save").addEventListener("click", function () {
   if (pick === null || !HLx) return;
   if (sign === "call") HLx.setCall(pick); else HLx.setApp(sign, pick);
+  if (callOnly) { HLx.close(); return; }
   read(); toast("Saved"); show("pList");
 });
-document.querySelectorAll("[data-back]").forEach(function (b) { b.addEventListener("click", function () { read(); show("pList"); }); });
+document.querySelectorAll("[data-back]").forEach(function (b) { b.addEventListener("click", function () { if (callOnly && HLx) { HLx.close(); return; } read(); show("pList"); }); });
 $("reset").addEventListener("click", function () { if (HLx) HLx.reset(); read(); toast("All signs reset"); });
 $("close").addEventListener("click", function () { if (HLx) HLx.close(); });
 read();
+if (callOnly) open("call");
 </script>
 </body>
 </html>

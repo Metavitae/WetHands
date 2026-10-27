@@ -19,12 +19,12 @@ class SignsTest {
         assertEquals(Signs.CALL_PHONE, s.call())
     }
 
-    @Test fun aChosenAppIsKeptAndResetClearsAll() {
+    @Test fun aChosenAppIsKeptAndResetClearsTheOptionalSignsOnly() {
         val s = signs()
         s.setApp("HORNS", "com.example.music"); s.setCall("com.example.chat")
         assertEquals("com.example.music", s.app("HORNS")); assertEquals("com.example.chat", s.call())
         s.reset()
-        assertEquals("", s.app("HORNS")); assertEquals(Signs.CALL_PHONE, s.call())
+        assertEquals("", s.app("HORNS")); assertEquals("com.example.chat", s.call())
     }
 
     @Test fun fixedSignsCannotBeReassigned() {

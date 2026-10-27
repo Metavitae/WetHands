@@ -31,13 +31,16 @@ class MySignsActivity : ComponentActivity() {
             settings.allowFileAccess = false
             settings.textZoom = 100
             addJavascriptInterface(Bridge(), "HL")
-            loadUrl("file:///android_asset/mysigns/index.html")
+            // from Home's CALL APP row: straight to "Which app opens for calls?", and back to Home after
+            loadUrl("file:///android_asset/mysigns/index.html" + if (intent.getBooleanExtra(CALL_ONLY, false)) "#call" else "")
         }
         setContentView(web)
         window.insetsController?.setSystemBarsAppearance(
             WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
             WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS)
     }
+
+    companion object { const val CALL_ONLY = "callOnly" }
 
     private fun label(pkg: String): String = runCatching {
         packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()

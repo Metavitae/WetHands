@@ -676,7 +676,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         val i = when (sign) {
             "HORNS", "VULCAN" -> signs.app(sign).let { how = " $it"; packageManager.getLaunchIntentForPackage(it) }
             "BIRD" -> Intent(this, PickerActivity::class.java)
-            // CALL (hang loose): the app chosen in MY SIGNS. Default = the phone's own Phone app (no permission needed);
+            // CALL (hang loose): the app chosen under CALL APP on Home. Default = the phone's own Phone app (no permission needed);
             // the founder's rule = WhatsApp's chats on wifi, the contacts without (only the network state is read).
             "LOOSE" -> when (val c = signs.call()) {
                 Signs.CALL_PHONE -> { how = " phone app"; Intent(Intent.ACTION_DIAL) }
