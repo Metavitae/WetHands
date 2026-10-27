@@ -74,8 +74,9 @@ class HandService : AccessibilityService(), LifecycleOwner {
         const val CLAIM_MS = 500L
         /** Any clear sign held CLAIM_MS takes charge (not only pointing: founder, Oct 25). Not the fist, a resting hand (it wakes only). */
         /** Words of a full-screen / enlarge button and of its way back (Chat, Oct 26), English and Spanish, lower case. */
-        val BIG_WORDS = listOf("full screen", "fullscreen", "enlarge", "expand", "maximize", "maximise", "pantalla completa", "ampliar", "agrandar", "maximizar")
-        val SMALL_WORDS = listOf("exit full", "exit fullscreen", "minimize", "minimise", "collapse", "salir de pantalla completa", "reducir", "minimizar")
+        val BIG_WORDS = listOf("full screen", "fullscreen", "enlarge", "maximize", "maximise", "pantalla completa", "ampliar", "agrandar", "maximizar")
+        // never "minimize" or "collapse": in YouTube that shrinks the video into the mini player (POCO log Oct 26)
+        val SMALL_WORDS = listOf("exit full", "exit fullscreen", "leave full", "salir de pantalla completa", "salir de la pantalla completa", "salir del modo de pantalla completa")
         /** Words of a keyboard's or app's microphone button (Chat, Oct 26), and words that mean something else (a call, a voice message). */
         val MIC_WORDS = listOf("voice typing", "voice input", "dictat", "microphone", "speak", "voice search", "escritura por voz", "dictado", "entrada de voz", "hablar", "micrófono", "microfono", "búsqueda por voz")
         val MIC_NOT = listOf("call", "llamada", "message", "mensaje", "note", "nota", "record", "grabar", "speaker", "altavoz")
@@ -676,16 +677,52 @@ class HandService : AccessibilityService(), LifecycleOwner {
      * tapped; when the app shows none (photos, maps, web pages), two fingers spread apart (big) or pinch together (small)
      * around the middle of the screen.
      */
-    private fun zoom(big: Boolean) {
+    private fun zoom(bigHint: Boolean) {
+        // YouTube and most players hide their buttons until the video is tapped (POCO log Oct 26: "zoom gesture" in YouTube,
+        // which does nothing there). No button showing but a video on screen: tap the video once, then look again.
+        if (labelled(SMALL_WORDS, emptyList()) == null && labelled(BIG_WORDS, SMALL_WORDS) == null) {
+            val v = videoBounds()
+            if (v != null) {
+                dispatchGesture(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(
+                    Path().apply { moveTo(v.exactCenterX(), v.exactCenterY()) }, 0, 60)).build(), null, null)
+                main.postDelayed({ zoomNow(bigHint, " (tapped the video first)") }, 600)
+                return
+            }
+        }
+        zoomNow(bigHint, "")
+    }
+
+    /** The button on screen decides the way: "exit full screen" showing = go small, a full-screen button = go big. */
+    private fun zoomNow(bigHint: Boolean, note: String) {
         val app = topApp
+        val exit = labelled(SMALL_WORDS, emptyList())
+        val enter = if (exit == null) labelled(BIG_WORDS, SMALL_WORDS) else null
+        val (big, how) = when {
+            exit != null && exit.second.performAction(AccessibilityNodeInfo.ACTION_CLICK) -> false to "button \"${exit.first}\""
+            enter != null && enter.second.performAction(AccessibilityNodeInfo.ACTION_CLICK) -> true to "button \"${enter.first}\""
+            else -> { spread(bigHint); bigHint to "zoom gesture" }
+        }
         zoomApp = app; zoomBig = big
-        val found = labelled(if (big) BIG_WORDS else SMALL_WORDS, if (big) SMALL_WORDS else emptyList())
-        val how = if (found != null && found.second.performAction(AccessibilityNodeInfo.ACTION_CLICK)) "button \"${found.first}\""
-            else { spread(big); "zoom gesture" }
-        record(if (big) "big" else "small", "", app, how + ", thumb to index %.0f°".format(Locale.US, lastLAngle))
+        record(if (big) "big" else "small", "", app, how + note + ", thumb to index %.0f°".format(Locale.US, lastLAngle))
         buttons++
         sounds.play(if (big) Sounds.S.PAGE_UP else Sounds.S.PAGE_DOWN)
         buzz()
+    }
+
+    /** The biggest video on screen (a video surface, or a view whose id says player), at least a fifth of the screen wide. */
+    private fun videoBounds(): android.graphics.Rect? {
+        val todo = ArrayDeque(listOfNotNull(rootInActiveWindow))
+        var best: android.graphics.Rect? = null; var looked = 0
+        while (todo.isNotEmpty() && looked < 3000) {
+            val n = todo.removeFirst(); looked++
+            val cls = n.className?.toString() ?: ""; val id = n.viewIdResourceName?.lowercase(Locale.ROOT) ?: ""
+            if (cls.endsWith("SurfaceView") || cls.endsWith("TextureView") || cls.endsWith("VideoView") || "player" in id && "miniplayer" !in id) {
+                val r = android.graphics.Rect().also { n.getBoundsInScreen(it) }
+                if (r.width() > screenW / 5 && r.height() > 0 && (best == null || r.width() * r.height() > best.width() * best.height())) best = r
+            }
+            for (i in 0 until n.childCount) n.getChild(i)?.let { todo.addLast(it) }
+        }
+        return best
     }
 
     /**

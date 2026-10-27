@@ -388,6 +388,7 @@ class PointerTest {
     @Test fun lNeedsTheThumbStraightOutToTheSide() {
         assertEquals("L", Gestures.classify(pointWithThumb(90.0)))
         assertEquals("L", Gestures.classify(pointWithThumb(75.0)))
+        assertEquals("L", Gestures.classify(pointWithThumb(62.0)))   // his real L on the POCO: 58-70°
         assertEquals("POINT", Gestures.classify(pointWithThumb(40.0)))   // a relaxed point, thumb loosely out
         assertEquals("POINT", Gestures.classify(fingers(listOf(true, false, false, false)).toMutableList().also { it[4] = P(0.47f, 0.6f) }))   // thumb tucked
         assertEquals("POINT", Gestures.classify(pointWithThumb(90.0, len = 0.06f)))   // thumb only a little out

@@ -112,7 +112,7 @@ object Gestures {
         val c = (tx * ix + ty * iy) / max(1e-6f, hypot(tx, ty) * hypot(ix, iy))
         return Math.toDegrees(kotlin.math.acos(c.coerceIn(-1f, 1f).toDouble())).toFloat()
     }
-    /** The L (Chat, Oct 26): index up, thumb stretched well out (tip 0.8 hand from the middle knuckle) at 70-110° from the index.
+    /** The L (Chat, Oct 26): index up, thumb stretched well out (tip 0.8 hand from the middle knuckle) at 55-110° from the index.
      *  A relaxed point with the thumb loosely out sits nearer the index (or less far out) and stays POINT. */
     fun lShape(lm: List<P>, aspect: Float = 1f): Boolean =
         thumbOut(lm) && thumbIndexAngle(lm, aspect) in L_MIN_DEG..L_MAX_DEG
@@ -151,7 +151,7 @@ object Gestures {
     fun thumbNumbers(lm: List<P>, aspect: Float = 1f) = thumbNear(lm).let { (near, j) ->
         "thumb near %.2f (joint %d) bend %.0f° lift %.2f angle %.0f° upright %.2f".format(
             java.util.Locale.US, near, j, thumbBend(lm), thumbLift(lm), thumbAngle(lm, aspect), upright(lm)) }
-    const val L_MIN_DEG = 70f
+    const val L_MIN_DEG = 55f   // 70 until v0.47: his real L on the POCO measured 58-70° (log Oct 26), so it almost never counted
     const val L_MAX_DEG = 110f
     const val HITCH_DEG = 35f
     const val THUMB_DEG = 55f
