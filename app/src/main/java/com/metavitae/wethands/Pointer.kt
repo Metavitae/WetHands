@@ -59,7 +59,7 @@ object Gestures {
     }
 
     /** [aspect] = picture width / height, so the thumb's angle is measured in true proportion. */
-    /** [mic] = false reads the founder's MIC pose as what it was before (for phones without personal signs). */
+    /** [mic] = false reads the MIC pose as a plain fist (kept for the checks). */
     fun classify(lm: List<P>, aspect: Float = 1f, mic: Boolean = true): String {
         val e = FINGERS.map { (knuckle, tip) -> d(lm[0], lm[tip]) / max(1e-6f, d(lm[0], lm[knuckle])) > EXTEND_RATIO }
         val n = e.count { it }
@@ -68,7 +68,7 @@ object Gestures {
             e[0] && !e[1] && !e[2] && !e[3] -> "POINT"
             e[0] && !e[1] && !e[2] && e[3] -> "HORNS"          // personal sign (index and little finger up)
             !e[0] && e[1] && !e[2] && !e[3] -> "BIRD"          // personal sign (middle finger up)
-            !e[0] && !e[1] && !e[2] && e[3] && thumbOut(lm) -> "LOOSE"   // personal sign (founder, Oct 25): hang loose, thumb out too
+            !e[0] && !e[1] && !e[2] && e[3] && thumbOut(lm) -> "LOOSE"   // hang loose = CALL, for everyone (founder, Oct 26)
             !e[0] && !e[1] && !e[2] && e[3] -> "PINKY"         // volume (founder, Oct 25): only the little finger up
             e[0] && e[1] && !e[2] && !e[3] && loneMiddle(lm) -> "BIRD"   // index half straight but the middle much taller (Oct 25 log: 1.63/2.41)
             e[0] && e[1] && !e[2] && !e[3] -> "PEACE"
@@ -76,9 +76,9 @@ object Gestures {
             n == 4 -> "OPEN"
             // Hitchhiker (for everyone since v0.40, founder Oct 25: opens the maps app) vs thumbs-up (Home): by the thumb's angle (Chat's rule). Sideways within
             // HITCH_DEG of level = hitchhiker; within THUMB_DEG of straight up = thumbs-up; in between = neither.
-            n == 0 && thumbOut(lm) && thumbAngle(lm, aspect) <= HITCH_DEG -> "HITCH"
+            n == 0 && thumbOut(lm) && thumbNear(lm).first >= HITCH_NEAR && thumbAngle(lm, aspect) <= HITCH_DEG -> "HITCH"
             n == 0 && thumbUp(lm) && thumbAngle(lm, aspect) >= THUMB_DEG -> "THUMB"
-            // after the thumbs-up, so Home reads exactly as before; a thumb that is straight and high stays THUMB
+            // after the thumbs-up, so Home reads exactly as before; a thumb far out stays THUMB or HITCH
             mic && n == 0 && micShape(lm) -> "MIC"
             n == 0 && thumbOut(lm) && thumbAngle(lm, aspect) > HITCH_DEG -> "OTHER"
             n == 0 -> "FIST"
@@ -124,17 +124,29 @@ object Gestures {
     fun thumbLift(lm: List<P>): Float = (lm[5].y - lm[4].y) / max(1e-6f, handSize(lm))
     /** Fist held upright like a microphone handle: the index knuckle well above the little-finger knuckle (in hand-lengths). */
     fun upright(lm: List<P>): Float = (lm[17].y - lm[5].y) / max(1e-6f, handSize(lm))
-    /** The founder's MIC (Oct 26, personal for now): fist upright, thumb on top BENT over the index, its tip a little above
-     *  the knuckles. First guesses, from the pose described (no photos): a thumbs-up is straight (bend under ~25°) and high
-     *  (lift 0.5+); a sleep fist has the thumb across (tip below the knuckles). Every mic, Home and fist line logs the numbers. */
-    fun micShape(lm: List<P>): Boolean =
-        upright(lm) >= MIC_UPRIGHT && thumbLift(lm) in MIC_LIFT_MIN..MIC_LIFT_MAX && thumbBend(lm) >= MIC_BEND
-    const val MIC_UPRIGHT = 0.4f
-    const val MIC_LIFT_MIN = 0.12f
-    const val MIC_LIFT_MAX = 0.6f
-    const val MIC_BEND = 35f
-    fun thumbNumbers(lm: List<P>, aspect: Float = 1f) = "thumb bend %.0f° lift %.2f angle %.0f° upright %.2f".format(
-        java.util.Locale.US, thumbBend(lm), thumbLift(lm), thumbAngle(lm, aspect), upright(lm))
+    /** The thumb tip's distance to the nearest finger joint (middle joints, end joints and tips of the four fingers), in
+     *  hand-lengths, and which joint that is. Founder's photos (Oct 26): MIC 0.32 (on the index end joint), thumbs-up 0.96,
+     *  hitchhiker 1.29, hang loose 1.38. The old "thumb out" test (tip to the middle knuckle) said 2.05 for the MIC seen from
+     *  the finger side, which is why it opened Maps. */
+    fun thumbNear(lm: List<P>): Pair<Float, Int> {
+        val j = NEAR_JOINTS.minBy { hypot(lm[4].x - lm[it].x, lm[4].y - lm[it].y) }
+        return hypot(lm[4].x - lm[j].x, lm[4].y - lm[j].y) / max(1e-6f, handSize(lm)) to j
+    }
+    private val NEAR_JOINTS = listOf(6, 7, 8, 10, 11, 12, 14, 15, 16, 18, 19, 20)
+    /** The MIC (founder's photo, Oct 26): a closed fist like a microphone handle, nothing sticking out: the thumb tip lies on
+     *  the index's end joint or tip. A sleep fist has the thumb across the middle of the fingers; a hitchhiker or thumbs-up
+     *  has it far out (0.96+). */
+    fun micShape(lm: List<P>): Boolean {
+        val (near, j) = thumbNear(lm)
+        return near <= MIC_NEAR && (j == 7 || j == 8) && upright(lm) >= MIC_UPRIGHT
+    }
+    const val MIC_NEAR = 0.5f
+    const val MIC_UPRIGHT = 0.3f
+    /** Hitchhiker: the thumb must really stick out past the fist (photo: 1.29; the MIC 0.32). */
+    const val HITCH_NEAR = 0.7f
+    fun thumbNumbers(lm: List<P>, aspect: Float = 1f) = thumbNear(lm).let { (near, j) ->
+        "thumb near %.2f (joint %d) bend %.0f° lift %.2f angle %.0f° upright %.2f".format(
+            java.util.Locale.US, near, j, thumbBend(lm), thumbLift(lm), thumbAngle(lm, aspect), upright(lm)) }
     const val L_MIN_DEG = 70f
     const val L_MAX_DEG = 110f
     const val HITCH_DEG = 35f
@@ -312,7 +324,7 @@ class Pointer(
     private val pinchHoldMs: Long = 150, private val zoomMs: Long = 1500, private val pinchGapMs: Long = 400, private val sleepMs: Long = 2000, private val personalMs: Long = 2000,
 ) {
     /** Founder's personal signs (his phones only; HandService passes them only when switched on). Held [personalMs] (2 s, founder): action APP:<sign>. */
-    private val personal = setOf("HORNS", "BIRD", "VULCAN", "LOOSE")
+    private val personal = setOf("HORNS", "BIRD", "VULCAN", "LOOSE")   // held 2 s; LOOSE (Call) is public since Oct 26, the 2 s hold stays
     companion object {
         /** Pinch closes below PINCH_ON (and the index reaches out past REACH), opens above PINCH_OFF. 0.25 in v0.9: pages were hard. */
         const val PINCH_ON = 0.30f
@@ -387,7 +399,7 @@ class Pointer(
     /** gesture = null when no hand is seen. tip = index fingertip, pinch.point in screen units (0..1).
      *  knuckleY = the middle knuckle's height on the raw picture and hand = the hand's size there (for volume); without them
      *  volume falls back to the tip and VOL_STEP. */
-    fun frame(rawGesture: String?, tip: P?, now: Long, pinch: Pinch? = null, knuckleY: Float? = null, hand: Float = 0f): Out {
+    fun frame(rawGesture: String?, tip: P?, now: Long, pinch: Pinch? = null, knuckleY: Float? = null, hand: Float = 0f, gain: Float = 1f): Out {
         val closed = rawGesture != null && pinch != null && when {
             pinch.ok -> pinch.ratio < (if (dragging) OK_OFF else OK_ON)
             dragging -> pinch.ratio < PINCH_OFF
@@ -533,7 +545,8 @@ class Pointer(
         if (gesture == "POINT" || gesture == "L") {
             val sx = fx.filter(tip.x, now); val sy = fy.filter(tip.y, now)
             if (!hasDot) { x = sx; y = sy; hasDot = true }
-            else if (hypot(sx - x, sy - y) >= deadZone) { x = sx; y = sy }
+            // lock help A (Oct 26): the reach boost (up to 4x far away) multiplies the hand's tremble too, so the still zone grows with it
+            else if (hypot(sx - x, sy - y) >= deadZone * gain) { x = sx; y = sy }
             recent.addLast(Triple(now, x, y))
             while (recent.size > 2 && now - recent.first().first > 1000) recent.removeFirst()
             return Out(x, y, Look.POINTING, null, action)

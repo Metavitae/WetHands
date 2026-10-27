@@ -450,19 +450,17 @@ class HandService : AccessibilityService(), LifecycleOwner {
             if (!pinkyMissSeen) { pinkyMissSeen = true; main.post { record("pinky missed", "", topApp, Gestures.fingerReport(lm)) } }
         } else pinkyMissSeen = false
         // thumb and little finger out, the rest curled, but not read as hang loose: written once per pose, to tune it
-        if (personal && lm != null && g != "LOOSE" && Gestures.thumbOut(lm) && lm[20].y < minOf(lm[8].y, lm[12].y) - 0.2f * Gestures.handSize(lm) &&
+        if (lm != null && g != "LOOSE" && Gestures.thumbOut(lm) && lm[20].y < minOf(lm[8].y, lm[12].y) - 0.2f * Gestures.handSize(lm) &&
             lm[8].y > lm[5].y - 0.3f * Gestures.handSize(lm)) {
             if (!looseMissSeen) { looseMissSeen = true; main.post { record("loose missed", "", topApp, "read as $g; " + Gestures.fingerReport(lm)) } }
         } else looseMissSeen = false
-        if (!personal && g == "MIC") g = Gestures.classify(lm!!, aspect, mic = false)   // the MIC is personal for now (Oct 26)
         if (!personal && (g == "HORNS" || g == "BIRD")) g = "OTHER"
         // the thumb numbers of every fist-like pose, for the Home, sleep and mic lines (to tell the three apart from real hands)
-        if (lm != null && (g == "THUMB" || g == "FIST" || g == "MIC")) lastThumbNums = Gestures.thumbNumbers(lm, aspect)
+        if (lm != null && (g == "THUMB" || g == "FIST" || g == "MIC" || g == "HITCH")) lastThumbNums = Gestures.thumbNumbers(lm, aspect)
         // an upright fist with the thumb up a little that was not read as the mic: written once per pose, to tune it
-        if (personal && lm != null && (g == "FIST" || g == "OTHER") && Gestures.upright(lm) >= Gestures.MIC_UPRIGHT - 0.1f && Gestures.thumbLift(lm) > 0f) {
+        if (lm != null && (g == "FIST" || g == "OTHER" || g == "HITCH") && Gestures.thumbNear(lm).first < Gestures.HITCH_NEAR) {
             if (!micMissSeen) { micMissSeen = true; main.post { record("mic missed", "", topApp, "read as $g; " + Gestures.thumbNumbers(lm, aspect)) } }
         } else if (g != "FIST" && g != "OTHER") micMissSeen = false
-        if (!personal && g == "LOOSE") g = "PINKY"   // elsewhere a thumb out doesn't matter: it is the volume sign
         // a thumb out from a fist but between sideways and up (neither sign): written once per pose with its angle, to tune it
         if (lm != null && g == "OTHER" && Gestures.classify(lm, aspect) == "OTHER" && Gestures.thumbOut(lm) &&
             Gestures.fingerReport(lm).split(" ").take(4).all { (it.toFloatOrNull() ?: 9f) < Gestures.EXTEND_RATIO }) {
@@ -489,7 +487,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         val gain = Gestures.reach(sizeAvg)
         val pin = pinchNow?.let { it.copy(point = Gestures.toScreen(it.point, clamp = false, gain = gain)) }
         lm?.let { main.post { meter(it[9], now) } } ?: if (now - followedAt > 3000 && meterAt != null) main.post { meter(null, now) } else Unit
-        var out = pointer.frame(g, lm?.let { Gestures.toScreen(it[8], gain = gain) }, now, pin, lm?.get(9)?.y, lm?.let { Gestures.handSize(it) } ?: 0f)
+        var out = pointer.frame(g, lm?.let { Gestures.toScreen(it[8], gain = gain) }, now, pin, lm?.get(9)?.y, lm?.let { Gestures.handSize(it) } ?: 0f, gain)
         if (out.action == "ZOOM") out = out.copy(action = if (zoomNextBig()) "ZOOM_BIG" else "ZOOM_SMALL")
         handView?.set(seen, if (seen == null) "no hand" else (g ?: "ignored") + (if (lm != null) "  V %.0f°".format(Locale.US, Gestures.spread(lm, aspect)) else "") +
             (if (lm != null && (g == "OPEN" || g == "VULCAN")) Gestures.gaps(lm, aspect).let { "  %.0f/%.0f/%.0f".format(Locale.US, it.first, it.second, it.third) } else "") +
@@ -579,11 +577,32 @@ class HandService : AccessibilityService(), LifecycleOwner {
             return
         }
         val app = topApp
-        val ok = performGlobalAction(if (which == "BACK") AccessibilityService.GLOBAL_ACTION_BACK else AccessibilityService.GLOBAL_ACTION_HOME)
-        record(which.lowercase(), "", app, (if (ok) "done" else "REFUSED") + if (which == "HOME") ", thumb %.0f°; $lastThumbNums".format(Locale.US, lastThumbAngle) else "")
+        if (which == "HOME") { home(app, 0, "thumb %.0f°; $lastThumbNums".format(Locale.US, lastThumbAngle)) }
+        else {
+            val ok = performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+            record("back", "", app, if (ok) "done" else "REFUSED")
+        }
         buttons++
         sounds.play(if (which == "BACK") Sounds.S.BACK else Sounds.S.HOME)
         buzz()
+    }
+
+    /**
+     * Home (founder, Oct 26: "sometimes it just takes me back one step"): sent, then 0.6 s later the app in front is checked;
+     * not the home screen yet (an app or keyboard was still closing) = sent again, up to 2 more times. Logged as
+     * "home ok" / "home retried N" / "home failed", with the app it started from.
+     */
+    private fun home(from: String, tries: Int, nums: String) {
+        val ok = performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
+        main.postDelayed({
+            val front = rootInActiveWindow?.packageName?.toString() ?: topApp
+            val launcher = packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName
+            when {
+                front == launcher -> record("home", "", from, (if (tries == 0) "ok" else "retried $tries") + "; $nums")
+                tries < 2 -> home(from, tries + 1, nums)
+                else -> record("home", "", from, "failed" + (if (!ok) " (REFUSED)" else "") + ", in front: $front; $nums")
+            }
+        }, 600)
     }
 
     /** The pause sign: asleep = nothing fires (two short buzzes), awake again = one. The camera keeps watching for the wake fist. */
@@ -635,7 +654,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         // which app answers: the default maps app, or "android" when the phone asks which one
         val who = packageManager.resolveActivity(i, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName ?: "?"
         val ok = runCatching { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
-        record("hitchhiker", "", app, (if (ok) "opened maps ($who)" else "NOT OPENED") + ", thumb %.0f°".format(Locale.US, lastThumbAngle))
+        record("hitchhiker", "", app, (if (ok) "opened maps ($who)" else "NOT OPENED") + ", thumb %.0f°; $lastThumbNums".format(Locale.US, lastThumbAngle))
         buttons++
         if (ok) sounds.play(Sounds.S.OPEN)
         buzz()

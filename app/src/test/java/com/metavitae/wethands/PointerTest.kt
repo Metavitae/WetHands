@@ -400,14 +400,16 @@ class PointerTest {
         it[1] = P(0.47f, 0.7f); it[2] = P(0.46f, 0.62f); it[3] = j; it[4] = tip
     }
 
-    @Test fun micIsTheBentThumbOnTopNotThumbsUpOrFist() {
-        val mic = uprightFist(P(0.44f, 0.54f), P(0.5f, 0.46f))        // thumb bent over the index, tip a little above the knuckles
+    @Test fun micIsTheThumbOnTheIndexNotThumbsUpOrFist() {
+        val mic = uprightFist(P(0.5f, 0.56f), P(0.56f, 0.5f))         // founder's photo: nothing sticks out, thumb tip on the index end joint
         val thumbsUp = uprightFist(P(0.45f, 0.48f), P(0.44f, 0.34f))   // straight up, far above
         val fist = uprightFist(P(0.47f, 0.56f), P(0.54f, 0.58f))       // thumb across the front, tip below the knuckles
         assertEquals("MIC", Gestures.classify(mic))
         assertEquals("THUMB", Gestures.classify(thumbsUp))
         assertEquals("FIST", Gestures.classify(fist))
-        assertEquals("FIST", Gestures.classify(mic, mic = false))       // phones without personal signs read it as before
+        assertEquals("FIST", Gestures.classify(mic, mic = false))
+        // a thumb tucked on the fist never reaches the hitchhiker's distance (photos: MIC 0.32, hitchhiker 1.29)
+        assert(Gestures.thumbNear(mic).first < Gestures.HITCH_NEAR)
     }
 
     @Test fun micHeldFiresOnceAfterOneAndAHalfSeconds() {
