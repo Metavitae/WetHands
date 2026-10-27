@@ -175,7 +175,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         // One hand alone and not tiny: it takes charge at once, whatever sign it makes (founder, Oct 25: signs worked
         // better after pointing first, and they shouldn't need that). Pointing for CLAIM_MS is only for two hands, or a far one.
         if (hands.size == 1 && ok(0) && Gestures.handSize(hands[0]) >= 0.06f) { claimAt = null; return 0 }
-        val c = hands.indices.filter { ok(it) || pointer.asleep }.filter { val g = Gestures.classify(hands[it]); (g in CLAIM_SIGNS && ok(it)) || (pointer.asleep && g == "FIST") }
+        val c = hands.indices.filter { ok(it) || pointer.asleep }.filter { val g = Gestures.classify(hands[it]); (g in CLAIM_SIGNS && ok(it)) || (pointer.asleep && (g == "FIST" || g == "MIC")) }
             .minByOrNull { i -> claimAt?.let { kotlin.math.hypot(hands[i][0].x - it.x, hands[i][0].y - it.y) } ?: 0f }
         if (c == null) { claimAt = null; return null }
         val at = claimAt

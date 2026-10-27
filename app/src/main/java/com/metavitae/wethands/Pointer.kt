@@ -135,15 +135,17 @@ object Gestures {
         return hypot(lm[4].x - lm[j].x, lm[4].y - lm[j].y) / max(1e-6f, handSize(lm)) to j
     }
     private val NEAR_JOINTS = listOf(6, 7, 8, 10, 11, 12, 14, 15, 16, 18, 19, 20)
-    /** The MIC (founder's photo, Oct 26): a closed fist like a microphone handle, nothing sticking out: the thumb tip lies on
-     *  the index's end joint or tip. A sleep fist has the thumb across the middle of the fingers; a hitchhiker or thumbs-up
-     *  has it far out (0.96+). */
+    /** The MIC (founder's photo + phone log, Oct 26): a closed fist held UPRIGHT like a microphone handle (knuckles stacked
+     *  vertically), nothing sticking out: the thumb tip rests on the index or middle finger. Phone log v0.45: his mic tries had
+     *  the tip 0.12-0.30 from the index middle joint or middle finger (not the end joint the photo showed) and upright
+     *  0.88-1.40; his pause/wake fists were upright -0.14 / -0.19 (knuckles to the camera). So upright tells them apart. */
     fun micShape(lm: List<P>): Boolean {
         val (near, j) = thumbNear(lm)
-        return near <= MIC_NEAR && (j == 7 || j == 8) && upright(lm) >= MIC_UPRIGHT
+        return near <= MIC_NEAR && j in MIC_JOINTS && upright(lm) >= MIC_UPRIGHT
     }
+    private val MIC_JOINTS = setOf(6, 7, 8, 10, 11, 12)
     const val MIC_NEAR = 0.5f
-    const val MIC_UPRIGHT = 0.3f
+    const val MIC_UPRIGHT = 0.5f
     /** Hitchhiker: the thumb must really stick out past the fist (photo: 1.29; the MIC 0.32). */
     const val HITCH_NEAR = 0.7f
     fun thumbNumbers(lm: List<P>, aspect: Float = 1f) = thumbNear(lm).let { (near, j) ->
@@ -416,7 +418,8 @@ class Pointer(
         }
         // The pause sign. A hand lost for a moment keeps the count; a new fist after the hand was away starts again.
         // A closed pinch is never the fist (Oct 24: a pinch read as a fist slept the app and paged at the same moment).
-        if (rawGesture == "FIST" && !closed) {
+        // asleep, an upright fist (read as the mic) also wakes it, so the pause can never trap the hand
+        if ((rawGesture == "FIST" || asleep && rawGesture == "MIC") && !closed) {
             if (fistSince < 0 || now - fistSeen > dragLostMs) { fistSince = now; fistDone = false }
             fistSeen = now
             if (!fistDone && now - fistSince >= sleepMs) {

@@ -415,7 +415,9 @@ class PointerTest {
     @Test fun micIsTheThumbOnTheIndexNotThumbsUpOrFist() {
         val mic = uprightFist(P(0.52f, 0.56f), P(0.58f, 0.53f))        // founder's photo: nothing sticks out, thumb tip on the index end joint
         val thumbsUp = uprightFist(P(0.45f, 0.48f), P(0.44f, 0.34f))   // straight up, far above
-        val fist = uprightFist(P(0.47f, 0.56f), P(0.54f, 0.58f))       // thumb across the front, tip below the knuckles
+        val fist = hand(P(0.47f, 0.63f), P(0.43f, 0.66f), P(0.42f, 0.70f))   // pause fist: knuckles to the camera (upright 0)
+        val micMiddleJoint = uprightFist(P(0.47f, 0.56f), P(0.54f, 0.58f))     // phone log: upright fist, thumb tip on the middle finger
+        assertEquals("MIC", Gestures.classify(micMiddleJoint))
         assertEquals("MIC", Gestures.classify(mic))
         assertEquals("THUMB", Gestures.classify(thumbsUp))
         assertEquals("FIST", Gestures.classify(fist))
