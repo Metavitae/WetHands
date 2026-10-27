@@ -713,7 +713,8 @@ class HandService : AccessibilityService(), LifecycleOwner {
 
     /** Full = 90% of one side and 60% of the other (a 16:9 video full on a 20:9 phone is only 80% wide, POCO Oct 27). */
     private fun isFull(v: android.graphics.Rect): Boolean {
-        val w = v.width() / screenW.toFloat(); val h = v.height() / screenH.toFloat()
+        val (sw, sh) = screenNow()
+        val w = v.width() / sw.toFloat(); val h = v.height() / sh.toFloat()
         return (w >= 0.9f && h >= 0.6f) || (h >= 0.9f && w >= 0.6f)
     }
     private fun tapAt(x: Float, y: Float) = dispatchGesture(GestureDescription.Builder().addStroke(
@@ -785,9 +786,10 @@ class HandService : AccessibilityService(), LifecycleOwner {
         val todo = ArrayDeque(apps.ifEmpty { listOfNotNull(rootInActiveWindow) })
         var surface: android.graphics.Rect? = null; var named: android.graphics.Rect? = null; var looked = 0
         var surfaceWhat = ""; var namedWhat = ""
-        val upright = screenH > screenW
-        fun usable(r: android.graphics.Rect) = r.width() > screenW / 5 && r.height() > screenH / 10 &&
-            !(upright && r.width() >= screenW && r.height() >= screenH)
+        val (sw, sh) = screenNow()
+        val upright = sh > sw
+        fun usable(r: android.graphics.Rect) = r.width() > sw / 5 && r.height() > sh / 10 &&
+            !(upright && r.width() >= sw && r.height() >= sh)
         fun area(r: android.graphics.Rect) = r.width() * r.height()
         while (todo.isNotEmpty() && looked < 3000) {
             val n = todo.removeFirst(); looked++
@@ -807,7 +809,11 @@ class HandService : AccessibilityService(), LifecycleOwner {
     }
     private var videoWhat = ""
 
-    private fun sizeOf(r: android.graphics.Rect?, what: String = videoWhat) = if (r == null) "no video" else "video ${r.width()}x${r.height()} at ${r.left},${r.top} of ${screenW}x$screenH ($what)"
+    /** The screen as it is this moment: the video turns the phone sideways by itself, quicker than [screenW] follows. */
+    private fun screenNow(): Pair<Int, Int> =
+        runCatching { getSystemService(WindowManager::class.java).currentWindowMetrics.bounds.let { it.width() to it.height() } }.getOrDefault(screenW to screenH)
+
+    private fun sizeOf(r: android.graphics.Rect?, what: String = videoWhat) = if (r == null) "no video" else "video ${r.width()}x${r.height()} at ${r.left},${r.top} of ${screenNow().first}x${screenNow().second} ($what)"
 
     /**
      * The MIC (founder's sign, Oct 26): taps the keyboard's own microphone button (its window first, then the app's), so he
