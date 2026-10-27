@@ -70,6 +70,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         const val TAG = "WetHands"
         private const val STOP = "com.metavitae.wethands.STOP"
         private const val TRY = "com.metavitae.wethands.TRY"
+        private const val APP_SEARCH = "com.mi.appfinder"
         /** The hand in charge keeps control this long after it was last seen; then a hand must point [CLAIM_MS] to take over. */
         const val OWNER_HOLD_MS = 1500L
         const val CLAIM_MS = 500L
@@ -620,17 +621,32 @@ class HandService : AccessibilityService(), LifecycleOwner {
             val launcher = packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName
             when {
                 front == launcher -> {
+                    // the POCO launcher sends no window event of its own, so the old app stayed "in front" in the log
+                    if (topApp == from) topApp = launcher
                     record("home", "", from, (if (tries == 0) "ok" else "retried $tries") + "; $nums")
-                    // POCO Oct 27: "ok" at 0.6 s, then Xiaomi's app search (com.mi.appfinder) was in front 0.8 s later
-                    main.postDelayed({
-                        val later = rootInActiveWindow?.packageName?.toString() ?: topApp
-                        if (later != launcher) record("home", "", from, "AFTER HOME $later opened (1.5 s)")
-                    }, 900)
+                    appSearchWatch(from, System.currentTimeMillis() + 1400)
                 }
                 tries < 2 -> home(from, tries + 1, nums)
                 else -> record("home", "", from, "failed" + (if (!ok) " (REFUSED)" else "") + ", in front: $front; $nums")
             }
         }, 600)
+    }
+
+    /**
+     * POCO Oct 27: twice in ~9 Homes, Xiaomi's app search (com.mi.appfinder) came up ~0.9 s after a good Home, with no touch
+     * from Handloft. Its window belongs to the launcher's package, so only the window event names it. Up to 2 s after the
+     * Home: app search in front = Home once more (a second thumbs-up closed it, 16:10:10).
+     */
+    private fun appSearchWatch(from: String, until: Long) {
+        main.postDelayed({
+            if (topApp == APP_SEARCH) {
+                performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
+                main.postDelayed({
+                    val still = topApp == APP_SEARCH
+                    record("home", "", from, if (still) "app search opened, Home again DID NOT CLOSE IT" else "app search closed")
+                }, 600)
+            } else if (System.currentTimeMillis() < until) appSearchWatch(from, until)
+        }, 200)
     }
 
     /** The pause sign: asleep = nothing fires (two short buzzes), awake again = one. The camera keeps watching for the wake fist. */
