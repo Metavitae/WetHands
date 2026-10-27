@@ -689,7 +689,11 @@ class HandService : AccessibilityService(), LifecycleOwner {
         zoomNow(bigHint, "")
     }
 
-    private fun isFull(v: android.graphics.Rect) = v.width() >= screenW * 0.9f && v.height() >= screenH * 0.8f
+    /** Full = 90% of one side and 60% of the other (a 16:9 video full on a 20:9 phone is only 80% wide, POCO Oct 27). */
+    private fun isFull(v: android.graphics.Rect): Boolean {
+        val w = v.width() / screenW.toFloat(); val h = v.height() / screenH.toFloat()
+        return (w >= 0.9f && h >= 0.6f) || (h >= 0.9f && w >= 0.6f)
+    }
     private fun tapAt(x: Float, y: Float) = dispatchGesture(GestureDescription.Builder().addStroke(
         GestureDescription.StrokeDescription(Path().apply { moveTo(x, y) }, 0, 60)).build(), null, null)
 
@@ -713,7 +717,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         val angle = ", thumb to index %.0f°".format(Locale.US, lastLAngle)
         main.postDelayed({
             val now = videoBounds()
-            if (now != null && isFull(now) == big) { record(if (big) "big" else "small", "", app, "swipe on the video, worked$angle"); return@postDelayed }
+            if (now != null && isFull(now) == big) { record(if (big) "big" else "small", "", app, "swipe on the video, worked; ${sizeOf(v)} -> ${sizeOf(now)}$angle"); return@postDelayed }
             val w = (now ?: v)
             tapAt(w.exactCenterX(), w.exactCenterY())
             main.postDelayed({
@@ -722,7 +726,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
                 main.postDelayed({
                     val after = videoBounds()
                     val ok = after != null && isFull(after) == big
-                    record(if (big) "big" else "small", "", app, "swipe did nothing, corner tap " + (if (ok) "worked" else "DID NOT CHANGE THE VIDEO") + angle)
+                    record(if (big) "big" else "small", "", app, "swipe did nothing, corner tap " + (if (ok) "worked" else "DID NOT CHANGE THE VIDEO") + "; ${sizeOf(v)} -> ${sizeOf(after)}" + angle)
                 }, 1500)
             }, 600)
         }, 1500)
@@ -736,7 +740,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         val (big, how) = when {
             exit != null && exit.second.performAction(AccessibilityNodeInfo.ACTION_CLICK) -> false to "button \"${exit.first}\""
             enter != null && enter.second.performAction(AccessibilityNodeInfo.ACTION_CLICK) -> true to "button \"${enter.first}\""
-            else -> { spread(bigHint); bigHint to "zoom gesture" }
+            else -> { spread(bigHint); bigHint to "zoom gesture (${sizeOf(null)})" }
         }
         zoomApp = app; zoomBig = big
         record(if (big) "big" else "small", "", app, how + note + ", thumb to index %.0f°".format(Locale.US, lastLAngle))
@@ -745,21 +749,31 @@ class HandService : AccessibilityService(), LifecycleOwner {
         buzz()
     }
 
-    /** The biggest video on screen (a video surface, or a view whose id says player), at least a fifth of the screen wide. */
+    /**
+     * The biggest video picture on screen (a video surface), at least a fifth of the screen wide; a view whose id says
+     * player only when there is no surface. YouTube's "slim_status_bar_player_container" covers the whole screen, so taking
+     * ids first read every upright video as already full (both phones, Oct 27: 10 L's went "small", none changed).
+     * Every app window is searched, not only the active one (the keyboard can be the active window).
+     */
     private fun videoBounds(): android.graphics.Rect? {
-        val todo = ArrayDeque(listOfNotNull(rootInActiveWindow))
-        var best: android.graphics.Rect? = null; var looked = 0
+        val apps = runCatching { windows.filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION }.mapNotNull { it.root } }.getOrDefault(emptyList())
+        val todo = ArrayDeque(apps.ifEmpty { listOfNotNull(rootInActiveWindow) })
+        var surface: android.graphics.Rect? = null; var named: android.graphics.Rect? = null; var looked = 0
+        fun bigger(r: android.graphics.Rect, b: android.graphics.Rect?) = r.width() > screenW / 5 && r.height() > 0 && (b == null || r.width() * r.height() > b.width() * b.height())
         while (todo.isNotEmpty() && looked < 3000) {
             val n = todo.removeFirst(); looked++
             val cls = n.className?.toString() ?: ""; val id = n.viewIdResourceName?.lowercase(Locale.ROOT) ?: ""
-            if (cls.endsWith("SurfaceView") || cls.endsWith("TextureView") || cls.endsWith("VideoView") || "player" in id && "miniplayer" !in id) {
+            val isSurface = cls.endsWith("SurfaceView") || cls.endsWith("TextureView") || cls.endsWith("VideoView")
+            if (isSurface || "player" in id && "miniplayer" !in id) {
                 val r = android.graphics.Rect().also { n.getBoundsInScreen(it) }
-                if (r.width() > screenW / 5 && r.height() > 0 && (best == null || r.width() * r.height() > best.width() * best.height())) best = r
+                if (isSurface) { if (bigger(r, surface)) surface = r } else if (bigger(r, named)) named = r
             }
             for (i in 0 until n.childCount) n.getChild(i)?.let { todo.addLast(it) }
         }
-        return best
+        return surface ?: named
     }
+
+    private fun sizeOf(r: android.graphics.Rect?) = if (r == null) "no video" else "video ${r.width()}x${r.height()} at ${r.left},${r.top} of ${screenW}x$screenH"
 
     /**
      * The MIC (founder's sign, Oct 26): taps the keyboard's own microphone button (its window first, then the app's), so he
