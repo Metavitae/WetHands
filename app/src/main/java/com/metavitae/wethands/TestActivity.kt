@@ -13,6 +13,8 @@ import android.os.Looper
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.VibratorManager
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
@@ -30,6 +32,8 @@ import java.util.Locale
  * The self-test screen. Pick the distance with a finger, put the phone in its stand (10 s countdown), then
  * the steps of [TestPlan] run one after another with spoken-style prompts on screen. A finger tap pauses or
  * carries on. Where it got to is kept, so leaving and coming back carries on at the same step.
+ * The prompts are also SPOKEN (founder, Oct 28: "I can barely see the instructions" from 1 m): each step is read out with
+ * where its circle is, its counting starts only once the voice is done, then "now", and "got it" / "missed" after it.
  * Results: Android/data/com.metavitae.wethands/files/tests.csv (one line per step).
  */
 class TestActivity : ComponentActivity() {
@@ -63,8 +67,45 @@ class TestActivity : ComponentActivity() {
 
     private val distances = listOf("CLOSE about 30 cm (1 ft)", "ARM'S LENGTH about 60 cm (2 ft)", "FAR about 1 m (3 ft)")
 
+    /** The phone's own voice. While it speaks, the step's "get ready" seconds wait. No voice on the phone = as before. */
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
+    @Volatile private var speaking = false
+    private var said = 0
+
+    private fun speak(text: String) {
+        val t = tts ?: return
+        if (!ttsReady) return
+        speaking = true
+        t.speak(text, TextToSpeech.QUEUE_FLUSH, null, "s${++said}")
+    }
+
+    /** What a step says out loud: its words without the bracketed asides, plus where its circle is. */
+    private fun spoken(step: TestPlan.Step): String {
+        val words = step.say.replace(Regex("\\s*\\([^)]*\\)"), "")
+        val at = step.at ?: return words
+        val row = if (at.y < 0.35f) "top" else if (at.y > 0.65f) "bottom" else "middle"
+        val col = if (at.x < 0.35f) "left" else if (at.x > 0.65f) "right" else if (row == "middle") "" else "middle"
+        val where = if (row == "middle" && col.isEmpty()) "in the middle" else "$row $col".trim()
+        return "$words The circle is $where."
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        tts = TextToSpeech(this) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                tts?.language = Locale.US
+                tts?.setSpeechRate(0.95f)
+                ttsReady = true
+            }
+        }.apply {
+            setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(id: String?) {}
+                override fun onDone(id: String?) { speaking = false }
+                @Deprecated("old API") override fun onError(id: String?) { speaking = false }
+                override fun onError(id: String?, code: Int) { speaking = false }
+            })
+        }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS }
         view = TestView(this)
@@ -85,6 +126,12 @@ class TestActivity : ComponentActivity() {
         ui.removeCallbacksAndMessages(null)
         judge = null
         volBefore = -1; volumeBack()
+        tts?.stop(); speaking = false
+    }
+
+    override fun onDestroy() {
+        tts?.shutdown(); tts = null
+        super.onDestroy()
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) { super.onConfigurationChanged(newConfig); view.invalidate() }
@@ -108,10 +155,11 @@ class TestActivity : ComponentActivity() {
                 distance = distances[row]
                 if (index == 0) run = SimpleDateFormat("MMdd-HHmm", Locale.US).format(Date())
                 if (!svc.running) svc.startTracking()
+                speak("Put the phone in its stand and step back. Starting in ten seconds.")
                 count = 10; phase = Phase.COUNTDOWN; countdown()
             }
             Phase.COUNTDOWN -> { ui.removeCallbacksAndMessages(null); phase = Phase.CHOOSE; tick() }
-            Phase.READY, Phase.RUNNING, Phase.BETWEEN -> { HandService.instance?.testSink = null; judge = null; phase = Phase.PAUSED }
+            Phase.READY, Phase.RUNNING, Phase.BETWEEN -> { HandService.instance?.testSink = null; judge = null; phase = Phase.PAUSED; speak("Paused. Tap the screen to carry on.") }
             Phase.PAUSED -> startStep()
             Phase.DONE -> { index = 0; phase = Phase.CHOOSE }
         }
@@ -130,15 +178,19 @@ class TestActivity : ComponentActivity() {
         if (svc == null || index >= steps.size) { phase = Phase.DONE; return }
         if (!svc.running) svc.startTracking()
         note = ""; judge = null
-        phase = Phase.READY; readyLeft = readySeconds; readyRun++
+        // spoken: the voice reads the step, then 2 s to get the hand ready (the 4 s were for reading it)
+        phase = Phase.READY; readyLeft = if (ttsReady) 2 else readySeconds; readyRun++
         svc.testSink = { seen -> lastDot = seen.dot; if (phase == Phase.RUNNING) judge?.see(seen)?.let { finish(it) } }
+        speak(spoken(steps[index]))
         ready(readyRun)
     }
 
     /** "Get ready" countdown with the step's words on screen, then the step starts counting. */
     private fun ready(run: Int) {
         if (phase != Phase.READY || run != readyRun) return
+        if (speaking) { view.invalidate(); ui.postDelayed({ ready(run) }, 250); return }   // counts only after the voice
         if (readyLeft <= 0) {
+            speak("Now.")
             val svc = HandService.instance ?: return
             val w = svc.screenW; val h = svc.screenH
             judge = TestPlan.Judge(steps[index], SystemClock.uptimeMillis(), w, h.toFloat() / w)
@@ -181,6 +233,7 @@ class TestActivity : ComponentActivity() {
         record(step, r)
         note = (if (r.pass) "✓ " else "✗ ") + step.code + ": " + r.got + (if (r.missPx >= 0) " (" + r.missPx + " px from the centre)" else "")
         buzz(if (r.pass) 40 else 200)
+        speak(if (r.pass) "Got it." else "Missed.")
         index += 1
         phase = Phase.BETWEEN
         ui.postDelayed({ if (phase == Phase.BETWEEN) { if (index >= steps.size) done() else startStep() } }, 3000)
@@ -192,6 +245,7 @@ class TestActivity : ComponentActivity() {
     private fun done() {
         HandService.instance?.testSink = null
         results = report()
+        speak("Test finished. " + summary().substringBefore(". Not passed").removeSuffix(".") + ".")
         phase = Phase.DONE
         view.invalidate()
     }

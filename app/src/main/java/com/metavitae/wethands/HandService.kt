@@ -279,6 +279,14 @@ class HandService : AccessibilityService(), LifecycleOwner {
             val sign = i.getStringExtra("sign") ?: return
             // "TAP:x,y" (0..1 of the screen): a victory tap there
             if (sign == "FOLLOWZOOM_ON" || sign == "FOLLOWZOOM_OFF") { followZoom = sign.endsWith("ON"); record("follow zoom", "", topApp, if (followZoom) "on" else "off"); return }
+            // "HOLE:dx,dy": nudge the paused star onto the camera hole (px), shown again at once
+            if (sign.startsWith("HOLE:")) {
+                sign.removePrefix("HOLE:").split(",").mapNotNull { it.trim().toIntOrNull() }.takeIf { it.size == 2 }?.let {
+                    getSharedPreferences("app", Context.MODE_PRIVATE).edit().putInt("holeDx", it[0]).putInt("holeDy", it[1]).apply()
+                    if (badge != null) { sleepBadge(false); sleepBadge(true) }
+                }
+                return
+            }
             if (sign.startsWith("TAP:")) sign.removePrefix("TAP:").split(",").mapNotNull { it.toFloatOrNull() }.takeIf { it.size == 2 }?.let { tap(P(it[0], it[1])) }
             else button(sign)
         }
@@ -438,8 +446,13 @@ class HandService : AccessibilityService(), LifecycleOwner {
             val bar = if (barId > 0) resources.getDimensionPixelSize(barId) else (24 * resources.displayMetrics.density).toInt()
             val box = runCatching { wm.currentWindowMetrics.windowInsets.displayCutout?.boundingRects?.firstOrNull { it.top <= 0 } }.getOrNull()
             val hole = if (box != null) minOf(box.width(), box.height(), 60) / 2f else bar * 0.22f
-            val cx = box?.exactCenterX() ?: (screenNow().first * 0.58f)
-            val cy = if (box != null) minOf(box.exactCenterY(), bar / 2f) else bar / 2f
+            // The 8T's box is far bigger than its hole: on its middle the hole sat in the star's lower-right quarter (founder,
+            // Oct 28), so it moves down and right. Test phones can fine-tune it: adb prefs "holeDx"/"holeDy" in px.
+            val p = getSharedPreferences("app", Context.MODE_PRIVATE)
+            val is8T = Build.MODEL.startsWith("KB200")
+            val dx = p.getInt("holeDx", if (is8T) 17 else 0); val dy = p.getInt("holeDy", if (is8T) 17 else 0)
+            val cx = (box?.exactCenterX() ?: (screenNow().first * 0.58f)) + dx
+            val cy = (if (box != null) minOf(box.exactCenterY(), bar / 2f) else bar / 2f) + dy
             val side = (hole * 5.6f).toInt()
             val v = HoleRays(this, hole)
             runCatching {
