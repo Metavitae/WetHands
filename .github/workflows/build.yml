@@ -40,4 +40,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: handloft-test-apk
-          path: app/build/outputs/apk/tester/debug/app-tester-debug.apk
+          path: app/build/outputs/apk/circle/debug/app-circle-debug.apk
