@@ -121,15 +121,20 @@ class StarView(c: Context) : View(c) {
             tx = x; ty = y; visible = true
             postInvalidateOnAnimation(); return
         }
-        if (asleep) { asleep = false; sign = Sign.WAKE; signAt = now; seenAt = now }
+        // Woken, or a hand back after the star had gone away: the star comes back in the MIDDLE of the screen and glides to
+        // the finger from there (founder, Oct 27: "the star needs to appear always at center screen"; it came back wherever
+        // it had faded out, at an edge or over a video, and he couldn't find it).
+        val wasAway = away
+        if (asleep) { asleep = false; sign = Sign.WAKE; signAt = now; seenAt = now; x = w / 2f; y = h / 2f; vx = 0f; vy = 0f }
         if (o.look != Pointer.Look.HIDDEN) { seenAt = now; handSeen = true }
         else if (seenAt == 0L) seenAt = now                      // no hand yet: start counting from now
         goAway(now - seenAt > awayMs)
+        if (wasAway && !away) { x = w / 2f; y = h / 2f; vx = 0f; vy = 0f }
         if (o.look == Pointer.Look.HIDDEN) {
             locked = false
             if (x < 0) { x = w / 2f; y = h / 2f; tx = x; ty = y }   // no hand yet: search from the middle
         } else {
-            if (!visible || x < 0) { x = px; y = py }
+            if (!visible || x < 0) { x = w / 2f; y = h / 2f }   // first hand: from the middle too
             tx = px; ty = py
             locked = o.look != Pointer.Look.WAITING || now - lastHandAt < 300
             if (o.look != Pointer.Look.WAITING) lastHandAt = now

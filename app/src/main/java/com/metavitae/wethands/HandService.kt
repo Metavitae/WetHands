@@ -109,9 +109,9 @@ class HandService : AccessibilityService(), LifecycleOwner {
      * FOLLOW ZOOM (founder's idea, Oct 27): the sign reader shrinks the whole picture, so a far hand (6% of the picture at
      * 1.5 m) became a few pixels. Once a hand is found, only a square around it is read (the hand fills it), following
      * the hand; the whole picture again when it's lost, and every 5th picture anyway (other hands, the wake fist).
-     * On by default in this test build; the test door switches it (FOLLOWZOOM_ON / FOLLOWZOOM_OFF) to compare.
+     * OFF by default (founder, Oct 27: everything worked at 1.5 m without it; the tight square missed opened hands). The test door switches it (FOLLOWZOOM_ON / FOLLOWZOOM_OFF).
      */
-    @Volatile var followZoom = true
+    @Volatile var followZoom = false
     private val crops = java.util.concurrent.ConcurrentHashMap<Long, FloatArray>()
     @Volatile private var handBox: FloatArray? = null
     @Volatile private var handBoxAt = 0L
@@ -416,11 +416,41 @@ class HandService : AccessibilityService(), LifecycleOwner {
         val starFps = dot?.takeFps()?.let { "%.1f".format(Locale.US, it) } ?: "-"
         dot?.let { runCatching { getSystemService(WindowManager::class.java).removeView(it) } }
         dot = null
+        sleepBadge(false)
         showHandView(false)
         @Suppress("DEPRECATION") stopForeground(true)
         Log.i(TAG, "tracking stopped: $frames frames, $handFrames with a hand, $taps taps, $buttons back/home")
         record("stop", "", "", "$frames pictures, $rested rested, $handFrames with a hand, $tooClose too close, $taps taps, $buttons back/home, star $starFps fps while moving, $zoomFrames zoomed")
         ToggleTile.refresh(this); StarWidget.refresh(this)
+    }
+
+    /**
+     * Paused (founder, Oct 27): the star goes, and a small Handloft star sits in the top bar between the clock and the battery,
+     * so whatever app is open nobody forgets Handloft is still on. Apps can't put an icon in the bar itself; this floats over
+     * it, a little right of the middle (the POCO's camera hole is in the middle).
+     */
+    private var badge: android.widget.ImageView? = null
+    private fun sleepBadge(on: Boolean) {
+        val wm = getSystemService(WindowManager::class.java)
+        if (on && running && badge == null) {
+            val barId = resources.getIdentifier("status_bar_height", "dimen", "android")
+            val bar = if (barId > 0) resources.getDimensionPixelSize(barId) else (24 * resources.displayMetrics.density).toInt()
+            val side = (bar * 1.35f).toInt()   // the icon's own margin takes about a quarter
+            val v = android.widget.ImageView(this).apply { setImageResource(R.drawable.ic_launcher_foreground); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER }
+            runCatching {
+                wm.addView(v, WindowManager.LayoutParams(side, side, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                    PixelFormat.TRANSLUCENT).apply {
+                    gravity = Gravity.TOP or Gravity.START
+                    x = (screenNow().first * 0.58f - side / 2f).toInt(); y = (bar - side) / 2
+                    layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                })
+                badge = v
+            }
+        } else if (!on) {
+            badge?.let { runCatching { wm.removeView(it) } }
+            badge = null
+        }
     }
 
     /** Test phones only: "handview" (adb) keeps the hand view on for recorded test sessions; off by default. */
@@ -747,6 +777,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
 
     /** The pause sign: asleep = nothing fires (two short buzzes), awake again = one. The camera keeps watching for the wake fist. */
     private fun sleep(asleep: Boolean) {
+        sleepBadge(asleep)
         record(if (asleep) "sleep" else "wake", "", topApp, "fist held 3 s; $lastThumbNums")
         getSystemService(NotificationManager::class.java).notify(1, notification())
         sounds.play(if (asleep) Sounds.S.SLEEP else Sounds.S.WAKE)
