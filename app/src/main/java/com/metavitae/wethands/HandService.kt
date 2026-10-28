@@ -544,7 +544,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
     private fun tap(p: P) {
         val x = (p.x * screenW).coerceIn(1f, screenW - 1f)
         val y = (p.y * screenH).coerceIn(1f, screenH - 1f)
-        if (topApp == YOUTUBE) videoBounds()?.takeIf { it.contains(x.toInt(), y.toInt()) }?.let { videoTap(it); return }
+        if (youtubeOnScreen()) videoBounds()?.takeIf { it.contains(x.toInt(), y.toInt()) }?.let { videoTap(it); return }
         val path = Path().apply { moveTo(x, y) }
         val app = topApp
         val v = "%.0f°".format(Locale.US, lastSpread)
@@ -564,10 +564,14 @@ class HandService : AccessibilityService(), LifecycleOwner {
      * then the middle (play/pause). Buttons still up (a touch < 2.5 s ago) or paused by us (YouTube keeps them up while
      * paused): the middle only.
      */
+    /** YouTube's own window on screen (the "app in front" can be the keyboard: POCO Oct 27, every test tap said latin). */
+    private fun youtubeOnScreen(): Boolean = runCatching {
+        windows.any { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION && it.root?.packageName == YOUTUBE }
+    }.getOrDefault(false)
     private var videoTouched = 0L
     private var videoPausedByUs = false
     private fun videoTap(v: android.graphics.Rect) {
-        val app = topApp
+        val app = YOUTUBE
         val cx = v.exactCenterX(); val cy = v.exactCenterY()
         val now = android.os.SystemClock.uptimeMillis()
         val showing = videoPausedByUs || now - videoTouched < 2500
