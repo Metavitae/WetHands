@@ -92,7 +92,7 @@ class LabActivity : ComponentActivity() {
             "• Open hand held 1.5 s: Back.\n" +
             "• Thumbs-up held: Home.\n" +
             "• Three fingers (index, middle, ring) held 1.5 s: cast to the TV. Again: stop casting.\n" +
-            "• Fist held 2 s: pause. Handloft sleeps (nothing happens) and the star dims. The same fist held 2 s wakes it.\n" +
+            "• Fist held 3 s: pause. Handloft sleeps (nothing happens) and the star dims. The same fist held 3 s wakes it.\n" +
             "• A quick fist does nothing. Keep your hand 30 to 60 cm from the phone.", 15f))
 
         col.addView(head("Cast to a TV (Roku, LG and most others)"))

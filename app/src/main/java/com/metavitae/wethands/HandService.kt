@@ -71,6 +71,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         private const val STOP = "com.metavitae.wethands.STOP"
         private const val TRY = "com.metavitae.wethands.TRY"
         private const val APP_SEARCH = "com.mi.appfinder"
+        private const val YOUTUBE = "com.google.android.youtube"
         private val YOUTUBE_PLAYER_IDS = listOf("com.google.android.youtube:id/watch_player", "com.google.android.youtube:id/player_view")
         /** The hand in charge keeps control this long after it was last seen; then a hand must point [CLAIM_MS] to take over. */
         const val OWNER_HOLD_MS = 1500L
@@ -161,7 +162,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         fun ok(i: Int) = chosen.isEmpty() || labels.getOrNull(i) == chosen
         val f = followed
         // Asleep: any hand's fist may wake it, even with the first hand still resting in view (founder, Oct 25: the swap
-        // only worked when the first hand had left the picture). The 2 s fist hold is the safety; the fist nearest the
+        // only worked when the first hand had left the picture). The 3 s fist hold is the safety; the fist nearest the
         // hand in charge wins if both make one.
         if (pointer.asleep) {
             val fists = hands.indices.filter { Gestures.classify(hands[it]) == "FIST" }
@@ -261,7 +262,10 @@ class HandService : AccessibilityService(), LifecycleOwner {
         override fun onReceive(c: Context, i: Intent) {
             // paused, the turn of the phone isn't followed ([onConfigurationChanged]); running, the dot layer needs it to
             if (!running) getSystemService(WindowManager::class.java).currentWindowMetrics.bounds.let { screenW = it.width(); screenH = it.height() }
-            i.getStringExtra("sign")?.let { button(it) }
+            val sign = i.getStringExtra("sign") ?: return
+            // "TAP:x,y" (0..1 of the screen): a victory tap there
+            if (sign.startsWith("TAP:")) sign.removePrefix("TAP:").split(",").mapNotNull { it.toFloatOrNull() }.takeIf { it.size == 2 }?.let { tap(P(it[0], it[1])) }
+            else button(sign)
         }
     }
 
@@ -540,6 +544,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
     private fun tap(p: P) {
         val x = (p.x * screenW).coerceIn(1f, screenW - 1f)
         val y = (p.y * screenH).coerceIn(1f, screenH - 1f)
+        if (topApp == YOUTUBE) videoBounds()?.takeIf { it.contains(x.toInt(), y.toInt()) }?.let { videoTap(it); return }
         val path = Path().apply { moveTo(x, y) }
         val app = topApp
         val v = "%.0f°".format(Locale.US, lastSpread)
@@ -548,6 +553,29 @@ class HandService : AccessibilityService(), LifecycleOwner {
                 override fun onCompleted(g: GestureDescription?) { record("tap", "${x.toInt()},${y.toInt()}", app, "done, V $v") }
                 override fun onCancelled(g: GestureDescription?) { record("tap", "${x.toInt()},${y.toInt()}", app, "CANCELLED, V $v") }
             }, null)
+        taps++
+        sounds.play(Sounds.S.TAP)
+        buzz()
+    }
+
+    /**
+     * The victory on a YouTube video plays or pauses it with ONE sign (founder, Oct 27: 8 victories never paused it; a
+     * first touch only shows YouTube's buttons, which hide again ~3 s later). Buttons likely hidden: a touch to show them,
+     * then the middle (play/pause). Buttons still up (a touch < 2.5 s ago) or paused by us (YouTube keeps them up while
+     * paused): the middle only.
+     */
+    private var videoTouched = 0L
+    private var videoPausedByUs = false
+    private fun videoTap(v: android.graphics.Rect) {
+        val app = topApp
+        val cx = v.exactCenterX(); val cy = v.exactCenterY()
+        val now = android.os.SystemClock.uptimeMillis()
+        val showing = videoPausedByUs || now - videoTouched < 2500
+        if (showing) tapAt(cx, cy) else { tapAt(cx, cy); main.postDelayed({ tapAt(cx, cy) }, 450) }
+        videoPausedByUs = !videoPausedByUs
+        videoTouched = now + if (showing) 0 else 450
+        record("tap", "${cx.toInt()},${cy.toInt()}", app, "video " + (if (videoPausedByUs) "pause" else "play") +
+            (if (showing) " (buttons up: the middle only)" else " (a touch for the buttons, then the middle)") + ", V %.0f°".format(Locale.US, lastSpread))
         taps++
         sounds.play(Sounds.S.TAP)
         buzz()
@@ -661,7 +689,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
 
     /** The pause sign: asleep = nothing fires (two short buzzes), awake again = one. The camera keeps watching for the wake fist. */
     private fun sleep(asleep: Boolean) {
-        record(if (asleep) "sleep" else "wake", "", topApp, "fist held 2 s; $lastThumbNums")
+        record(if (asleep) "sleep" else "wake", "", topApp, "fist held 3 s; $lastThumbNums")
         getSystemService(NotificationManager::class.java).notify(1, notification())
         sounds.play(if (asleep) Sounds.S.SLEEP else Sounds.S.WAKE)
         if (asleep) runCatching {
@@ -978,7 +1006,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         return Notification.Builder(this, "hand")
             .setSmallIcon(R.drawable.ic_tile_star)
             .setContentTitle(if (pointer.asleep) "Handloft is asleep" else "Handloft is watching your hand")
-            .setContentText(if (pointer.asleep) "Hold a fist for 2 seconds to wake it." else "Point to move the star, victory sign to tap, fist held 2 s to pause.")
+            .setContentText(if (pointer.asleep) "Hold a fist for 3 seconds to wake it." else "Point to move the star, victory sign to tap, fist held 3 s to pause.")
             .setContentIntent(open)
             .addAction(Notification.Action.Builder(null, "Stop", stop).build())
             .setOngoing(true)

@@ -103,7 +103,7 @@ class PointerTest {
         val p = Pointer()
         assertEquals(listOf("HOME"), (0L..800L step 33).mapNotNull { t -> p.frame("THUMB", tip, t).action })
         val q = Pointer()
-        assertEquals(listOf("SLEEP"), (0L..3000L step 33).mapNotNull { t -> q.frame("FIST", tip, t).action })
+        assertEquals(listOf("SLEEP"), (0L..3500L step 33).mapNotNull { t -> q.frame("FIST", tip, t).action })
     }
 
     private fun hand(thumbTip: P, thumbMid: P, thumbBase: P): List<P> {
@@ -264,25 +264,25 @@ class PointerTest {
         assertEquals(listOf("LEFT"), pinchMove(Pointer().also { it.frame("POINT", tip, 0) }, 33, P(0.02f, 0.5f), -0.15f, 0f))
     }
 
-    @Test fun fistHeldTwoSecondsSleepsAndAgainWakes() {
+    @Test fun fistHeldThreeSecondsSleepsAndAgainWakes() {
         val p = Pointer()
         p.frame("POINT", tip, 0)
-        val acts = (1..80).mapNotNull { i -> p.frame("FIST", tip, i * 33L).action }
+        val acts = (1..100).mapNotNull { i -> p.frame("FIST", tip, i * 33L).action }
         assertEquals(listOf("SLEEP"), acts)
         // Asleep: nothing fires, the star stays put.
-        var t = 3000L
+        var t = 3400L
         for (g in listOf("PEACE", "OPEN", "THUMB", "THREE")) for (i in 0..80) {
             val o = p.frame(g, P(0.9f, 0.1f), t); t += 33
             assertNull(o.tap); assertNull(o.action); assertEquals(Pointer.Look.ASLEEP, o.look); assertEquals(0.3f, o.x, 1e-4f)
         }
-        val wake = (1..80).mapNotNull { i -> p.frame("FIST", tip, t + i * 33L).action }
+        val wake = (1..100).mapNotNull { i -> p.frame("FIST", tip, t + i * 33L).action }
         assertEquals(listOf("WAKE"), wake)
     }
 
     @Test fun shortFistDoesNothing() {
         val p = Pointer()
         p.frame("POINT", tip, 0)
-        assertEquals(emptyList<String>(), (1..50).mapNotNull { i -> p.frame("FIST", tip, i * 33L).action })   // 1.65 s
+        assertEquals(emptyList<String>(), (1..80).mapNotNull { i -> p.frame("FIST", tip, i * 33L).action })   // 2.64 s: under the 3 s pause
         assertEquals(emptyList<String>(), (1..50).mapNotNull { i -> p.frame("FIST", tip, 2000 + i * 33L).action }) // hand away, fist again
     }
 

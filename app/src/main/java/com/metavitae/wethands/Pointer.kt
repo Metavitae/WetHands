@@ -332,7 +332,7 @@ class Pointer(
     private val holdMs: Long = 200, private val rearmMs: Long = 200, private val hideMs: Long = 600,
     private val lookBackMs: Long = 150, private val signMs: Long = 500, private val backMs: Long = 1500, private val castMs: Long = 1500, private val deadZone: Float = 0.004f,
     private val dragLostMs: Long = 250, private val quietMs: Long = 1500,
-    private val pinchHoldMs: Long = 150, private val zoomMs: Long = 1500, private val pinchGapMs: Long = 400, private val sleepMs: Long = 2000, private val personalMs: Long = 2000,
+    private val pinchHoldMs: Long = 150, private val zoomMs: Long = 1500, private val pinchGapMs: Long = 400, private val sleepMs: Long = 3000, private val personalMs: Long = 2000,
 ) {
     /** Founder's personal signs (his phones only; HandService passes them only when switched on). Held [personalMs] (2 s, founder): action APP:<sign>. */
     private val personal = setOf("HORNS", "BIRD", "VULCAN", "LOOSE")   // held 2 s; LOOSE (Call) is public since Oct 26, the 2 s hold stays
@@ -371,7 +371,8 @@ class Pointer(
 
     private var x = 0.5f; private var y = 0.5f
     private var hasDot = false
-    private val fx = OneEuro(); private val fy = OneEuro()
+    // smoother when slow or still (founder, Oct 27: "the movements were jumpy" on the screen recordings): was 0.6 / 4
+    private val fx = OneEuro(minCutoff = 0.35f, beta = 3f); private val fy = OneEuro(minCutoff = 0.35f, beta = 3f)
     private val recent = ArrayDeque<Triple<Long, Float, Float>>()
     private var peaceSince = -1L
     private var notPeaceSince = -1L

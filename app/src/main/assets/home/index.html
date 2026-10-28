@@ -175,7 +175,7 @@ function render(){
   var watching=S.running&&!S.asleep, asleep=S.running&&S.asleep;
   $("where").textContent=S.running?"IN FLIGHT":"FLIGHT DECK";
   flap(asleep?"ASLEEP":S.running?"WATCHING":"READY",watching);
-  $("say").textContent=asleep?"Hold a fist for 2 seconds to wake it.":watching?"Show your hand to the camera.":"Tap the star to start watching.";
+  $("say").textContent=asleep?"Hold a fist for 3 seconds to wake it.":watching?"Show your hand to the camera.":"Tap the star to start watching.";
   $("go2").hidden=S.running; $("pause").hidden=!S.running;
   $("deck").classList.toggle("asleep",asleep);
   // in flight the star leans 12 degrees with its trail across the sky, as on the board
