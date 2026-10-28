@@ -103,7 +103,7 @@ html,body{margin:0;min-height:100%;background:#F1E6C9;-webkit-tap-highlight-colo
 <!-- 3 · WHICH APP? -->
 <div class="pc" id="pWhich" hidden>
 <div class="band"><i></i><i></i><i></i></div>
-<div class="brand"><div><svg width="24" height="24" viewBox="0 0 400 400" style="overflow:visible" aria-hidden="true"><use href="#logo"/></svg>HANDLOFT</div><span>MY SIGNS</span></div>
+<div class="brand"><div><svg width="24" height="24" viewBox="0 0 400 400" style="overflow:visible" aria-hidden="true"><use href="#logo"/></svg>HANDLOFT</div><span id="whichBrand">MY SIGNS</span></div>
 <div class="head"><div><div class="eb" id="whichEb">HORNS · OPEN AN APP</div><div class="h1" style="margin-bottom:0" id="whichH">Which app?</div></div><div class="mini" style="width:64px;height:72px"><img id="whichImg" src="img/horns.webp" alt="" style="height:56px"></div></div><div style="height:6px"></div>
 <p class="p">Only apps already on this phone are listed. Nothing leaves it.</p>
 <div class="list" id="apps"></div>
@@ -137,9 +137,9 @@ function option(value, title, sub, on) {
   if (sub) { var s = document.createElement("span"); s.textContent = sub; d.appendChild(s); }
   var r = document.createElement("i"); r.className = "rd"; b.appendChild(d); b.appendChild(r); return b;
 }
-function fillApps(current, extra) {
+function fillApps(current, extra, only) {
   var box = $("apps"); box.textContent = ""; pick = null; $("save").disabled = true;
-  (extra || []).concat(apps().map(function (a) { return { v: a.pkg, t: a.name }; })).forEach(function (o) {
+  (extra || []).concat(only ? [] : apps().map(function (a) { return { v: a.pkg, t: a.name }; })).forEach(function (o) {
     var b = option(o.v, o.t, o.s, o.v === current); if (o.v === current) pick = o.v; box.appendChild(b);
   });
 }
@@ -149,9 +149,12 @@ function open(go) {
     sign = go;
     if (sign === "call") {
       $("whichEb").textContent = "CALL APP"; $("whichH").textContent = "Which app opens for calls?"; $("whichImg").src = "img/loose.webp";
-      var extra = [{ v: "", t: "Phone", s: "Your phone's own Phone app" }];
-      if (S.rule) extra.push({ v: "rule", t: "WhatsApp, or contacts", s: "WhatsApp on wifi, your contacts without it" });
-      fillApps(S.call || "", extra); show("pWhich");
+      $("whichBrand").textContent = "CALL APP";
+      // only ways to call (founder, Oct 27): Phone, Contacts, and the calling apps that are on this phone
+      var list = [{ v: "", t: "Phone", s: "Your phone's own Phone app" }, { v: "contacts", t: "Contacts", s: "Pick who to call" }];
+      if (S.rule) list.push({ v: "rule", t: "WhatsApp, or contacts", s: "WhatsApp on wifi, your contacts without it" });
+      try { (HLx ? JSON.parse(HLx.callApps()) : []).forEach(function (a) { list.push({ v: a.pkg, t: a.name }); }); } catch (e) {}
+      fillApps(S.call || "", list, true); show("pWhich");
     } else {
       var n = NAMES[sign]; $("whatEb").textContent = n[0] + " · " + n[1]; $("whatImg").src = n[2];
       $("optAppTxt").textContent = S[sign] ? S[sign + "Name"] : "Choose the app";
@@ -168,7 +171,7 @@ $("optNone").addEventListener("click", function () {
   if (HLx) HLx.setApp(sign, ""); read(); toast("Does nothing now"); show("pList");
 });
 function chooseApp() {
-  var n = NAMES[sign]; $("whichEb").textContent = n[1] + " · OPEN AN APP"; $("whichH").textContent = "Which app?"; $("whichImg").src = n[2];
+  var n = NAMES[sign]; $("whichBrand").textContent = "MY SIGNS"; $("whichEb").textContent = n[1] + " · OPEN AN APP"; $("whichH").textContent = "Which app?"; $("whichImg").src = n[2];
   fillApps(S[sign] || "__none", []); show("pWhich");
 }
 $("whatGo").addEventListener("click", chooseApp);

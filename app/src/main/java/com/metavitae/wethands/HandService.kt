@@ -680,6 +680,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
             // the founder's rule = WhatsApp's chats on wifi, the contacts without (only the network state is read).
             "LOOSE" -> when (val c = signs.call()) {
                 Signs.CALL_PHONE -> { how = " phone app"; Intent(Intent.ACTION_DIAL) }
+                Signs.CALL_CONTACTS -> { how = " contacts"; Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CONTACTS) }
                 Signs.CALL_RULE -> if (onWifi()) { how = " whatsapp (wifi)"; packageManager.getLaunchIntentForPackage("com.whatsapp") }
                     else { how = " contacts (no wifi)"; Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CONTACTS) }
                 else -> { how = " $c"; packageManager.getLaunchIntentForPackage(c) }
@@ -883,11 +884,14 @@ class HandService : AccessibilityService(), LifecycleOwner {
 
     /** Two fingers from near the middle out to 30% of the width each way (big), or the reverse (small), in 0.4 s. */
     private fun spread(big: Boolean) {
-        val cx = screenW / 2f; val cy = screenH / 2f
-        val near = screenW * 0.06f; val far = screenW * 0.30f
+        // the screen as it is now: a stale size sent a finger off the screen and crashed (POCO Oct 27 15:50, "Path bounds must not be negative")
+        val (sw, sh) = screenNow()
+        val cx = sw / 2f; val cy = sh / 2f
+        val near = sw * 0.06f; val far = sw * 0.30f
         fun finger(dir: Float): GestureDescription.StrokeDescription {
             val (a, b) = if (big) near to far else far to near
-            return GestureDescription.StrokeDescription(Path().apply { moveTo(cx + dir * a, cy + dir * a); lineTo(cx + dir * b, cy + dir * b) }, 0, 400)
+            fun p(v: Float) = v.coerceAtLeast(0f)
+            return GestureDescription.StrokeDescription(Path().apply { moveTo(p(cx + dir * a), p(cy + dir * a)); lineTo(p(cx + dir * b), p(cy + dir * b)) }, 0, 400)
         }
         dispatchGesture(GestureDescription.Builder().addStroke(finger(-1f)).addStroke(finger(1f)).build(), null, null)
     }

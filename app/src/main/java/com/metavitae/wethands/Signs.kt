@@ -48,6 +48,14 @@ class Signs(private val store: Store) {
         val OPTIONAL = listOf("HORNS", "VULCAN")
         const val CALL_PHONE = ""
         const val CALL_RULE = "rule"
+        const val CALL_CONTACTS = "contacts"
+        /** The calling apps CALL APP offers when they are on the phone (founder, Oct 27: the sign is only for calls). */
+        val CALL_APPS = listOf(
+            "com.whatsapp" to "WhatsApp", "com.whatsapp.w4b" to "WhatsApp Business", "org.telegram.messenger" to "Telegram",
+            "org.thoughtcrime.securesms" to "Signal", "com.facebook.orca" to "Messenger", "com.google.android.apps.tachyon" to "Google Meet",
+            "com.viber.voip" to "Viber", "com.skype.raider" to "Skype", "us.zoom.videomeetings" to "Zoom", "jp.naver.line.android" to "LINE",
+            "com.tencent.mm" to "WeChat", "com.microsoft.teams" to "Microsoft Teams", "com.imo.android.imoim" to "imo",
+            "im.thebot.messenger" to "BOTIM", "com.discord" to "Discord")
 
         fun of(c: Context): Signs {
             val p = c.getSharedPreferences("signs", Context.MODE_PRIVATE)

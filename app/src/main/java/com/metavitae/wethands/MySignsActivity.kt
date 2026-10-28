@@ -52,7 +52,7 @@ class MySignsActivity : ComponentActivity() {
             val o = JSONObject()
             val call = signs.call()
             o.put("call", call)
-            o.put("callName", when (call) { Signs.CALL_PHONE -> "Phone"; Signs.CALL_RULE -> "WhatsApp, or contacts without wifi"; else -> label(call) })
+            o.put("callName", when (call) { Signs.CALL_PHONE -> "Phone"; Signs.CALL_CONTACTS -> "Contacts"; Signs.CALL_RULE -> "WhatsApp, or contacts without wifi"; else -> label(call) })
             o.put("rule", call == Signs.CALL_RULE || getSharedPreferences("app", Context.MODE_PRIVATE).getBoolean("personal", false))
             for (s in Signs.OPTIONAL) { val a = signs.app(s); o.put(s, a); o.put(s + "Name", if (a.isEmpty()) "" else label(a)) }
             return o.toString()
@@ -67,6 +67,12 @@ class MySignsActivity : ComponentActivity() {
             }.sortedBy { it.second.lowercase() }
             return JSONArray().apply { list.forEach { (p, n) -> put(JSONObject().put("pkg", p).put("name", n)) } }.toString()
         }
+        /** CALL APP: only calling apps that are on this phone (names from the phone, the list in [Signs.CALL_APPS]). */
+        @JavascriptInterface fun callApps(): String = JSONArray().apply {
+            Signs.CALL_APPS.forEach { (p, n) ->
+                if (packageManager.getLaunchIntentForPackage(p) != null) put(JSONObject().put("pkg", p).put("name", runCatching { label(p) }.getOrDefault(n)))
+            }
+        }.toString()
         @JavascriptInterface fun setApp(sign: String, pkg: String) { signs.setApp(sign, pkg) }
         @JavascriptInterface fun setCall(value: String) { signs.setCall(value) }
         @JavascriptInterface fun reset() { signs.reset() }

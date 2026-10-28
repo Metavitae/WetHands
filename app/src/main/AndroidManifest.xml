@@ -29,6 +29,21 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- CALL APP: the calling apps it may offer, by name (Signs.CALL_APPS; com.whatsapp is above) -->
+        <package android:name="com.whatsapp.w4b" />
+        <package android:name="org.telegram.messenger" />
+        <package android:name="org.thoughtcrime.securesms" />
+        <package android:name="com.facebook.orca" />
+        <package android:name="com.google.android.apps.tachyon" />
+        <package android:name="com.viber.voip" />
+        <package android:name="com.skype.raider" />
+        <package android:name="us.zoom.videomeetings" />
+        <package android:name="jp.naver.line.android" />
+        <package android:name="com.tencent.mm" />
+        <package android:name="com.microsoft.teams" />
+        <package android:name="com.imo.android.imoim" />
+        <package android:name="im.thebot.messenger" />
+        <package android:name="com.discord" />
         <!-- CALL default: the phone's own Phone app -->
         <intent>
             <action android:name="android.intent.action.DIAL" />

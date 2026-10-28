@@ -15,6 +15,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.WindowInsetsController
 import android.webkit.JavascriptInterface
+import android.view.View
 import android.webkit.WebView
 import androidx.activity.ComponentActivity
 import org.json.JSONObject
@@ -27,13 +28,14 @@ import org.json.JSONObject
 class MainActivity : ComponentActivity() {
     private val prefs by lazy { getSharedPreferences("app", MODE_PRIVATE) }
     private val setup by lazy { getSharedPreferences("setup", MODE_PRIVATE) }
+    private var web: WebView? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val cream = Color.rgb(241, 230, 201)
         @Suppress("DEPRECATION") run { window.statusBarColor = cream; window.navigationBarColor = cream }
-        val web = WebView(this).apply {
+        val web = WebView(this).also { this@MainActivity.web = it }.apply {
             setBackgroundColor(cream)
             settings.javaScriptEnabled = true
             settings.allowFileAccess = false
@@ -108,8 +110,17 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun callName(): String = when (val c = Signs.of(this).call()) {
-        Signs.CALL_PHONE -> "Phone"; Signs.CALL_RULE -> "WhatsApp, or contacts"
+        Signs.CALL_PHONE -> "Phone"; Signs.CALL_CONTACTS -> "Contacts"; Signs.CALL_RULE -> "WhatsApp, or contacts"
         else -> runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(c, 0)).toString() }.getOrDefault(c)
+    }
+
+    /**
+     * POCO, Oct 27: back from the safety card (READY FOR DEPARTURE), Home stayed a blank grey: its page was loaded but
+     * still thought it was hidden, so it never drew. Coming to the front, the page is told again that it is on screen.
+     */
+    override fun onResume() {
+        super.onResume()
+        web?.let { w -> w.onResume(); w.visibility = View.INVISIBLE; w.post { w.visibility = View.VISIBLE; w.invalidate() } }
     }
 
     private fun addTileNow() {
