@@ -3,3 +3,5 @@ build/
 local.properties
 *.iml
 .idea/
+# CC's local work folder (screen takes, screenshots, phone logs): private, never in git
+reads/

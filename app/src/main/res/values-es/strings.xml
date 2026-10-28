@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_description">Handloft: la cámara frontal ve tu mano para que uses el teléfono sin tocarlo. Apunta con el índice para mover la estrella sobre cualquier app; haz la V para picar debajo de ella. Otros gestos cambian de página, van atrás, al inicio, cambian el volumen, abren tu app de mapas, transmiten a tu tele o pausan Handloft. Para transmitir, Handloft lee la pantalla de Transmitir del teléfono para encontrar y tocar tu tele. La imagen de la cámara nunca sale del teléfono.</string>
+    <string name="widget_description">La estrella: tócala para iniciar o pausar Handloft.</string>
+</resources>

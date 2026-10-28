@@ -117,24 +117,43 @@ html,body{margin:0;min-height:100%;background:#F1E6C9;-webkit-tap-highlight-colo
 <div class="toast" id="toast"></div>
 
 <script>
+window.ES={
+"MY SIGNS":"MIS GESTOS","YOUR OWN SIGNS":"TUS PROPIOS GESTOS","Make it yours":"Hazlo tuyo",
+"Pick what each optional sign does on this phone. The ten normal signs, Scroll and Cast stay as they are, so the safety card is always true.":"Elige qué hace cada gesto opcional en este teléfono. Los diez gestos normales, Mover pantalla y Transmitir se quedan como están, así la tarjeta de seguridad siempre es cierta.",
+"SIGN":"GESTO","HORNS":"MÚSICA","VULCAN SALUTE":"SALUDO VULCANO","Does nothing":"No hace nada",
+"Held for 2 seconds. Some signs are rude or unlucky in some places.":"Se mantiene 2 segundos. Algunos gestos son groseros o de mala suerte en algunos lugares.",
+"RESET ALL SIGNS":"REINICIAR TODOS LOS GESTOS","Back to Handloft":"Volver a Handloft","What should":"¿Qué debe","it do?":"hacer?",
+"Hold the sign for 2 seconds and Handloft will do this.":"Mantén el gesto 2 segundos y Handloft hará esto.",
+"OPEN AN APP":"ABRIR UNA APP","Choose the app":"Elige la app","DO NOTHING":"NO HACER NADA","The sign is ignored":"El gesto se ignora",
+"CHOOSE THE APP":"ELEGIR LA APP","CHANGE THE APP":"CAMBIAR LA APP","Back to my signs":"Volver a mis gestos","Which app?":"¿Qué app?",
+"Only apps already on this phone are listed. Nothing leaves it.":"Solo aparecen las apps que ya están en este teléfono. Nada sale de él.",
+"SAVE":"GUARDAR","Cancel":"Cancelar","CALL APP":"APP DE LLAMADA","Which app opens for calls?":"¿Qué app se abre para llamar?",
+"Phone":"Teléfono","Your phone's own Phone app":"La app de Teléfono de tu teléfono","Contacts":"Contactos","Pick who to call":"Elige a quién llamar",
+"WhatsApp, or contacts":"WhatsApp, o contactos","WhatsApp on wifi, your contacts without it":"WhatsApp con wifi, tus contactos sin él",
+"Opens ":"Abre ","SET":"LISTO","NOT SET":"SIN ELEGIR","SIGN 1":"GESTO 1","SIGN 2":"GESTO 2",
+"Does nothing now":"Ahora no hace nada","Saved":"Guardado","All signs reset":"Todos los gestos reiniciados"
+};
+</script>
+<script src="../i18n.js"></script>
+<script>
 var $ = function (id) { return document.getElementById(id); };
 var HLx = window.HL || null, S = {}, sign = null, pick = null, appsCache = null;
 var NAMES = { HORNS: ["SIGN 1", "HORNS", "img/horns.webp"], VULCAN: ["SIGN 2", "VULCAN SALUTE", "img/vulcan.webp"] };
 function read() { try { if (HLx) S = JSON.parse(HLx.state()); } catch (e) {} render(); }
 function show(id) { ["pList", "pWhat", "pWhich"].forEach(function (p) { $(p).hidden = p !== id; }); window.scrollTo(0, 0); }
-function toast(t) { var e = $("toast"); e.textContent = t; e.classList.add("on"); setTimeout(function () { e.classList.remove("on"); }, 1400); }
+function toast(t) { var e = $("toast"); e.textContent = T(t); e.classList.add("on"); setTimeout(function () { e.classList.remove("on"); }, 1400); }
 function render() {
   ["HORNS", "VULCAN"].forEach(function (k) {
     var set = !!S[k];
-    $(k + "Txt").textContent = set ? "Opens " + S[k + "Name"] : "Does nothing";
-    var st = $(k + "Stamp"); st.textContent = set ? "SET" : "NOT SET"; st.className = "stamp " + (set ? "cl" : "no");
+    $(k + "Txt").textContent = set ? T("Opens ") + S[k + "Name"] : T("Does nothing");
+    var st = $(k + "Stamp"); st.textContent = T(set ? "SET" : "NOT SET"); st.className = "stamp " + (set ? "cl" : "no");
   });
 }
 function apps() { if (!appsCache) { try { appsCache = HLx ? JSON.parse(HLx.apps()) : []; } catch (e) { appsCache = []; } } return appsCache; }
 function option(value, title, sub, on) {
   var b = document.createElement("button"); b.className = "opt" + (on ? " on" : ""); b.dataset.v = value;
-  var d = document.createElement("div"); d.textContent = title.toUpperCase();
-  if (sub) { var s = document.createElement("span"); s.textContent = sub; d.appendChild(s); }
+  var d = document.createElement("div"); d.textContent = T(title).toUpperCase();
+  if (sub) { var s = document.createElement("span"); s.textContent = T(sub); d.appendChild(s); }
   var r = document.createElement("i"); r.className = "rd"; b.appendChild(d); b.appendChild(r); return b;
 }
 function fillApps(current, extra, only) {
@@ -148,18 +167,18 @@ var callOnly = location.hash === "#call";
 function open(go) {
     sign = go;
     if (sign === "call") {
-      $("whichEb").textContent = "CALL APP"; $("whichH").textContent = "Which app opens for calls?"; $("whichImg").src = "img/loose.webp";
-      $("whichBrand").textContent = "CALL APP";
+      $("whichEb").textContent = T("CALL APP"); $("whichH").textContent = T("Which app opens for calls?"); $("whichImg").src = "img/loose.webp";
+      $("whichBrand").textContent = T("CALL APP");
       // only ways to call (founder, Oct 27): Phone, Contacts, and the calling apps that are on this phone
       var list = [{ v: "", t: "Phone", s: "Your phone's own Phone app" }, { v: "contacts", t: "Contacts", s: "Pick who to call" }];
       if (S.rule) list.push({ v: "rule", t: "WhatsApp, or contacts", s: "WhatsApp on wifi, your contacts without it" });
       try { (HLx ? JSON.parse(HLx.callApps()) : []).forEach(function (a) { list.push({ v: a.pkg, t: a.name }); }); } catch (e) {}
       fillApps(S.call || "", list, true); show("pWhich");
     } else {
-      var n = NAMES[sign]; $("whatEb").textContent = n[0] + " · " + n[1]; $("whatImg").src = n[2];
-      $("optAppTxt").textContent = S[sign] ? S[sign + "Name"] : "Choose the app";
+      var n = NAMES[sign]; $("whatEb").textContent = T(n[0]) + " · " + T(n[1]); $("whatImg").src = n[2];
+      $("optAppTxt").textContent = S[sign] ? S[sign + "Name"] : T("Choose the app");
       $("optApp").classList.toggle("on", !!S[sign]); $("optNone").classList.toggle("on", !S[sign]);
-      $("whatGo").firstChild.textContent = S[sign] ? "CHANGE THE APP" : "CHOOSE THE APP";
+      $("whatGo").firstChild.textContent = T(S[sign] ? "CHANGE THE APP" : "CHOOSE THE APP");
       show("pWhat");
     }
 }
@@ -171,7 +190,7 @@ $("optNone").addEventListener("click", function () {
   if (HLx) HLx.setApp(sign, ""); read(); toast("Does nothing now"); show("pList");
 });
 function chooseApp() {
-  var n = NAMES[sign]; $("whichBrand").textContent = "MY SIGNS"; $("whichEb").textContent = n[1] + " · OPEN AN APP"; $("whichH").textContent = "Which app?"; $("whichImg").src = n[2];
+  var n = NAMES[sign]; $("whichBrand").textContent = T("MY SIGNS"); $("whichEb").textContent = T(n[1]) + " · " + T("OPEN AN APP"); $("whichH").textContent = T("Which app?"); $("whichImg").src = n[2];
   fillApps(S[sign] || "__none", []); show("pWhich");
 }
 $("whatGo").addEventListener("click", chooseApp);
@@ -191,6 +210,7 @@ document.querySelectorAll("[data-back]").forEach(function (b) { b.addEventListen
 $("reset").addEventListener("click", function () { if (HLx) HLx.reset(); read(); toast("All signs reset"); });
 $("close").addEventListener("click", function () { if (HLx) HLx.close(); });
 read();
+translate();
 if (callOnly) open("call");
 </script>
 </body>

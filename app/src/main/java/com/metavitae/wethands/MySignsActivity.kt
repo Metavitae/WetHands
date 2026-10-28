@@ -52,7 +52,7 @@ class MySignsActivity : ComponentActivity() {
             val o = JSONObject()
             val call = signs.call()
             o.put("call", call)
-            o.put("callName", when (call) { Signs.CALL_PHONE -> "Phone"; Signs.CALL_CONTACTS -> "Contacts"; Signs.CALL_RULE -> "WhatsApp, or contacts without wifi"; else -> label(call) })
+            o.put("callName", when (call) { Signs.CALL_PHONE -> Lang.t("Phone", "Teléfono"); Signs.CALL_CONTACTS -> Lang.t("Contacts", "Contactos"); Signs.CALL_RULE -> Lang.t("WhatsApp, or contacts without wifi", "WhatsApp, o contactos sin wifi"); else -> label(call) })
             o.put("rule", call == Signs.CALL_RULE || getSharedPreferences("app", Context.MODE_PRIVATE).getBoolean("personal", false))
             for (s in Signs.OPTIONAL) { val a = signs.app(s); o.put(s, a); o.put(s + "Name", if (a.isEmpty()) "" else label(a)) }
             return o.toString()

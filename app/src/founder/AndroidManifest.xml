@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- A library adds INTERNET (it was in every build up to v0.37); the founder build never goes online, so it is taken out ("no internet" must stay true). -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+</manifest>

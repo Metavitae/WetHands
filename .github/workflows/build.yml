@@ -24,13 +24,20 @@ jobs:
           gradle-version: "8.7"
 
       - name: Checks (sign rules and self-test judge, computer only)
-        run: gradle testDebugUnitTest --no-daemon
+        run: gradle testFounderDebugUnitTest --no-daemon
 
       - name: Build APK
         run: gradle assembleDebug --no-daemon
 
-      - name: Upload APK
+      # two apps (Oct 28): the founder's own Handloft, and Handloft Test for the VIP Circle testers
+      - name: Upload APK (founder)
         uses: actions/upload-artifact@v4
         with:
           name: wethands-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/founder/debug/app-founder-debug.apk
+
+      - name: Upload APK (tester)
+        uses: actions/upload-artifact@v4
+        with:
+          name: handloft-test-apk
+          path: app/build/outputs/apk/tester/debug/app-tester-debug.apk

@@ -4,8 +4,7 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- A library adds INTERNET (it was in every build up to v0.37); Handloft never goes online, so it is taken out ("no internet" must stay true). -->
-    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <!-- INTERNET: taken out of the founder build (src/founder), and only the tester build has it (src/tester), for its report. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -51,7 +50,7 @@
     </queries>
 
     <application
-        android:label="Handloft"
+        android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
         <activity
@@ -90,6 +89,12 @@
             android:exported="false"
             android:screenOrientation="portrait"
             android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar" />
+        <!-- Tester build only: invite code and consent, before anything else (MainActivity sends testers here first). -->
+        <activity
+            android:name=".GateActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar" />
         <activity
             android:name=".TutorialActivity"
             android:exported="false"
@@ -116,7 +121,7 @@
             android:name=".ToggleTile"
             android:exported="true"
             android:icon="@drawable/ic_tile_star"
-            android:label="Handloft"
+            android:label="@string/app_name"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
@@ -127,7 +132,7 @@
         <receiver
             android:name=".StarWidget"
             android:exported="false"
-            android:label="Handloft">
+            android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -141,7 +146,7 @@
         <service
             android:name=".HandService"
             android:exported="false"
-            android:label="Handloft"
+            android:label="@string/app_name"
             android:foregroundServiceType="camera"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>

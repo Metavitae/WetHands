@@ -32,6 +32,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2E8CD6;font-family:"J
 <div class="t" id="tag">GESTURE CONTROL FROM A DISTANCE</div>
 <div class="t" id="hint">TAP TO SKIP</div>
 <div id="fade"></div>
+<script>
+// Spanish phones (Oct 28): the four lines in Spanish. Its own small swap, not ../i18n.js: this page's clock is called T.
+if((navigator.language||"").slice(0,2).toLowerCase()==="es"){ document.documentElement.lang="es";
+  [["presents","KITHE PRESENTA"],["tag","CONTROL CON GESTOS A DISTANCIA"],["hint","TOCA PARA SALTAR"]].forEach(function(x){document.getElementById(x[0]).textContent=x[1];}); }
+</script>
 <script src="three.min.js"></script>
 <script src="kithe_defs.js"></script>
 <script src="clouds.js"></script>

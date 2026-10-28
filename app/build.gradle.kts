@@ -11,8 +11,27 @@ android {
         applicationId = "com.metavitae.wethands"
         minSdk = 30
         targetSdk = 34
-        versionCode = 65
-        versionName = "0.65"
+        versionCode = 66
+        versionName = "0.66"
+    }
+
+    // Two apps from the same code (founder, Oct 28): FOUNDER = the founder's own build (no internet at all, self-test,
+    // lab) and TESTER = "Handloft Test" for the VIP Circle testers (internet only to check the invite code and send the
+    // report; no self-test, no lab). Its own app id, so both can sit on the same phone.
+    buildFeatures { buildConfig = true }
+    flavorDimensions += "who"
+    productFlavors {
+        create("founder") {
+            dimension = "who"
+            resValue("string", "app_name", "Handloft")
+            buildConfigField("boolean", "TESTER", "false")
+        }
+        create("tester") {
+            dimension = "who"
+            applicationIdSuffix = ".tester"
+            resValue("string", "app_name", "Handloft Test")
+            buildConfigField("boolean", "TESTER", "true")
+        }
     }
 
     // Test-only key (not a release key) kept in the repo so every CI build can

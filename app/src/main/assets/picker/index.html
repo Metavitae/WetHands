@@ -55,6 +55,11 @@ html,body{margin:0;height:100%;background:#F1E6C9;-webkit-tap-highlight-color:tr
 <div class="btn2" id="back">NOT NOW</div>
 </div></div>
 <script>
+window.ES={"CONNECTING FLIGHTS":"VUELOS DE CONEXIÓN","YOUR SIGN":"TU GESTO","Where to?":"¿A dónde?","GATE":"PUERTA","Victory sign on this ticket.":"Haz la V sobre este boleto.","NOT NOW":"AHORA NO"};
+</script>
+<script src="../i18n.js"></script>
+<script>
+translate();
 document.querySelectorAll(".tk").forEach(function(t){ t.addEventListener("click",function(){ try{ HL.open(t.dataset.app); }catch(e){} }); });
 document.getElementById("back").addEventListener("click",function(){ try{ HL.close(); }catch(e){} });
 </script>

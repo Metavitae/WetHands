@@ -53,6 +53,8 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             // First time on this phone: the safety card opens by itself (under the opening, so it shows after it).
             if (!TutorialActivity.seen(this)) startActivity(Intent(this, TutorialActivity::class.java))
+            // Tester build: the invite code and consent come before the safety card (shown after the opening).
+            if (BuildConfig.TESTER && !Tester.consented(this)) startActivity(Intent(this, GateActivity::class.java))
             // The opening plays every time Handloft is opened (not when it only comes back from the background).
             startActivity(Intent(this, OpeningActivity::class.java))
             @Suppress("DEPRECATION") overridePendingTransition(0, 0)
@@ -78,6 +80,11 @@ class MainActivity : ComponentActivity() {
                 .put("callName", callName())
                 .put("choosing", (s?.choosingUntil ?: 0L) > android.os.SystemClock.uptimeMillis())
                 // a generic name saved before v0.10 ("Cast Receiver") is not a TV: shown as none
+                // tester build (VIP Circle): no self-test or lab; report buttons; a newer version waiting; code switched off
+                .put("tester", BuildConfig.TESTER)
+                .put("newer", BuildConfig.TESTER && Tester.newer(this@MainActivity))
+                .put("off", BuildConfig.TESTER && Tester.off(this@MainActivity))
+                .put("lastReport", Tester.lastSentAt(this@MainActivity))
                 .put("tv", getSharedPreferences("cast", Context.MODE_PRIVATE).getString("tv", null)
                     ?.takeIf { n -> Caster.GENERIC.none { n.equals(it, ignoreCase = true) } } ?: JSONObject.NULL)
                 .toString()
@@ -92,7 +99,7 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface fun boarded() { setup.edit().putBoolean("boarded", true).apply() }
         @JavascriptInterface fun toggle() = runOnUiThread {
             val s = HandService.instance ?: return@runOnUiThread
-            if (s.running) s.stopTracking() else s.startTracking()
+            if (s.running) s.stopTracking() else if (Tester.allowed(this@MainActivity)) s.startTracking()
         }
         @JavascriptInterface fun setCalm(on: Boolean) { prefs.edit().putBoolean("calm", on).apply() }
         @JavascriptInterface fun setSounds(on: Boolean) { prefs.edit().putBoolean("sounds", on).apply() }
@@ -101,16 +108,21 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface fun swapHands() { HandService.instance?.swapHands() }
         @JavascriptInterface fun safetyCard() = go(Intent(this@MainActivity, TutorialActivity::class.java))
         @JavascriptInterface fun cast() = go(Intent(Settings.ACTION_CAST_SETTINGS))
-        @JavascriptInterface fun selfTest() = go(Intent(this@MainActivity, TestActivity::class.java))
+        @JavascriptInterface fun selfTest() { if (!BuildConfig.TESTER) go(Intent(this@MainActivity, TestActivity::class.java)) }
         @JavascriptInterface fun mySigns() = go(Intent(this@MainActivity, MySignsActivity::class.java))
         /** CALL APP (founder, Oct 27: chosen in Settings, not MY SIGNS): the same "Which app?" list, opened on its own. */
         @JavascriptInterface fun callApp() = go(Intent(this@MainActivity, MySignsActivity::class.java).putExtra(MySignsActivity.CALL_ONLY, true))
-        @JavascriptInterface fun lab() = go(Intent(this@MainActivity, LabActivity::class.java))
+        @JavascriptInterface fun lab() { if (!BuildConfig.TESTER) go(Intent(this@MainActivity, LabActivity::class.java)) }
+        /** SEND REPORT NOW and TELL US WHAT YOU THINK (tester build): the page hears back through reportDone(true/false). */
+        @JavascriptInterface fun sendReport() = runOnUiThread { Tester.send(this@MainActivity, "now", "") { ok -> answer(ok) } }
+        @JavascriptInterface fun feedback(text: String) = runOnUiThread { Tester.send(this@MainActivity, "feedback", text) { ok -> answer(ok) } }
         private fun go(i: Intent) = runOnUiThread { runCatching { startActivity(i) } }
     }
 
+    private fun answer(ok: Boolean) { web?.evaluateJavascript("reportDone($ok)", null) }
+
     private fun callName(): String = when (val c = Signs.of(this).call()) {
-        Signs.CALL_PHONE -> "Phone"; Signs.CALL_CONTACTS -> "Contacts"; Signs.CALL_RULE -> "WhatsApp, or contacts"
+        Signs.CALL_PHONE -> Lang.t("Phone", "Teléfono"); Signs.CALL_CONTACTS -> Lang.t("Contacts", "Contactos"); Signs.CALL_RULE -> Lang.t("WhatsApp, or contacts", "WhatsApp, o contactos")
         else -> runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(c, 0)).toString() }.getOrDefault(c)
     }
 
@@ -121,6 +133,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         web?.let { w -> w.onResume(); w.visibility = View.INVISIBLE; w.post { w.visibility = View.VISIBLE; w.invalidate() } }
+        Tester.maybeDaily(this)
     }
 
     private fun addTileNow() {

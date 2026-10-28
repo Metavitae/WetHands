@@ -339,7 +339,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
     }
 
     fun startTracking() {
-        if (running) return
+        if (running || !Tester.allowed(this)) return
         running = true; frames = 0; rested = 0; anyHandAt = SystemClock.uptimeMillis(); handFrames = 0; taps = 0; buttons = 0; tooClose = 0; lastError = ""
         pointer.wake()
         // The victory angle can be changed on the test phones without a new build (app setting "vmin").
@@ -418,6 +418,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         runCatching { ProcessCameraProvider.getInstance(this).get().unbindAll() }
         exec.execute { landmarker?.close(); landmarker = null }
         main.removeCallbacks(starStats)
+        Tester.maybeDaily(this)
         if (ownSum[3] > 0) flushShape("hand in charge left", ownSum)
         if (otherSum[3] > 0) flushShape("other hand ignored", otherSum)
         followed = null; claimAt = null
@@ -842,7 +843,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         val i = mapsIntent()
         if (i == null) {
             record("hitchhiker", "", app, "NO MAPS APP, thumb %.0f°".format(Locale.US, lastThumbAngle))
-            android.widget.Toast.makeText(this, "No maps app found", android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(this, Lang.t("No maps app found", "No hay app de mapas"), android.widget.Toast.LENGTH_SHORT).show()
             sounds.play(Sounds.S.LOST)
             return
         }
@@ -1000,7 +1001,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
             sounds.play(Sounds.S.OPEN)
         } else {
             record("mic", "", app, "NO MIC BUTTON" + (if (ime.isEmpty()) ", no keyboard open" else ", keyboard open") + "; $lastThumbNums")
-            android.widget.Toast.makeText(this, "No microphone here", android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(this, Lang.t("No microphone here", "Aquí no hay micrófono"), android.widget.Toast.LENGTH_SHORT).show()
             sounds.play(Sounds.S.LOST)
         }
         buttons++
@@ -1110,15 +1111,16 @@ class HandService : AccessibilityService(), LifecycleOwner {
 
     private fun notification(): Notification {
         val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel("hand", "Hand tracking", NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel("hand", Lang.t("Hand tracking", "Seguimiento de la mano"), NotificationManager.IMPORTANCE_LOW))
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val stop = PendingIntent.getBroadcast(this, 1, Intent(STOP).setPackage(packageName), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, "hand")
             .setSmallIcon(R.drawable.ic_tile_star)
-            .setContentTitle(if (pointer.asleep) "Handloft is asleep" else "Handloft is watching your hand")
-            .setContentText(if (pointer.asleep) "Hold a fist for 3 seconds to wake it." else "Point to move the star, victory sign to tap, fist held 3 s to pause.")
+            .setContentTitle(if (pointer.asleep) Lang.t("Handloft is asleep", "Handloft está dormido") else Lang.t("Handloft is watching your hand", "Handloft está viendo tu mano"))
+            .setContentText(if (pointer.asleep) Lang.t("Hold a fist for 3 seconds to wake it.", "Mantén el puño 3 segundos para despertarlo.")
+                else Lang.t("Point to move the star, victory sign to tap, fist held 3 s to pause.", "Apunta para mover la estrella, haz la V para picar, puño 3 s para pausar."))
             .setContentIntent(open)
-            .addAction(Notification.Action.Builder(null, "Stop", stop).build())
+            .addAction(Notification.Action.Builder(null, Lang.t("Stop", "Detener"), stop).build())
             .setOngoing(true)
             .build()
     }

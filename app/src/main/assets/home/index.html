@@ -136,17 +136,70 @@ html,body{margin:0;height:100%;background:#F1E6C9;-webkit-tap-highlight-color:tr
 <div class="row2" data-do="callApp"><div><b>CALL APP</b><span id="callTxt">Hang loose opens: Phone</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <div class="row2" data-do="safetyCard"><div><b>SAFETY CARD</b><span>How each sign works.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <div class="row2" data-do="mySigns"><div><b>MY SIGNS</b><span>Choose what your extra signs do.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-<div class="row2" data-do="selfTest"><div><b>SELF-TEST</b><span>25 short steps, about 7 minutes.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<div class="row2" data-do="selfTest" id="rowTest"><div><b>SELF-TEST</b><span>25 short steps, about 7 minutes.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <div class="row2" data-do="cast"><div><b>YOUR TV</b><span id="tv">Pick it once on the phone's Cast screen.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<!-- tester build (VIP Circle): the report buttons -->
+<div class="row2" data-do="sendReport" id="rowReport" hidden><div><b>SEND REPORT NOW</b><span id="repTxt">It also goes by itself about once a day.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<div class="row2" data-do="fbOpen" id="rowFeedback" hidden><div><b>TELL US WHAT YOU THINK</b><span>A few words, sent with a report.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<div class="help" id="fb" hidden>
+<b>TELL US WHAT YOU THINK</b>
+<textarea id="fbText" rows="4" maxlength="1500" placeholder="What worked, what didn't, what you wish it did…" style="font:13px 'Jost',sans-serif;border:0;border-radius:10px;padding:10px;box-shadow:inset 0 0 0 1.5px #0B2A4A;background:#F1E6C9;color:#0B2A4A;resize:none"></textarea>
+<div style="display:flex;gap:8px"><button class="pill" data-do="fbSend">SEND</button><button class="pill" data-do="fbCancel" style="background:#2F5A80">CANCEL</button></div>
 </div>
+</div>
+<div class="warn" id="newer" hidden style="margin-top:12px"><b>NEW VERSION</b>A newer Handloft Test is in your Drive folder. Download it and install it over this one.</div>
+<div class="warn" id="off" hidden style="margin-top:12px"><b>YOUR CODE IS SWITCHED OFF</b>Handloft Test can't watch any more. Thank you for testing! You can uninstall it.</div>
 </div>
 </div>
 <script>
-var $=function(id){return document.getElementById(id)}, S={}, shown="", busy=false;
+window.ES={
+"BOARDING PASS":"PASE DE ABORDAR","ALL ABOARD":"TODOS A BORDO","Three gates to take-off":"Tres puertas para despegar",
+"Handloft watches your hand through the front camera, so you can fly your phone without touching it. The picture stays on your phone.":"Handloft ve tu mano con la cámara frontal, para que manejes tu teléfono sin tocarlo. La imagen se queda en tu teléfono.",
+"GATE":"PUERTA","CAMERA":"CÁMARA","So Handloft can see your hand. The picture is never saved and never leaves your phone. Android also asks to show a small notice while it watches.":"Para que Handloft vea tu mano. La imagen nunca se guarda y nunca sale de tu teléfono. Android también pide mostrar un pequeño aviso mientras ve.",
+"ALLOW CAMERA":"PERMITIR CÁMARA","ACCESSIBILITY":"ACCESIBILIDAD",
+"Lets the star tap, scroll, go Back and Home in any app for you. Handloft reads the screen only to find your TV on the Cast screen.":"Deja que la estrella pique, mueva la pantalla, vaya Atrás y al Inicio en cualquier app por ti. Handloft lee la pantalla solo para encontrar tu tele en la pantalla de Transmitir.",
+"OPEN SETTINGS":"ABRIR AJUSTES","QUICK BUTTON":"BOTÓN RÁPIDO","Start or pause from the swipe-down shade, without opening Handloft.":"Inicia o pausa desde el panel que bajas con el dedo, sin abrir Handloft.",
+"ADD THE BUTTON":"AGREGAR EL BOTÓN","GATE 2 CLOSED BY THE PHONE":"EL TELÉFONO CERRÓ LA PUERTA 2",
+"The phone closed Handloft in the background and switched it off. Open settings, turn Handloft off and on again.":"El teléfono cerró Handloft en segundo plano y lo apagó. Abre ajustes, apaga Handloft y vuelve a encenderlo.",
+"TROUBLE AT GATE 2":"PROBLEMAS EN LA PUERTA 2",
+"Tap OPEN SETTINGS, then \"Downloaded apps\" (or \"Installed apps\"), then Handloft. Turn it on, then Allow.":"Toca ABRIR AJUSTES, luego \"Apps descargadas\" (o \"Apps instaladas\"), luego Handloft. Enciéndelo y toca Permitir.",
+"If it says \"Restricted setting\": tap APP INFO below, then the ⋮ menu at the top right, then \"Allow restricted settings\", and try again.":"Si dice \"Ajuste restringido\": toca INFO DE LA APP abajo, luego el menú ⋮ arriba a la derecha, luego \"Permitir ajustes restringidos\", e inténtalo otra vez.",
+"So the phone does not close it later: tap KEEP RUNNING and choose Allow. On Xiaomi and POCO also set App info › Battery saver › No restrictions, and turn on Autostart.":"Para que el teléfono no lo cierre después: toca MANTENER ACTIVO y elige Permitir. En Xiaomi y POCO también pon Info de la app › Ahorro de batería › Sin restricciones, y activa Inicio automático.",
+"APP INFO":"INFO DE LA APP","KEEP RUNNING":"MANTENER ACTIVO","START WATCHING":"EMPEZAR","Trouble at Gate 2? Tap for help.":"¿Problemas en la puerta 2? Toca para ver ayuda.",
+"FLIGHT DECK":"CABINA","IN FLIGHT":"EN VUELO","PAUSE":"PAUSA",
+"CALM MODE":"MODO CALMA","The star keeps perfectly still.":"La estrella se queda totalmente quieta.",
+"SOUNDS":"SONIDOS","Soft notes for the star and your signs.":"Notas suaves para la estrella y tus gestos.",
+"YOUR HAND":"TU MANO","CALL APP":"APP DE LLAMADA","SAFETY CARD":"TARJETA DE SEGURIDAD","How each sign works.":"Cómo funciona cada gesto.",
+"MY SIGNS":"MIS GESTOS","Choose what your extra signs do.":"Elige qué hacen tus gestos extra.",
+"SELF-TEST":"AUTOPRUEBA","25 short steps, about 7 minutes.":"25 pasos cortos, unos 7 minutos.",
+"YOUR TV":"TU TELE","Pick it once on the phone's Cast screen.":"Elígela una vez en la pantalla de Transmitir del teléfono.",
+"SEND REPORT NOW":"ENVIAR REPORTE AHORA","It also goes by itself about once a day.":"También se envía solo, más o menos una vez al día.",
+"TELL US WHAT YOU THINK":"DINOS QUÉ OPINAS","A few words, sent with a report.":"Unas palabras, enviadas con un reporte.",
+"What worked, what didn't, what you wish it did…":"Qué funcionó, qué no, qué te gustaría que hiciera…","SEND":"ENVIAR","CANCEL":"CANCELAR",
+"NEW VERSION":"VERSIÓN NUEVA","A newer Handloft Test is in your Drive folder. Download it and install it over this one.":"Hay un Handloft Test más nuevo en tu carpeta de Drive. Descárgalo e instálalo encima de este.",
+"YOUR CODE IS SWITCHED OFF":"TU CÓDIGO ESTÁ DESACTIVADO","Handloft Test can't watch any more. Thank you for testing! You can uninstall it.":"Handloft Test ya no puede ver tu mano. ¡Gracias por probarlo! Puedes desinstalarlo.",
+"CLEARED":"LISTO","NOW BOARDING":"ABORDANDO","ASLEEP":"DORMIDO","WATCHING":"ATENTO","READY":"LISTO",
+"Hold a fist for 3 seconds to wake it.":"Mantén el puño 3 segundos para despertarlo.","Show your hand to the camera.":"Muestra tu mano a la cámara.","Tap the star to start watching.":"Toca la estrella para empezar.",
+"Now hold up the hand you use, alone, for a moment.":"Ahora levanta la mano que usas, sola, por un momento.","Set: only this hand steers. Tap to choose again.":"Listo: solo esta mano maneja. Toca para elegir otra vez.",
+"Any hand. Tap, then hold up the hand you use.":"Cualquier mano. Toca y luego levanta la mano que usas.",
+"Hang loose opens: ":"Llamada abre: ","Three fingers send your screen to ":"Transmitir: tres dedos envían tu pantalla a ","Phone":"Teléfono",
+"Sending…":"Enviando…","Sent. Thank you!":"Enviado. ¡Gracias!","Not sent: no internet? Try again later.":"No se envió: ¿sin internet? Inténtalo más tarde.",
+"Last report: today.":"Último reporte: hoy.","Last report: yesterday.":"Último reporte: ayer.","Last report: ":"Último reporte: hace "," days ago.":" días."
+};
+
+</script>
+<script src="../i18n.js"></script>
+<script>
+var $=function(id){return document.getElementById(id)}, S={}, shown="", busy=false, sending=false, repSaid="";
 function hl(){ return window.HL || null; }
 document.addEventListener("click",function(e){
   var el=e.target.closest("[data-do]"); if(!el||!hl()) return;
   var d=el.dataset.do;
+  // TELL US WHAT YOU THINK: a small box on this page; the words go with a report
+  if(d==="fbOpen"){ $("fb").hidden=!$("fb").hidden; if(!$("fb").hidden) $("fbText").focus(); return; }
+  if(d==="fbCancel"){ $("fb").hidden=true; return; }
+  if(d==="fbSend"){ var t=$("fbText").value.trim(); if(!t) return; sending=true; render(); HL.feedback(t); return; }
+  if(d==="sendReport"){ sending=true; render(); HL.sendReport(); return; }
   if(d==="start"){ if(!(S.cam&&S.acc)) return; HL.boarded(); HL.toggle(); }
   else if(d==="calm") HL.setCalm(!S.calm);
   else if(d==="sounds") HL.setSounds(S.sounds===false);
@@ -158,11 +211,11 @@ $("helpLink").addEventListener("click",function(){ $("help").hidden=!$("help").h
 document.querySelectorAll(".logo").forEach(function(l){ var t; l.addEventListener("touchstart",function(){t=setTimeout(function(){hl()&&HL.lab();},1200);}); l.addEventListener("touchend",function(){clearTimeout(t);}); });
 
 function stamp(g,done,next){ var s=$(g).querySelector(".stamp"), p=$(g).querySelector(".pill");
-  $(g).classList.toggle("act",!done&&next); s.className="stamp"+(done?" cl":next?" bo":""); s.textContent=done?"CLEARED":next?"NOW BOARDING":""; s.hidden=!done&&!next; p.hidden=done||!next; }
+  $(g).classList.toggle("act",!done&&next); s.className="stamp"+(done?" cl":next?" bo":""); s.textContent=T(done?"CLEARED":next?"NOW BOARDING":""); s.hidden=!done&&!next; p.hidden=done||!next; }
 // split-flap tiles: each letter turns when the word changes
 function flap(word,orange){ var f=$("flap"); f.className="flap"+(orange?" o":"");
-  if(f.dataset.word===word) return; f.dataset.word=word; f.innerHTML="";
-  word.split("").forEach(function(ch,i){var b=document.createElement("b"); b.textContent=ch; f.appendChild(b); setTimeout(function(){b.classList.add("turn");},i*40);}); }
+  if(f.dataset.word===T(word)) return; f.dataset.word=T(word); f.innerHTML="";
+  T(word).split("").forEach(function(ch,i){var b=document.createElement("b"); b.textContent=ch; f.appendChild(b); setTimeout(function(){b.classList.add("turn");},i*40);}); }
 var opened=Date.now();
 function render(){
   var deck=S.cam&&S.acc&&(S.boarded||S.tile);
@@ -173,9 +226,9 @@ function render(){
   $("dropped").hidden=!(S.cam&&!S.acc&&S.accListed);
   $("go1").classList.toggle("off",!(S.cam&&S.acc));
   var watching=S.running&&!S.asleep, asleep=S.running&&S.asleep;
-  $("where").textContent=S.running?"IN FLIGHT":"FLIGHT DECK";
+  $("where").textContent=T(S.running?"IN FLIGHT":"FLIGHT DECK");
   flap(asleep?"ASLEEP":S.running?"WATCHING":"READY",watching);
-  $("say").textContent=asleep?"Hold a fist for 3 seconds to wake it.":watching?"Show your hand to the camera.":"Tap the star to start watching.";
+  $("say").textContent=T(asleep?"Hold a fist for 3 seconds to wake it.":watching?"Show your hand to the camera.":"Tap the star to start watching.");
   $("go2").hidden=S.running; $("pause").hidden=!S.running;
   $("deck").classList.toggle("asleep",asleep);
   // in flight the star leans 12 degrees with its trail across the sky, as on the board
@@ -184,13 +237,24 @@ function render(){
   $("clouds").setAttribute("transform",watching?"translate(-10 0)":"");
   $("calm").classList.toggle("on",!!S.calm);
   $("sounds").classList.toggle("on",S.sounds!==false);
-  $("handTxt").textContent=S.choosing?"Now hold up the hand you use, alone, for a moment.":S.hand?"Set: only this hand steers. Tap to choose again.":"Any hand. Tap, then hold up the hand you use.";
-  $("callTxt").textContent="Hang loose opens: "+(S.callName||"Phone");
-  $("tv").textContent=S.tv?("Three fingers send your screen to "+S.tv+"."):"Pick it once on the phone's Cast screen.";
+  $("handTxt").textContent=T(S.choosing?"Now hold up the hand you use, alone, for a moment.":S.hand?"Set: only this hand steers. Tap to choose again.":"Any hand. Tap, then hold up the hand you use.");
+  $("callTxt").textContent=T("Hang loose opens: ")+(S.callName||T("Phone"));
+  $("tv").textContent=S.tv?(T("Three fingers send your screen to ")+S.tv+"."):T("Pick it once on the phone's Cast screen.");
+  // tester build: no self-test; report rows; notices
+  $("rowTest").hidden=!!S.tester; $("rowReport").hidden=!S.tester; $("rowFeedback").hidden=!S.tester;
+  $("newer").hidden=!S.newer; $("off").hidden=!S.off;
+  if(S.tester) $("repTxt").textContent=sending?T("Sending…"):repSaid||lastReport();
 }
+function lastReport(){ if(!S.lastReport) return T("It also goes by itself about once a day.");
+  var d=Math.floor((new Date().setHours(0,0,0,0)-new Date(S.lastReport).setHours(0,0,0,0))/864e5);
+  return d<=0?T("Last report: today."):d===1?T("Last report: yesterday."):T("Last report: ")+d+T(" days ago."); }
+// the app's answer to SEND REPORT NOW or TELL US WHAT YOU THINK
+function reportDone(ok){ sending=false; repSaid=T(ok?"Sent. Thank you!":"Not sent: no internet? Try again later.");
+  if(ok){ $("fb").hidden=true; $("fbText").value=""; } read(); setTimeout(function(){repSaid=""; read();},6000); }
 function read(){ try{ if(hl()){ S=JSON.parse(HL.state()); render(); } }catch(e){} }
 read(); setInterval(read,500);
 if(!hl()){ S={cam:true,acc:true,tile:true,boarded:true,running:false}; render(); } // preview outside the app
+translate();
 </script>
 </body>
 </html>
