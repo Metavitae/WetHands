@@ -201,7 +201,7 @@ class TestActivity : ComponentActivity() {
         val turn = if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) "landscape" else "portrait"
         val ver = packageManager.getPackageInfo(packageName, 0).versionName
         val f = File(getExternalFilesDir(null), "tests.csv")
-        val head = if (f.exists()) "" else "time,run,phone,version,distance,turn,code,expected,got,pass,seconds,miss_px,strays,hand_size\n"
+        val head = if (f.exists()) "" else "time,run,phone,version,distance,turn,code,expected,got,pass,seconds,miss_px,strays,hand_size,hand_cm\n"
         // the thumb's angle with Home and the hitchhiker, to tune the 35° rule from real hands
         val got = r.got + if (step.expect == "HOME" || step.expect == "MAPS") " (thumb %.0f°)".format(Locale.US, svc?.lastThumbAngle ?: -1f)
             else if (step.expect == "ZOOM") " (thumb to index %.0f°)".format(Locale.US, svc?.lastLAngle ?: -1f)
@@ -210,7 +210,7 @@ class TestActivity : ComponentActivity() {
             SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date()), run, Build.MODEL, ver,
             "\"$distance\"", turn, step.code, step.expect.ifEmpty { step.kind.name }, "\"$got\"",
             if (r.pass) "PASS" else "FAIL", "%.1f".format(Locale.US, r.ms / 1000f), r.missPx, r.strays,
-            "%.2f".format(Locale.US, svc?.lastSize ?: 0f)).joinToString(",")
+            "%.2f".format(Locale.US, svc?.lastSize ?: 0f), (svc?.lastCm ?: 0f).toInt()).joinToString(",")
         runCatching { f.appendText(head + line + "\n") }
     }
 
@@ -222,13 +222,17 @@ class TestActivity : ComponentActivity() {
     private fun report(): List<String> {
         val dir = getExternalFilesDir(null)
         val mine = runCatching { File(dir, "tests.csv").readLines().filter { it.split(",").getOrNull(1) == run } }.getOrDefault(emptyList())
-        // columns: time,run,phone,version,distance,turn,code,expected,got,pass,seconds,miss_px,strays,hand_size (got is quoted)
+        // columns: time,run,phone,version,distance,turn,code,expected,got,pass,seconds,miss_px,strays,hand_size,hand_cm (got is
+        // quoted; hand_cm since v0.62: files started before it keep the old header line, the extra cell is still there)
         val rows = mine.map { cells(it) }.filter { it.size >= 14 }
         val out = mutableListOf<String>()
         out += summary()
         if (rows.isNotEmpty()) {
             val v = rows[0][3]; val dist = rows[0][4]
             out += "Version $v, ${rows[0][2]}, hand ${dist.lowercase()}."
+            // where the hand really was (v0.62): the middle of the measured distances, and the nearest and farthest
+            val cms = rows.mapNotNull { it.getOrNull(14)?.toIntOrNull()?.takeIf { c -> c > 0 } }.sorted()
+            if (cms.isNotEmpty()) out += "Hand measured at about ${cms[cms.size / 2]} cm (from ${cms.first()} to ${cms.last()} cm)."
             out += rows.joinToString("  ") { (if (it[9] == "PASS") "✓" else "✗") + it[6] + " " + it[10] + "s" }
             val strays = rows.filter { it[6].startsWith("R") }.sumOf { it[12].toIntOrNull() ?: 0 }
             out += "Stray actions while resting: $strays."

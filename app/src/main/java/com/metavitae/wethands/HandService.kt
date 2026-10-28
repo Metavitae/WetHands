@@ -103,6 +103,20 @@ class HandService : AccessibilityService(), LifecycleOwner {
     @Volatile var buttons = 0; private set
     @Volatile var tooClose = 0; private set
     @Volatile var lastSize = 0f; private set
+    /** The hand's distance from the phone in cm, from [Gestures.steadySize] and the founder's tape-measured hand (Oct 27). */
+    @Volatile var lastCm = 0f; private set
+    /**
+     * FOLLOW ZOOM (founder's idea, Oct 27): the sign reader shrinks the whole picture, so a far hand (6% of the picture at
+     * 1.5 m) became a few pixels. Once a hand is found, only a square around it is read (the hand fills it), following
+     * the hand; the whole picture again when it's lost, and every 5th picture anyway (other hands, the wake fist).
+     * On by default in this test build; the test door switches it (FOLLOWZOOM_ON / FOLLOWZOOM_OFF) to compare.
+     */
+    @Volatile var followZoom = true
+    private val crops = java.util.concurrent.ConcurrentHashMap<Long, FloatArray>()
+    @Volatile private var handBox: FloatArray? = null
+    @Volatile private var handBoxAt = 0L
+    @Volatile private var cropMissed = false
+    private var frameNo = 0; private var zoomFrames = 0
     @Volatile var gesture = "-"; private set
     @Volatile var lastError = ""; private set
     @Volatile var delegate = "?"; private set
@@ -264,6 +278,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
             if (!running) getSystemService(WindowManager::class.java).currentWindowMetrics.bounds.let { screenW = it.width(); screenH = it.height() }
             val sign = i.getStringExtra("sign") ?: return
             // "TAP:x,y" (0..1 of the screen): a victory tap there
+            if (sign == "FOLLOWZOOM_ON" || sign == "FOLLOWZOOM_OFF") { followZoom = sign.endsWith("ON"); record("follow zoom", "", topApp, if (followZoom) "on" else "off"); return }
             if (sign.startsWith("TAP:")) sign.removePrefix("TAP:").split(",").mapNotNull { it.toFloatOrNull() }.takeIf { it.size == 2 }?.let { tap(P(it[0], it[1])) }
             else button(sign)
         }
@@ -373,14 +388,18 @@ class HandService : AccessibilityService(), LifecycleOwner {
                 val upright = if (rot == 0) bmp else Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, Matrix().apply { postRotate(rot.toFloat()) }, false)
                 aspect = upright.width.toFloat() / upright.height
                 val ts = maxOf(lastTs + 1, SystemClock.uptimeMillis()); lastTs = ts
-                try { lmk.detectAsync(BitmapImageBuilder(upright).build(), ts) } catch (e: Exception) { error("tracker: ${e.message}") }
+                val crop = zoomCrop(upright.width, upright.height, t)
+                val input = if (crop == null) upright else Bitmap.createBitmap(upright, crop[0], crop[1], crop[2], crop[2])
+                if (crop != null) crops[ts] = floatArrayOf(crop[0].toFloat() / upright.width, crop[1].toFloat() / upright.height,
+                    crop[2].toFloat() / upright.width, crop[2].toFloat() / upright.height)
+                try { lmk.detectAsync(BitmapImageBuilder(input).build(), ts) } catch (e: Exception) { crops.remove(ts); error("tracker: ${e.message}") }
             }
             imageAnalysis = analysis
             try { camera = provider.bindToLifecycle(this, CameraSelector.DEFAULT_FRONT_CAMERA, analysis); meterAt = null }
             catch (e: Exception) { error("camera: ${e.message}") }
         }, mainExecutor)
         Log.i(TAG, "tracking started, screen ${screenW}x$screenH")
-        record("start", "", "", "${Build.MODEL} ${screenW}x$screenH v${packageManager.getPackageInfo(packageName, 0).versionName}")
+        record("start", "", "", "${Build.MODEL} ${screenW}x$screenH v${packageManager.getPackageInfo(packageName, 0).versionName}, follow zoom ${if (followZoom) "on" else "off"}")
         ToggleTile.refresh(this); StarWidget.refresh(this)
     }
 
@@ -400,7 +419,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         showHandView(false)
         @Suppress("DEPRECATION") stopForeground(true)
         Log.i(TAG, "tracking stopped: $frames frames, $handFrames with a hand, $taps taps, $buttons back/home")
-        record("stop", "", "", "$frames pictures, $rested rested, $handFrames with a hand, $tooClose too close, $taps taps, $buttons back/home, star $starFps fps while moving")
+        record("stop", "", "", "$frames pictures, $rested rested, $handFrames with a hand, $tooClose too close, $taps taps, $buttons back/home, star $starFps fps while moving, $zoomFrames zoomed")
         ToggleTile.refresh(this); StarWidget.refresh(this)
     }
 
@@ -426,6 +445,30 @@ class HandService : AccessibilityService(), LifecycleOwner {
         }
     }
 
+    /** The square to read around the followed hand (pixels: left, top, side), or null for the whole picture. */
+    private fun zoomCrop(w: Int, h: Int, now: Long): IntArray? {
+        if (!followZoom) return null
+        frameNo++
+        val b = handBox ?: return null
+        if (now - handBoxAt > 500 || cropMissed || frameNo % 5 == 0) return null
+        val short = minOf(w, h)
+        val side = (maxOf((b[2] - b[0]) * w, (b[3] - b[1]) * h) * 2.4f).coerceAtLeast(0.2f * short).toInt()
+        if (side >= 0.85f * short) return null   // a near hand already fills the picture
+        val cx = (b[0] + b[2]) / 2 * w; val cy = (b[1] + b[3]) / 2 * h
+        return intArrayOf((cx - side / 2).toInt().coerceIn(0, w - side), (cy - side / 2).toInt().coerceIn(0, h - side), side)
+    }
+
+    /**
+     * Hand size (as an open palm facing the camera, [Gestures.steadySize]) to cm, from the founder's hand on a tape measure
+     * (Oct 27, open palm at 30 cm and 1 m): POCO 0.285 and 0.09, 8T 0.33 and 0.11. Other phones: a middle guess. Another
+     * person's hand can be ~15% bigger or smaller, so this is "about".
+     */
+    private fun cmFor(s: Float): Float {
+        if (s <= 1e-3f) return 0f
+        val cm = when (Build.MODEL) { "2312FPCA6G" -> 9.2f / s - 2f; "KB2007" -> 11.6f / s - 5f; else -> 10f / s }
+        return cm.coerceIn(5f, 500f)
+    }
+
     private fun makeLandmarker(): HandLandmarker {
         fun build(d: Delegate): HandLandmarker = HandLandmarker.createFromOptions(this,
             HandLandmarker.HandLandmarkerOptions.builder()
@@ -444,7 +487,12 @@ class HandService : AccessibilityService(), LifecycleOwner {
         val now = SystemClock.uptimeMillis()
         frames++
         if (r.landmarks().isNotEmpty()) anyHandAt = now
-        val hands = r.landmarks().map { h -> h.map { P(it.x(), it.y(), it.z()) } }
+        // a zoomed picture: its hand points put back where they are in the whole picture, so every rule below is unchanged
+        val crop = crops.remove(r.timestampMs())
+        if (crops.size > 40) crops.keys.filter { it < r.timestampMs() }.forEach { crops.remove(it) }
+        val hands = r.landmarks().map { h -> h.map {
+            if (crop == null) P(it.x(), it.y(), it.z()) else P(crop[0] + it.x() * crop[2], crop[1] + it.y() * crop[3], it.z() * crop[2]) } }
+        if (crop != null) { zoomFrames++; cropMissed = hands.isEmpty() } else if (hands.isNotEmpty()) cropMissed = false
         val labels = r.handedness().map { it.firstOrNull()?.categoryName() ?: "" }
         if (now < choosingUntil) choosing(hands, labels, now)
         val shapes = r.worldLandmarks().map { h -> Gestures.palmShape(h.map { P(it.x(), it.y(), it.z()) }) }
@@ -454,7 +502,13 @@ class HandService : AccessibilityService(), LifecycleOwner {
         shapeLog(idx, shapes, now)
         seen?.let { followed = it[0]; followedAt = now }
         val size = seen?.let { Gestures.handSize(it) } ?: 0f
-        if (seen != null) lastSize = size
+        if (seen != null) {
+            lastSize = size
+            handBox = floatArrayOf(seen.minOf { it.x }, seen.minOf { it.y }, seen.maxOf { it.x }, seen.maxOf { it.y }); handBoxAt = now
+            val world = r.worldLandmarks().getOrNull(idx!!)?.map { P(it.x(), it.y(), it.z()) }
+            val cm = cmFor(if (world != null && world.size == 21) Gestures.steadySize(seen, world, aspect) else size)
+            lastCm = if (lastCm == 0f) cm else lastCm + (cm - lastCm) * 0.3f
+        }
         // A hand this big is holding or typing on the phone; this small is not the pointing hand (far away, or
         // something else read as a hand). Both ignored.
         val lm = seen?.takeIf { size <= Gestures.TOO_CLOSE && size >= Gestures.TOO_SMALL }
@@ -949,7 +1003,8 @@ class HandService : AccessibilityService(), LifecycleOwner {
     private fun record(kind: String, where: String, app: String, result: String) {
         // Last column: hand size (wrist to middle knuckle, share of the picture), to tune what "too close" is.
         // Then the picture's brightness (0-255), to see which light loses the hand.
-        val line = "${SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(Date())},$kind,\"$where\",$app,$result,${"%.2f".format(Locale.US, lastSize)},${light.toInt()}"
+        // last column (Oct 27): the hand's distance from the phone in cm, worked out from its size (see [cmFor])
+        val line = "${SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(Date())},$kind,\"$where\",$app,$result,${"%.2f".format(Locale.US, lastSize)},${light.toInt()},${lastCm.toInt()}"
         Log.i(TAG, line)
         runCatching { File(getExternalFilesDir(null), "taps.csv").appendText(line + "\n") }
     }

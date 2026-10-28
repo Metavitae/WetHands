@@ -188,6 +188,22 @@ object Gestures {
 
     fun handSize(lm: List<P>): Float = hypot(lm[9].x - lm[0].x, lm[9].y - lm[0].y)
 
+    /**
+     * The hand's size as an open palm facing the camera would show it, whatever its tilt (founder's distance measuring,
+     * Oct 27: a fist facing the camera points the wrist-to-knuckle line at it and read far too small). The palm's rigid
+     * lines are measured in the picture (in lengths of its long side) and each is scaled by its true 3D length ([world], metres)
+     * to the wrist-to-middle-knuckle line; the line seen most flat-on gives the largest value, which is the answer.
+     * Open palm facing the camera: the same as [handSize], so the distances measured that way still hold.
+     */
+    fun steadySize(lm: List<P>, world: List<P>, aspect: Float): Float {
+        fun w(a: Int, b: Int) = kotlin.math.sqrt((world[a].x - world[b].x).let { it * it } + (world[a].y - world[b].y).let { it * it } + (world[a].z - world[b].z).let { it * it })
+        // in lengths of the picture's long side, so turning the phone sideways doesn't change it (measured upright)
+        fun img(a: Int, b: Int) = hypot((lm[a].x - lm[b].x) * aspect, lm[a].y - lm[b].y) / max(aspect, 1f)
+        val ref = w(0, 9).takeIf { it > 1e-4f } ?: return handSize(lm)
+        return PALM_LINES.maxOf { (a, b) -> w(a, b).takeIf { it > 1e-4f }?.let { img(a, b) * ref / it } ?: 0f }
+    }
+    private val PALM_LINES = listOf(0 to 9, 0 to 5, 0 to 13, 0 to 17, 5 to 17, 5 to 13, 9 to 17)
+
     /** Thumb stretched upward (tip above its middle joint, above its base, and well above the index knuckle). In a fist it rests across the fingers. */
     fun thumbUp(lm: List<P>): Boolean {
         val hand = handSize(lm)
