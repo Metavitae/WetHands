@@ -71,6 +71,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         private const val STOP = "com.metavitae.wethands.STOP"
         private const val TRY = "com.metavitae.wethands.TRY"
         private const val APP_SEARCH = "com.mi.appfinder"
+        private val YOUTUBE_PLAYER_IDS = listOf("com.google.android.youtube:id/watch_player", "com.google.android.youtube:id/player_view")
         /** The hand in charge keeps control this long after it was last seen; then a hand must point [CLAIM_MS] to take over. */
         const val OWNER_HOLD_MS = 1500L
         const val CLAIM_MS = 500L
@@ -814,10 +815,17 @@ class HandService : AccessibilityService(), LifecycleOwner {
         var surfaceWhat = ""; var namedWhat = ""
         val (sw, sh) = screenNow()
         val upright = sh > sw
+        // YouTube's own video box, asked for by name: a long page (comments, next videos) ran past the 3000-node search
+        // below before reaching it (POCO Oct 27 18:58, every L "no video", the hand's and the test door's alike)
+        for (r in apps) for (id in YOUTUBE_PLAYER_IDS) {
+            val box = runCatching { r.findAccessibilityNodeInfosByViewId(id) }.getOrNull()?.firstOrNull() ?: continue
+            val rect = android.graphics.Rect().also { box.getBoundsInScreen(it) }
+            if (rect.width() > sw / 5 && rect.height() > sh / 10) { videoWhat = id.substringAfterLast('/'); return rect }
+        }
         fun usable(r: android.graphics.Rect) = r.width() > sw / 5 && r.height() > sh / 10 &&
             !(upright && r.width() >= sw && r.height() >= sh)
         fun area(r: android.graphics.Rect) = r.width() * r.height()
-        while (todo.isNotEmpty() && looked < 3000) {
+        while (todo.isNotEmpty() && looked < 8000) {
             val n = todo.removeFirst(); looked++
             val cls = n.className?.toString() ?: ""; val id = n.viewIdResourceName?.lowercase(Locale.ROOT) ?: ""
             val isSurface = cls.endsWith("SurfaceView") || cls.endsWith("TextureView") || cls.endsWith("VideoView")
