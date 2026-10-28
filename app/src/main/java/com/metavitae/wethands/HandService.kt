@@ -425,27 +425,34 @@ class HandService : AccessibilityService(), LifecycleOwner {
     }
 
     /**
-     * Paused (founder, Oct 27): the star goes, and a small Handloft star sits in the top bar between the clock and the battery,
-     * so whatever app is open nobody forgets Handloft is still on. Apps can't put an icon in the bar itself; this floats over
-     * it, a little right of the middle (the POCO's camera hole is in the middle).
+     * Paused (founder, Oct 27): the star goes, and the compass star's rays come out of the front camera's hole ([HoleRays]),
+     * so whatever app is open nobody forgets Handloft is still on. The hole comes from the phone's cutout: phones only give a
+     * rough box around it, so the hole is taken as the box's middle, at most 60 px across (POCO box 56 wide = its hole; the
+     * 8T's box is 165 x 103). No cutout: a little right of the middle of the top bar.
      */
-    private var badge: android.widget.ImageView? = null
+    private var badge: View? = null
     private fun sleepBadge(on: Boolean) {
         val wm = getSystemService(WindowManager::class.java)
         if (on && running && badge == null) {
             val barId = resources.getIdentifier("status_bar_height", "dimen", "android")
             val bar = if (barId > 0) resources.getDimensionPixelSize(barId) else (24 * resources.displayMetrics.density).toInt()
-            val side = (bar * 1.35f).toInt()   // the icon's own margin takes about a quarter
-            val v = android.widget.ImageView(this).apply { setImageResource(R.drawable.ic_launcher_foreground); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER }
+            val box = runCatching { wm.currentWindowMetrics.windowInsets.displayCutout?.boundingRects?.firstOrNull { it.top <= 0 } }.getOrNull()
+            val hole = if (box != null) minOf(box.width(), box.height(), 60) / 2f else bar * 0.22f
+            val cx = box?.exactCenterX() ?: (screenNow().first * 0.58f)
+            val cy = if (box != null) minOf(box.exactCenterY(), bar / 2f) else bar / 2f
+            val side = (hole * 5.6f).toInt()
+            val v = HoleRays(this, hole)
             runCatching {
                 wm.addView(v, WindowManager.LayoutParams(side, side, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                     PixelFormat.TRANSLUCENT).apply {
                     gravity = Gravity.TOP or Gravity.START
-                    x = (screenNow().first * 0.58f - side / 2f).toInt(); y = (bar - side) / 2
+                    x = (cx - side / 2f).toInt(); y = (cy - side / 2f).toInt()
                     layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
                 })
                 badge = v
+                record("paused rays", "${cx.toInt()},${cy.toInt()}", topApp, "hole ${(hole * 2).toInt()} px" + (box?.let { ", cutout box ${it.width()}x${it.height()} at ${it.left},${it.top}" } ?: ", no cutout"))
             }
         } else if (!on) {
             badge?.let { runCatching { wm.removeView(it) } }
