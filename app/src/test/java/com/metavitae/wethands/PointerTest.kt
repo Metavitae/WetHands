@@ -283,7 +283,7 @@ class PointerTest {
         val p = Pointer()
         p.frame("POINT", tip, 0)
         assertEquals(emptyList<String>(), (1..80).mapNotNull { i -> p.frame("FIST", tip, i * 33L).action })   // 2.64 s: under the 3 s pause
-        assertEquals(emptyList<String>(), (1..50).mapNotNull { i -> p.frame("FIST", tip, 2000 + i * 33L).action }) // hand away, fist again
+        assertEquals(emptyList<String>(), (1..50).mapNotNull { i -> p.frame("FIST", tip, 3200 + i * 33L).action }) // hand away, fist again
     }
 
     @Test fun fingersTogetherAreNotAVictorySign() {
