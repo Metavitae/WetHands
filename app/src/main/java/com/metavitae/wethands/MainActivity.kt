@@ -95,11 +95,13 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface fun allowCamera() = runOnUiThread {
             requestPermissions(arrayOf(Manifest.permission.CAMERA, Manifest.permission.POST_NOTIFICATIONS), 1)
         }
-        // Android 13+: straight to this app's own switch (a tester can't pick the wrong app); older phones get the list
+        // Opening an app's own Accessibility switch is reserved for system apps, so: the list, with this app's row
+        // highlighted where the phone supports it (Pixel-style settings), so a tester is less likely to pick the wrong app.
         @JavascriptInterface fun openAccessibility() = runOnUiThread {
-            val own = Intent(Settings.ACTION_ACCESSIBILITY_DETAILS_SETTINGS)
-                .putExtra(Intent.EXTRA_COMPONENT_NAME, ComponentName(this@MainActivity, HandService::class.java).flattenToString())
-            if (Build.VERSION.SDK_INT < 33 || runCatching { startActivity(own) }.isFailure) runCatching { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+            val key = ComponentName(this@MainActivity, HandService::class.java).flattenToString()
+            runCatching { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                .putExtra(":settings:fragment_args_key", key)
+                .putExtra(":settings:show_fragment_args", Bundle().apply { putString(":settings:fragment_args_key", key) })) }
         }
         @JavascriptInterface fun appInfo() = go(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
         @JavascriptInterface fun keepRunning() = go(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
