@@ -1,13 +1,10 @@
 package com.metavitae.wethands
 
 import android.Manifest
-import android.app.StatusBarManager
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
-import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -30,7 +27,6 @@ class LabActivity : ComponentActivity() {
     private lateinit var camStep: TextView
     private lateinit var camBtn: Button
     private lateinit var accStep: TextView
-    private lateinit var tileBtn: Button
     private lateinit var startBtn: Button
     private lateinit var castStep: TextView
     private lateinit var live: TextView
@@ -63,9 +59,6 @@ class LabActivity : ComponentActivity() {
             runCatching { startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))) }
         })
 
-        col.addView(text("3. The on/off button in the quick-settings pull-down (swipe down from the top). Tap it to switch between Watching and Paused.", 16f))
-        tileBtn = button("Add the Handloft button to quick settings") { addTile() }
-        col.addView(tileBtn)
 
         startBtn = button("Start") {
             val s = HandService.instance ?: return@button
@@ -109,24 +102,11 @@ class LabActivity : ComponentActivity() {
         col.addView(button("Start the self-test") { startActivity(Intent(this, TestActivity::class.java)) })
 
         col.addView(head("Good to know"))
-        col.addView(text("• Pause Handloft (quick-settings button) before using the phone with your fingers.\n" +
+        col.addView(text("• Pause Handloft (the star widget) before using the phone with your fingers.\n" +
             "• YouTube may keep its buttons on the video while Handloft is on: in YouTube, profile picture > Settings (gear) > Accessibility > turn off Accessibility player.\n" +
             "• Handloft reads the screen only to find your TV on the Cast screen. The camera picture never leaves the phone.", 13f))
 
         setContentView(ScrollView(this).apply { setBackgroundColor(Color.rgb(16, 20, 24)); addView(col) })
-    }
-
-    private fun addTile() {
-        if (Build.VERSION.SDK_INT < 33) {
-            tileBtn.text = "Swipe down twice, tap the pencil (edit), drag Handloft into your buttons"
-            return
-        }
-        getSystemService(StatusBarManager::class.java).requestAddTileService(
-            ComponentName(this, ToggleTile::class.java), "Handloft", Icon.createWithResource(this, R.drawable.ic_tile_star), mainExecutor
-        ) { result ->
-            getSharedPreferences("setup", Context.MODE_PRIVATE).edit().putBoolean("tile", result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED || result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED).apply()
-            refresh()
-        }
     }
 
     override fun onResume() { super.onResume(); tick() }
@@ -143,8 +123,6 @@ class LabActivity : ComponentActivity() {
         accStep.text = if (s != null) "2. Accessibility: Handloft is on ✓"
             else if (listed) "2. Accessibility: the phone switched Handloft off after closing it. Tap the button, then Handloft, turn it OFF and ON again. Then see the battery button below so it stays on."
             else "2. Accessibility: off. Tap the button, then \"Downloaded apps\" (or \"Installed apps\"), then Handloft, turn it on, then Allow."
-        val tile = getSharedPreferences("setup", Context.MODE_PRIVATE).getBoolean("tile", false)
-        tileBtn.text = if (tile) "Quick-settings button added ✓" else tileBtn.text.toString().takeIf { it.startsWith("Swipe") } ?: "Add the Handloft button to quick settings"
         startBtn.isEnabled = cam && s != null
         startBtn.text = if (s?.running == true) "Pause (stop watching)" else "Start watching"
         val tv = getSharedPreferences("cast", Context.MODE_PRIVATE).getString("tv", null)

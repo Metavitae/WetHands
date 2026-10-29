@@ -107,7 +107,7 @@
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
 
-        <!-- Invisible: the quick-settings button opens it for an instant, so Android lets the camera start. -->
+        <!-- Invisible: the star widget opens it for an instant, so Android lets the camera start. -->
         <activity
             android:name=".StartActivity"
             android:exported="false"
@@ -116,17 +116,6 @@
             android:noHistory="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
-        <!-- The on/off button in the quick-settings pull-down. -->
-        <service
-            android:name=".ToggleTile"
-            android:exported="true"
-            android:icon="@drawable/ic_tile_star"
-            android:label="@string/app_name"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-        </service>
 
         <!-- Home-screen widget: the star, tap to start or pause. -->
         <receiver

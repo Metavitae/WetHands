@@ -48,48 +48,13 @@ input:focus{box-shadow:inset 0 0 0 2.5px #FF8A3D}
 <button class="btn1" id="check">CHECK THE CODE</button>
 </div>
 
-<div class="pc" id="pConsent" hidden>
-<div class="band"><i></i><i></i><i></i></div>
-<div class="brand"><div>HANDLOFT</div><span>TEST FLIGHT</span></div>
-<div class="eb">BEFORE YOU FLY</div>
-<div class="h1">What this test version sends</div>
-<ol class="list">
-<li>This test version uses the internet for <b>one thing only</b>: a short report, about once a day, on how the signs worked.</li>
-<li><b>It sends:</b> which signs worked or were missed, how far your hand was, minutes in use, battery, phone model, app version and your invite code.</li>
-<li><b>It never sends:</b> camera pictures, what is on your screen, which apps you use, your messages, your words, or where you are. The camera picture never leaves your phone.</li>
-<li>Reports are kept until 30 days after you leave the test, then deleted. To stop, uninstall Handloft Test.</li>
-<li>Questions? Write to the person who invited you.</li>
-</ol>
-<div class="grow"></div>
-<button class="btn1" id="agree">I AGREE</button>
-<button class="lnk" id="no">No thanks</button>
-</div>
-
-<div class="pc" id="pBye" hidden>
-<div class="band"><i></i><i></i><i></i></div>
-<div class="brand"><div>HANDLOFT</div><span>TEST FLIGHT</span></div>
-<div class="eb">NO PROBLEM</div>
-<div class="h1">Thank you for looking</div>
-<p class="p">Nothing was sent and Handloft Test will close now. You can uninstall it any time, and if you change your mind just open it again.</p>
-<div class="grow"></div>
-<button class="btn1" id="bye">CLOSE</button>
-</div>
-
+ 
 <script>
 window.ES = {
   "TEST FLIGHT": "VUELO DE PRUEBA", "VIP CIRCLE": "CÍRCULO VIP", "Your invite code": "Tu código de invitación",
   "Type the code that came with your invitation. It looks like this:": "Escribe el código que te llegó con tu invitación. Se ve así:",
   "Checking it sends the code and your phone model, once.": "Al revisarlo se envían el código y el modelo de tu teléfono, una sola vez.",
-  "CHECK THE CODE": "REVISAR EL CÓDIGO", "BEFORE YOU FLY": "ANTES DE DESPEGAR", "What this test version sends": "Lo que envía esta versión de prueba",
-  "This test version uses the internet for": "Esta versión de prueba usa internet para", "one thing only": "una sola cosa",
-  ": a short report, about once a day, on how the signs worked.": ": un reporte corto, más o menos una vez al día, de cómo funcionaron los gestos.",
-  "It sends:": "Envía:", "which signs worked or were missed, how far your hand was, minutes in use, battery, phone model, app version and your invite code.": "qué gestos funcionaron o fallaron, a qué distancia estaba tu mano, minutos de uso, batería, modelo del teléfono, versión de la app y tu código de invitación.",
-  "It never sends:": "Nunca envía:", "camera pictures, what is on your screen, which apps you use, your messages, your words, or where you are. The camera picture never leaves your phone.": "fotos de la cámara, lo que hay en tu pantalla, qué apps usas, tus mensajes, tus palabras ni dónde estás. La imagen de la cámara nunca sale de tu teléfono.",
-  "Reports are kept until 30 days after you leave the test, then deleted. To stop, uninstall Handloft Test.": "Los reportes se guardan hasta 30 días después de que dejes la prueba y luego se borran. Para detenerlo, desinstala Handloft Test.",
-  "Questions? Write to the person who invited you.": "¿Preguntas? Escríbele a la persona que te invitó.",
-  "I AGREE": "ACEPTO", "No thanks": "No, gracias", "NO PROBLEM": "NO HAY PROBLEMA", "Thank you for looking": "Gracias por echar un vistazo",
-  "Nothing was sent and Handloft Test will close now. You can uninstall it any time, and if you change your mind just open it again.": "No se envió nada y Handloft Test se cerrará ahora. Puedes desinstalarla cuando quieras y, si cambias de opinión, solo ábrela de nuevo.",
-  "CLOSE": "CERRAR", "CHECKING…": "REVISANDO…",
+  "CHECK THE CODE": "REVISAR EL CÓDIGO",   "CHECKING…": "REVISANDO…",
   "That code doesn't exist. Check the letters and try again.": "Ese código no existe. Revisa las letras e inténtalo de nuevo.",
   "This code has been switched off. Ask the person who invited you.": "Este código está desactivado. Pregúntale a la persona que te invitó.",
   "This code is already in use on two phones.": "Este código ya se usa en dos teléfonos.",
@@ -99,7 +64,6 @@ window.ES = {
 <script src="../i18n.js"></script>
 <script>
 var $ = function (id) { return document.getElementById(id); };
-function show(id) { ["pCode", "pConsent", "pBye"].forEach(function (p) { $(p).hidden = p !== id; }); window.scrollTo(0, 0); }
 var MSG = { unknown: "That code doesn't exist. Check the letters and try again.", off: "This code has been switched off. Ask the person who invited you.",
   full: "This code is already in use on two phones.", net: "No internet. Connect and try again." };
 $("check").addEventListener("click", function () {
@@ -110,13 +74,10 @@ $("check").addEventListener("click", function () {
 // called by the app (GateActivity) with the answer
 function claimed(r) {
   $("check").disabled = false; $("check").textContent = T("CHECK THE CODE");
-  if (r === "ok") { show("pConsent"); return; }
+  // accepted: the boarding pass takes over (permissions, then what this test sends)
+  if (r === "ok") { try { HL.codeOk(); } catch (e) {} return; }
   $("msg").textContent = T(MSG[r] || MSG.net); $("msg").hidden = false;
 }
-if (location.hash === "#consent") show("pConsent");
-$("agree").addEventListener("click", function () { try { HL.agree(); } catch (e) {} });
-$("no").addEventListener("click", function () { show("pBye"); });
-$("bye").addEventListener("click", function () { try { HL.noThanks(); } catch (e) {} });
 translate();
 </script>
 </body>

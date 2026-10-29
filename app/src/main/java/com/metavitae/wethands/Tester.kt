@@ -3,6 +3,8 @@ package com.metavitae.wethands
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
@@ -23,7 +25,7 @@ import kotlin.concurrent.thread
  *
  * The report is built from taps.csv (real use, never the self-test): how many times each sign fired or was missed, the
  * hand's usual distance, minutes watching, star speed, battery. Never sent: which apps, where on the screen, typed or
- * spoken words, pictures. About once a day, plus "Send report now" and "Tell us what you think" on Home.
+ * spoken words, pictures. About once a day on Wi-Fi, plus "Tell us what you think" on Home.
  */
 object Tester {
     private const val API = "https://divgldlowyrootqthwnb.supabase.co/rest/v1/rpc/"
@@ -63,7 +65,8 @@ object Tester {
 
     /** Checks the code once: "ok", "unknown", "off", "full" (already on 2 phones) or "net" (no internet). */
     fun claim(c: Context, typed: String, done: (String) -> Unit) {
-        val code = typed.trim().uppercase(Locale.US).let { if (it.startsWith("HL") && !it.startsWith("HL-")) "HL-" + it.removePrefix("HL") else it }
+        // "HL-" shows only as a hint in the box, so a typed "SHT4K" (no HL) counts too
+        val code = typed.trim().uppercase(Locale.US).replace(" ", "").removePrefix("HL").removePrefix("-").let { "HL-$it" }
         thread {
             val r = runCatching {
                 call("claim_code", JSONObject().put("p_code", code).put("p_phone", phoneId(c)).put("p_model", "${Build.MANUFACTURER} ${Build.MODEL}")).trim('"', ' ', '\n')
@@ -78,7 +81,11 @@ object Tester {
     /** At the next chance after about a day (Home opened, watching started or stopped). */
     fun maybeDaily(c: Context) {
         if (!BuildConfig.TESTER || code(c).isEmpty() || !consented(c)) return
-        if (System.currentTimeMillis() - lastSentAt(c) < DAY_MS) return
+        val since = System.currentTimeMillis() - lastSentAt(c)
+        if (since < DAY_MS) return
+        // on Wi-Fi only; on mobile data only after 3 days without Wi-Fi (a report is 1-2 KB). A failed send tries again next time.
+        val net = c.getSystemService(ConnectivityManager::class.java)?.let { it.getNetworkCapabilities(it.activeNetwork) }
+        if (net?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) != true && since < 3 * 24 * 60 * 60 * 1000L) return
         send(c, "daily", "") {}
     }
 

@@ -89,27 +89,47 @@ html,body{margin:0;height:100%;background:#F1E6C9;-webkit-tap-highlight-color:tr
 <g id="core"><circle cx="200" cy="200" r="42" fill="#FFFFFF"/><circle cx="200" cy="200" r="34" fill="#0B2A4A"/><circle cx="200" cy="200" r="22" fill="#FF8A3D"/></g>
 </defs></svg>
 
-<!-- BOARDING PASS: the three gates -->
+<!-- BOARDING PASS (founder, Oct 28): camera, accessibility, keep running (required), call app, pause button (optional),
+     and in the tester build what this test sends (I AGREE / No thanks). Then the safety card, then the flight deck. -->
 <div class="pc" id="pass" hidden>
 <div class="band"><i></i><i></i><i></i></div>
 <div class="brand"><div class="logo"><svg width="24" height="24" viewBox="0 0 400 400" style="overflow:visible"><use href="#starFull"/><use href="#core"/></svg>HANDLOFT</div><span>BOARDING PASS</span></div>
 <div class="eb" style="margin-top:20px">ALL ABOARD</div>
-<div class="h1">Three gates to take-off</div>
+<div class="h1">Gates to take-off</div>
 <p class="p">Handloft watches your hand through the front camera, so you can fly your phone without touching it. The picture stays on your phone.</p>
 <div style="display:flex;flex-direction:column;gap:10px;margin-top:16px">
 <div class="tk" id="g1"><div class="gate">GATE<b>1</b></div><div class="st"><b>CAMERA</b><span>So Handloft can see your hand. The picture is never saved and never leaves your phone. Android also asks to show a small notice while it watches.</span><div class="stamp"></div><button class="pill" data-do="allowCamera">ALLOW CAMERA</button></div></div>
 <div class="tk" id="g2"><div class="gate">GATE<b>2</b></div><div class="st"><b>ACCESSIBILITY</b><span>Lets the star tap, scroll, go Back and Home in any app for you. Handloft reads the screen only to find your TV on the Cast screen.</span><div class="stamp"></div><button class="pill" data-do="openAccessibility">OPEN SETTINGS</button></div></div>
-<div class="tk" id="g3"><div class="gate">GATE<b>3</b></div><div class="st"><b>QUICK BUTTON</b><span>Start or pause from the swipe-down shade, without opening Handloft.</span><div class="stamp"></div><button class="pill" data-do="addTile">ADD THE BUTTON</button></div></div>
+<div class="tk" id="g3"><div class="gate">GATE<b>3</b></div><div class="st"><b>KEEP RUNNING</b><span>So your phone doesn't close Handloft while you're not looking. If it does, the phone also switches off Gate 2, and you'd have to set it again. On Xiaomi and POCO, choose No restrictions.</span><div class="stamp"></div><button class="pill" data-do="keepRunning">KEEP RUNNING</button></div></div>
+<div class="tk" id="g4"><div class="gate">GATE<b>4</b></div><div class="st"><b>CALL APP</b><span id="callTxt2">Hang loose opens: Phone</span><div class="stamp"></div><button class="pill" data-do="callApp">CHOOSE</button></div></div>
+<div class="tk" id="g5"><div class="gate">GATE<b>5</b></div><div class="st"><b>PAUSE BUTTON</b><span>A star on your home screen. Tap it to start or pause Handloft without opening it.</span><div class="stamp"></div><button class="pill" data-do="addWidget">ADD THE BUTTON</button></div></div>
+<div class="tk" id="g6" hidden><div class="gate">GATE<b>6</b></div><div class="st"><b>REPORTS</b><span>What this test version sends</span><div class="stamp"></div></div></div>
+</div>
+<!-- tester build: the words of the old "what this test sends" screen, unchanged; testers only agree or not -->
+<div class="help" id="consent" hidden>
+<b>WHAT THIS TEST VERSION SENDS</b>
+<ol>
+<li>This test version uses the internet for <b style="letter-spacing:0;font-size:12.5px">one thing only</b>: a short report, about once a day, on how the signs worked.</li>
+<li>It sends: which signs worked or were missed, how far your hand was, minutes in use, battery, phone model, app version and your invite code.</li>
+<li>It never sends: camera pictures, what is on your screen, which apps you use, your messages, your words, or where you are. The camera picture never leaves your phone.</li>
+<li>Reports are kept until 30 days after you leave the test, then deleted. To stop, uninstall Handloft Test.</li>
+<li>Questions? Write to the person who invited you.</li>
+</ol>
+<div style="display:flex;gap:14px;align-items:center"><button class="pill" data-do="agree">I AGREE</button><span class="lnk" data-do="no">No thanks</span></div>
+</div>
+<div class="help" id="bye" hidden>
+<b>NO PROBLEM</b>
+<span>Nothing was sent and Handloft Test will close now. You can uninstall it any time, and if you change your mind just open it again.</span>
+<div><button class="pill" data-do="noThanks">CLOSE</button></div>
 </div>
 <div class="warn" id="dropped" hidden style="margin-top:12px"><b>GATE 2 CLOSED BY THE PHONE</b>The phone closed Handloft in the background and switched it off. Open settings, turn Handloft off and on again.</div>
 <div class="help" id="help" hidden>
 <b>TROUBLE AT GATE 2</b>
 <ol>
-<li>Tap OPEN SETTINGS, then "Downloaded apps" (or "Installed apps"), then Handloft. Turn it on, then Allow.</li>
-<li>If it says "Restricted setting": tap APP INFO below, then the ⋮ menu at the top right, then "Allow restricted settings", and try again.</li>
-<li>So the phone does not close it later: tap KEEP RUNNING and choose Allow. On Xiaomi and POCO also set App info › Battery saver › No restrictions, and turn on Autostart.</li>
+<li>Tap OPEN SETTINGS. If a list opens, tap "Downloaded apps" (or "Installed apps"), then this app. Turn it on, then Allow.</li>
+<li>If it says "Restricted setting" or "App was denied access": tap APP INFO below, scroll to the bottom (on some phones: the ⋮ menu at the top right), turn on "Allow restricted settings", and try again.</li>
 </ol>
-<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pill" data-do="appInfo">APP INFO</button><button class="pill" data-do="keepRunning">KEEP RUNNING</button></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pill" data-do="appInfo">APP INFO</button></div>
 </div>
 <div style="flex:1;min-height:16px"></div>
 <div class="btn1" id="go1" data-do="start">START WATCHING<s><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 8h9M8 4l4 4-4 4" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></s></div>
@@ -133,14 +153,13 @@ html,body{margin:0;height:100%;background:#F1E6C9;-webkit-tap-highlight-color:tr
 <div class="row2" data-do="calm"><div><b>CALM MODE</b><span>The star keeps perfectly still.</span></div><div class="tg" id="calm"></div></div>
 <div class="row2" data-do="sounds"><div><b>SOUNDS</b><span>Soft notes for the star and your signs.</span></div><div class="tg" id="sounds"></div></div>
 <div class="row2" data-do="chooseHand"><div><b>YOUR HAND</b><span id="handTxt">Any hand. Tap, then hold up the hand you use.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-<div class="row2" data-do="callApp"><div><b>CALL APP</b><span id="callTxt">Hang loose opens: Phone</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<div class="row2" data-do="callApp" id="rowCall"><div><b>CALL APP</b><span id="callTxt">Hang loose opens: Phone</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <div class="row2" data-do="safetyCard"><div><b>SAFETY CARD</b><span>How each sign works.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <div class="row2" data-do="mySigns"><div><b>MY SIGNS</b><span>Choose what your extra signs do.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <div class="row2" data-do="selfTest" id="rowTest"><div><b>SELF-TEST</b><span>25 short steps, about 7 minutes.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <div class="row2" data-do="cast"><div><b>YOUR TV</b><span id="tv">Pick it once on the phone's Cast screen.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-<!-- tester build (VIP Circle): the report buttons -->
-<div class="row2" data-do="sendReport" id="rowReport" hidden><div><b>SEND REPORT NOW</b><span id="repTxt">It also goes by itself about once a day.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-<div class="row2" data-do="fbOpen" id="rowFeedback" hidden><div><b>TELL US WHAT YOU THINK</b><span>A few words, sent with a report.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<!-- tester build (VIP Circle): reports go by themselves; testers give their input here -->
+<div class="row2" data-do="fbOpen" id="rowFeedback" hidden><div><b>TELL US WHAT YOU THINK</b><span id="fbTxt">A few words, sent with a report.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <div class="help" id="fb" hidden>
 <b>TELL US WHAT YOU THINK</b>
 <textarea id="fbText" rows="4" maxlength="1500" placeholder="What worked, what didn't, what you wish it did…" style="font:13px 'Jost',sans-serif;border:0;border-radius:10px;padding:10px;box-shadow:inset 0 0 0 1.5px #0B2A4A;background:#F1E6C9;color:#0B2A4A;resize:none"></textarea>
@@ -153,18 +172,28 @@ html,body{margin:0;height:100%;background:#F1E6C9;-webkit-tap-highlight-color:tr
 </div>
 <script>
 window.ES={
-"BOARDING PASS":"PASE DE ABORDAR","ALL ABOARD":"TODOS A BORDO","Three gates to take-off":"Tres puertas para despegar",
+"BOARDING PASS":"PASE DE ABORDAR","ALL ABOARD":"TODOS A BORDO","Gates to take-off":"Puertas para despegar",
 "Handloft watches your hand through the front camera, so you can fly your phone without touching it. The picture stays on your phone.":"Handloft ve tu mano con la cámara frontal, para que manejes tu teléfono sin tocarlo. La imagen se queda en tu teléfono.",
 "GATE":"PUERTA","CAMERA":"CÁMARA","So Handloft can see your hand. The picture is never saved and never leaves your phone. Android also asks to show a small notice while it watches.":"Para que Handloft vea tu mano. La imagen nunca se guarda y nunca sale de tu teléfono. Android también pide mostrar un pequeño aviso mientras ve.",
 "ALLOW CAMERA":"PERMITIR CÁMARA","ACCESSIBILITY":"ACCESIBILIDAD",
 "Lets the star tap, scroll, go Back and Home in any app for you. Handloft reads the screen only to find your TV on the Cast screen.":"Deja que la estrella pique, mueva la pantalla, vaya Atrás y al Inicio en cualquier app por ti. Handloft lee la pantalla solo para encontrar tu tele en la pantalla de Transmitir.",
-"OPEN SETTINGS":"ABRIR AJUSTES","QUICK BUTTON":"BOTÓN RÁPIDO","Start or pause from the swipe-down shade, without opening Handloft.":"Inicia o pausa desde el panel que bajas con el dedo, sin abrir Handloft.",
-"ADD THE BUTTON":"AGREGAR EL BOTÓN","GATE 2 CLOSED BY THE PHONE":"EL TELÉFONO CERRÓ LA PUERTA 2",
+"OPEN SETTINGS":"ABRIR AJUSTES",
+"ADD THE BUTTON":"AGREGAR EL BOTÓN",
+"So your phone doesn't close Handloft while you're not looking. If it does, the phone also switches off Gate 2, and you'd have to set it again. On Xiaomi and POCO, choose No restrictions.":"Para que tu teléfono no cierre Handloft cuando no lo estás viendo. Si lo cierra, también apaga la puerta 2 y tendrías que activarla otra vez. En Xiaomi y POCO, elige Sin restricciones.",
+"CHOOSE":"ELEGIR","PAUSE BUTTON":"BOTÓN DE PAUSA","A star on your home screen. Tap it to start or pause Handloft without opening it.":"Una estrella en tu pantalla de inicio. Tócala para iniciar o pausar Handloft sin abrirlo.",
+"OPTIONAL":"OPCIONAL","REPORTS":"REPORTES","What this test version sends":"Lo que envía esta versión de prueba","WHAT THIS TEST VERSION SENDS":"LO QUE ENVÍA ESTA VERSIÓN DE PRUEBA",
+"This test version uses the internet for":"Esta versión de prueba usa internet para","one thing only":"una sola cosa",
+": a short report, about once a day, on how the signs worked.":": un reporte corto, más o menos una vez al día, de cómo funcionaron los gestos.",
+"It sends: which signs worked or were missed, how far your hand was, minutes in use, battery, phone model, app version and your invite code.":"Envía: qué gestos funcionaron o fallaron, a qué distancia estaba tu mano, minutos de uso, batería, modelo del teléfono, versión de la app y tu código de invitación.",
+"It never sends: camera pictures, what is on your screen, which apps you use, your messages, your words, or where you are. The camera picture never leaves your phone.":"Nunca envía: fotos de la cámara, lo que hay en tu pantalla, qué apps usas, tus mensajes, tus palabras ni dónde estás. La imagen de la cámara nunca sale de tu teléfono.",
+"Reports are kept until 30 days after you leave the test, then deleted. To stop, uninstall Handloft Test.":"Los reportes se guardan hasta 30 días después de que dejes la prueba y luego se borran. Para detenerlo, desinstala Handloft Test.",
+"Questions? Write to the person who invited you.":"¿Preguntas? Escríbele a la persona que te invitó.",
+"I AGREE":"ACEPTO","No thanks":"No, gracias","NO PROBLEM":"NO HAY PROBLEMA","CLOSE":"CERRAR",
+"Nothing was sent and Handloft Test will close now. You can uninstall it any time, and if you change your mind just open it again.":"No se envió nada y Handloft Test se cerrará ahora. Puedes desinstalarla cuando quieras y, si cambias de opinión, solo ábrela de nuevo.","GATE 2 CLOSED BY THE PHONE":"EL TELÉFONO CERRÓ LA PUERTA 2",
 "The phone closed Handloft in the background and switched it off. Open settings, turn Handloft off and on again.":"El teléfono cerró Handloft en segundo plano y lo apagó. Abre ajustes, apaga Handloft y vuelve a encenderlo.",
 "TROUBLE AT GATE 2":"PROBLEMAS EN LA PUERTA 2",
-"Tap OPEN SETTINGS, then \"Downloaded apps\" (or \"Installed apps\"), then Handloft. Turn it on, then Allow.":"Toca ABRIR AJUSTES, luego \"Apps descargadas\" (o \"Apps instaladas\"), luego Handloft. Enciéndelo y toca Permitir.",
-"If it says \"Restricted setting\": tap APP INFO below, then the ⋮ menu at the top right, then \"Allow restricted settings\", and try again.":"Si dice \"Ajuste restringido\": toca INFO DE LA APP abajo, luego el menú ⋮ arriba a la derecha, luego \"Permitir ajustes restringidos\", e inténtalo otra vez.",
-"So the phone does not close it later: tap KEEP RUNNING and choose Allow. On Xiaomi and POCO also set App info › Battery saver › No restrictions, and turn on Autostart.":"Para que el teléfono no lo cierre después: toca MANTENER ACTIVO y elige Permitir. En Xiaomi y POCO también pon Info de la app › Ahorro de batería › Sin restricciones, y activa Inicio automático.",
+"Tap OPEN SETTINGS. If a list opens, tap \"Downloaded apps\" (or \"Installed apps\"), then this app. Turn it on, then Allow.":"Toca ABRIR AJUSTES. Si se abre una lista, toca \"Apps descargadas\" (o \"Apps instaladas\") y luego esta app. Enciéndela y toca Permitir.",
+"If it says \"Restricted setting\" or \"App was denied access\": tap APP INFO below, scroll to the bottom (on some phones: the ⋮ menu at the top right), turn on \"Allow restricted settings\", and try again.":"Si dice \"Ajuste restringido\" o \"Se denegó el acceso a la app\": toca INFO DE LA APP abajo, baja hasta el final (en algunos teléfonos: el menú ⋮ arriba a la derecha), activa \"Permitir ajustes restringidos\" e inténtalo otra vez.",
 "APP INFO":"INFO DE LA APP","KEEP RUNNING":"MANTENER ACTIVO","START WATCHING":"EMPEZAR","Trouble at Gate 2? Tap for help.":"¿Problemas en la puerta 2? Toca para ver ayuda.",
 "FLIGHT DECK":"CABINA","IN FLIGHT":"EN VUELO","PAUSE":"PAUSA",
 "CALM MODE":"MODO CALMA","The star keeps perfectly still.":"La estrella se queda totalmente quieta.",
@@ -173,7 +202,6 @@ window.ES={
 "MY SIGNS":"MIS GESTOS","Choose what your extra signs do.":"Elige qué hacen tus gestos extra.",
 "SELF-TEST":"AUTOPRUEBA","25 short steps, about 7 minutes.":"25 pasos cortos, unos 7 minutos.",
 "YOUR TV":"TU TELE","Pick it once on the phone's Cast screen.":"Elígela una vez en la pantalla de Transmitir del teléfono.",
-"SEND REPORT NOW":"ENVIAR REPORTE AHORA","It also goes by itself about once a day.":"También se envía solo, más o menos una vez al día.",
 "TELL US WHAT YOU THINK":"DINOS QUÉ OPINAS","A few words, sent with a report.":"Unas palabras, enviadas con un reporte.",
 "What worked, what didn't, what you wish it did…":"Qué funcionó, qué no, qué te gustaría que hiciera…","SEND":"ENVIAR","CANCEL":"CANCELAR",
 "NEW VERSION":"VERSIÓN NUEVA","A newer Handloft Test is in your Drive folder. Download it and install it over this one.":"Hay un Handloft Test más nuevo en tu carpeta de Drive. Descárgalo e instálalo encima de este.",
@@ -184,7 +212,7 @@ window.ES={
 "Any hand. Tap, then hold up the hand you use.":"Cualquier mano. Toca y luego levanta la mano que usas.",
 "Hang loose opens: ":"Llamada abre: ","Three fingers send your screen to ":"Transmitir: tres dedos envían tu pantalla a ","Phone":"Teléfono",
 "Sending…":"Enviando…","Sent. Thank you!":"Enviado. ¡Gracias!","Not sent: no internet? Try again later.":"No se envió: ¿sin internet? Inténtalo más tarde.",
-"Last report: today.":"Último reporte: hoy.","Last report: yesterday.":"Último reporte: ayer.","Last report: ":"Último reporte: hace "," days ago.":" días."
+"Thank you!":"¡Gracias!"
 };
 
 </script>
@@ -199,8 +227,9 @@ document.addEventListener("click",function(e){
   if(d==="fbOpen"){ $("fb").hidden=!$("fb").hidden; if(!$("fb").hidden) $("fbText").focus(); return; }
   if(d==="fbCancel"){ $("fb").hidden=true; return; }
   if(d==="fbSend"){ var t=$("fbText").value.trim(); if(!t) return; sending=true; render(); HL.feedback(t); return; }
-  if(d==="sendReport"){ sending=true; render(); HL.sendReport(); return; }
-  if(d==="start"){ if(!(S.cam&&S.acc)) return; HL.boarded(); HL.toggle(); }
+  if(d==="no"){ $("consent").hidden=true; $("bye").hidden=false; return; }
+  // the first START WATCHING opens the safety card; the star then waits on the flight deck
+  if(d==="start"){ if(!ready()) return; HL.boarded(); if(!HL.firstFlight()) HL.toggle(); }
   else if(d==="calm") HL.setCalm(!S.calm);
   else if(d==="sounds") HL.setSounds(S.sounds===false);
   else HL[d]();
@@ -210,21 +239,29 @@ $("helpLink").addEventListener("click",function(){ $("help").hidden=!$("help").h
 // the old lab screen stays reachable on the test phones: long-press the brand
 document.querySelectorAll(".logo").forEach(function(l){ var t; l.addEventListener("touchstart",function(){t=setTimeout(function(){hl()&&HL.lab();},1200);}); l.addEventListener("touchend",function(){clearTimeout(t);}); });
 
-function stamp(g,done,next){ var s=$(g).querySelector(".stamp"), p=$(g).querySelector(".pill");
-  $(g).classList.toggle("act",!done&&next); s.className="stamp"+(done?" cl":next?" bo":""); s.textContent=T(done?"CLEARED":next?"NOW BOARDING":""); s.hidden=!done&&!next; p.hidden=done||!next; }
+// opt: an optional gate (call app, pause button) shows OPTIONAL and its button once the required gates before it are done
+function stamp(g,done,next,opt){ var s=$(g).querySelector(".stamp"), p=$(g).querySelector(".pill");
+  $(g).classList.toggle("act",!done&&next&&!opt); s.className="stamp"+(done?" cl":next&&!opt?" bo":""); s.textContent=T(done?"CLEARED":!next?"":opt?"OPTIONAL":"NOW BOARDING"); s.hidden=!done&&!next; if(p) p.hidden=done||!next; }
+// required: camera, accessibility, keep running, and in the tester build the yes to reports
+function ready(){ return S.cam&&S.acc&&S.keep&&(!S.tester||S.consented); }
 // split-flap tiles: each letter turns when the word changes
 function flap(word,orange){ var f=$("flap"); f.className="flap"+(orange?" o":"");
   if(f.dataset.word===T(word)) return; f.dataset.word=T(word); f.innerHTML="";
   T(word).split("").forEach(function(ch,i){var b=document.createElement("b"); b.textContent=ch; f.appendChild(b); setTimeout(function(){b.classList.add("turn");},i*40);}); }
 var opened=Date.now();
 function render(){
-  var deck=S.cam&&S.acc&&(S.boarded||S.tile);
+  var deck=S.cam&&S.acc&&S.boarded&&(!S.tester||S.consented);
   // Gate 2 switched on but its service still reconnecting (after an update or a wake-up): wait 2.5 s before showing the gates
   var settling=S.cam&&!S.acc&&S.accListed&&Date.now()-opened<2500;
   $("pass").hidden=deck||settling; $("deck").hidden=!deck;
-  stamp("g1",S.cam,!S.cam); stamp("g2",S.acc,S.cam&&!S.acc); stamp("g3",S.tile,S.cam&&S.acc&&!S.tile);
+  var three=S.cam&&S.acc&&S.keep;
+  stamp("g1",S.cam,!S.cam); stamp("g2",S.acc,S.cam&&!S.acc); stamp("g3",S.keep,S.cam&&S.acc&&!S.keep);
+  stamp("g4",S.callSeen,three,true); stamp("g5",S.widget,three,true);
+  $("g6").hidden=!S.tester; stamp("g6",S.consented,three&&!S.consented);
+  $("consent").hidden=!(S.tester&&three&&!S.consented)||!$("bye").hidden;
+  $("callTxt2").textContent=T("Hang loose opens: ")+(S.callName||T("Phone"));
   $("dropped").hidden=!(S.cam&&!S.acc&&S.accListed);
-  $("go1").classList.toggle("off",!(S.cam&&S.acc));
+  $("go1").classList.toggle("off",!ready());
   var watching=S.running&&!S.asleep, asleep=S.running&&S.asleep;
   $("where").textContent=T(S.running?"IN FLIGHT":"FLIGHT DECK");
   flap(asleep?"ASLEEP":S.running?"WATCHING":"READY",watching);
@@ -240,20 +277,17 @@ function render(){
   $("handTxt").textContent=T(S.choosing?"Now hold up the hand you use, alone, for a moment.":S.hand?"Set: only this hand steers. Tap to choose again.":"Any hand. Tap, then hold up the hand you use.");
   $("callTxt").textContent=T("Hang loose opens: ")+(S.callName||T("Phone"));
   $("tv").textContent=S.tv?(T("Three fingers send your screen to ")+S.tv+"."):T("Pick it once on the phone's Cast screen.");
-  // tester build: no self-test; report rows; notices
-  $("rowTest").hidden=!!S.tester; $("rowReport").hidden=!S.tester; $("rowFeedback").hidden=!S.tester;
+  // tester build: no self-test; the call app is chosen on the boarding pass; notices
+  $("rowTest").hidden=!!S.tester; $("rowCall").hidden=!!S.tester; $("rowFeedback").hidden=!S.tester;
   $("newer").hidden=!S.newer; $("off").hidden=!S.off;
-  if(S.tester) $("repTxt").textContent=sending?T("Sending…"):repSaid||lastReport();
+  if(S.tester) $("fbTxt").textContent=sending?T("Sending…"):repSaid||T("A few words, sent with a report.");
 }
-function lastReport(){ if(!S.lastReport) return T("It also goes by itself about once a day.");
-  var d=Math.floor((new Date().setHours(0,0,0,0)-new Date(S.lastReport).setHours(0,0,0,0))/864e5);
-  return d<=0?T("Last report: today."):d===1?T("Last report: yesterday."):T("Last report: ")+d+T(" days ago."); }
-// the app's answer to SEND REPORT NOW or TELL US WHAT YOU THINK
-function reportDone(ok){ sending=false; repSaid=T(ok?"Sent. Thank you!":"Not sent: no internet? Try again later.");
+// the app's answer to TELL US WHAT YOU THINK
+function reportDone(ok){ sending=false; repSaid=T(ok?"Thank you!":"Not sent: no internet? Try again later.");
   if(ok){ $("fb").hidden=true; $("fbText").value=""; } read(); setTimeout(function(){repSaid=""; read();},6000); }
 function read(){ try{ if(hl()){ S=JSON.parse(HL.state()); render(); } }catch(e){} }
 read(); setInterval(read,500);
-if(!hl()){ S={cam:true,acc:true,tile:true,boarded:true,running:false}; render(); } // preview outside the app
+if(!hl()){ S={cam:true,acc:true,keep:true,boarded:true,running:false}; render(); } // preview outside the app
 translate();
 </script>
 </body>

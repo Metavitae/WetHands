@@ -76,6 +76,8 @@ class TestActivity : ComponentActivity() {
     private fun speak(text: String) {
         val t = tts ?: return
         if (!ttsReady) return
+        // CALM MODE = no voice: the steps show as text only (founder's plan, Oct 28)
+        if (getSharedPreferences("app", MODE_PRIVATE).getBoolean("calm", false)) return
         speaking = true
         t.speak(text, TextToSpeech.QUEUE_FLUSH, null, "s${++said}")
     }

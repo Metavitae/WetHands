@@ -408,7 +408,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         }, mainExecutor)
         Log.i(TAG, "tracking started, screen ${screenW}x$screenH")
         record("start", "", "", "${Build.MODEL} ${screenW}x$screenH v${packageManager.getPackageInfo(packageName, 0).versionName}, follow zoom ${if (followZoom) "on" else "off"}")
-        ToggleTile.refresh(this); StarWidget.refresh(this)
+        StarWidget.refresh(this)
     }
 
     fun stopTracking() {
@@ -430,7 +430,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         @Suppress("DEPRECATION") stopForeground(true)
         Log.i(TAG, "tracking stopped: $frames frames, $handFrames with a hand, $taps taps, $buttons back/home")
         record("stop", "", "", "$frames pictures, $rested rested, $handFrames with a hand, $tooClose too close, $taps taps, $buttons back/home, star $starFps fps while moving, $zoomFrames zoomed")
-        ToggleTile.refresh(this); StarWidget.refresh(this)
+        StarWidget.refresh(this)
     }
 
     /**

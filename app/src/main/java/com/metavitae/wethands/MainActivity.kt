@@ -2,16 +2,16 @@ package com.metavitae.wethands
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.app.StatusBarManager
+import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
-import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.Settings
 import android.view.WindowInsetsController
 import android.webkit.JavascriptInterface
@@ -51,10 +51,9 @@ class MainActivity : ComponentActivity() {
             WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
             WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS)
         if (savedInstanceState == null) {
-            // First time on this phone: the safety card opens by itself (under the opening, so it shows after it).
-            if (!TutorialActivity.seen(this)) startActivity(Intent(this, TutorialActivity::class.java))
-            // Tester build: the invite code and consent come before the safety card (shown after the opening).
-            if (BuildConfig.TESTER && !Tester.consented(this)) startActivity(Intent(this, GateActivity::class.java))
+            // Order (founder, Oct 28): opening > invite code (tester build) > boarding pass > safety card > in flight.
+            // The safety card opens from START WATCHING the first time, once the boarding pass is done.
+            if (BuildConfig.TESTER && Tester.code(this).isEmpty()) startActivity(Intent(this, GateActivity::class.java))
             // The opening plays every time Handloft is opened (not when it only comes back from the background).
             startActivity(Intent(this, OpeningActivity::class.java))
             @Suppress("DEPRECATION") overridePendingTransition(0, 0)
@@ -70,8 +69,12 @@ class MainActivity : ComponentActivity() {
                 .put("cam", checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
                 .put("acc", s != null)
                 .put("accListed", listed)
-                .put("tile", setup.getBoolean("tile", false))
                 .put("boarded", setup.getBoolean("boarded", false))
+                .put("keep", getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName))
+                .put("callSeen", setup.getBoolean("callSeen", false))
+                .put("widget", AppWidgetManager.getInstance(this@MainActivity).getAppWidgetIds(ComponentName(this@MainActivity, StarWidget::class.java)).isNotEmpty())
+                .put("consented", Tester.consented(this@MainActivity))
+                .put("appName", getString(R.string.app_name))
                 .put("running", s?.running == true)
                 .put("asleep", s?.asleep == true)
                 .put("calm", prefs.getBoolean("calm", false))
@@ -92,11 +95,28 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface fun allowCamera() = runOnUiThread {
             requestPermissions(arrayOf(Manifest.permission.CAMERA, Manifest.permission.POST_NOTIFICATIONS), 1)
         }
-        @JavascriptInterface fun openAccessibility() = go(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        // Android 13+: straight to this app's own switch (a tester can't pick the wrong app); older phones get the list
+        @JavascriptInterface fun openAccessibility() = runOnUiThread {
+            val own = Intent(Settings.ACTION_ACCESSIBILITY_DETAILS_SETTINGS)
+                .putExtra(Intent.EXTRA_COMPONENT_NAME, ComponentName(this@MainActivity, HandService::class.java).flattenToString())
+            if (Build.VERSION.SDK_INT < 33 || runCatching { startActivity(own) }.isFailure) runCatching { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        }
         @JavascriptInterface fun appInfo() = go(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
         @JavascriptInterface fun keepRunning() = go(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
-        @JavascriptInterface fun addTile() = runOnUiThread { addTileNow() }
         @JavascriptInterface fun boarded() { setup.edit().putBoolean("boarded", true).apply() }
+        /** START WATCHING the first time: the safety card first (it marks itself seen), then the star waits on the flight deck. */
+        @JavascriptInterface fun firstFlight(): Boolean {
+            if (TutorialActivity.seen(this@MainActivity)) return false
+            go(Intent(this@MainActivity, TutorialActivity::class.java)); return true
+        }
+        /** PAUSE BUTTON: Android's own "add widget" box puts the star on the home screen (where the launcher allows it). */
+        @JavascriptInterface fun addWidget() = runOnUiThread {
+            val m = AppWidgetManager.getInstance(this@MainActivity)
+            if (m.isRequestPinAppWidgetSupported) m.requestPinAppWidget(ComponentName(this@MainActivity, StarWidget::class.java), null, null)
+        }
+        /** REPORTS (tester build): I AGREE / No thanks, now on the boarding pass. No thanks closes the app, nothing sent. */
+        @JavascriptInterface fun agree() { Tester.agree(this@MainActivity) }
+        @JavascriptInterface fun noThanks() = runOnUiThread { finishAffinity() }
         @JavascriptInterface fun toggle() = runOnUiThread {
             val s = HandService.instance ?: return@runOnUiThread
             if (s.running) s.stopTracking() else if (Tester.allowed(this@MainActivity)) s.startTracking()
@@ -111,10 +131,12 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface fun selfTest() { if (!BuildConfig.TESTER) go(Intent(this@MainActivity, TestActivity::class.java)) }
         @JavascriptInterface fun mySigns() = go(Intent(this@MainActivity, MySignsActivity::class.java))
         /** CALL APP (founder, Oct 27: chosen in Settings, not MY SIGNS): the same "Which app?" list, opened on its own. */
-        @JavascriptInterface fun callApp() = go(Intent(this@MainActivity, MySignsActivity::class.java).putExtra(MySignsActivity.CALL_ONLY, true))
+        @JavascriptInterface fun callApp() {
+            setup.edit().putBoolean("callSeen", true).apply()
+            go(Intent(this@MainActivity, MySignsActivity::class.java).putExtra(MySignsActivity.CALL_ONLY, true))
+        }
         @JavascriptInterface fun lab() { if (!BuildConfig.TESTER) go(Intent(this@MainActivity, LabActivity::class.java)) }
-        /** SEND REPORT NOW and TELL US WHAT YOU THINK (tester build): the page hears back through reportDone(true/false). */
-        @JavascriptInterface fun sendReport() = runOnUiThread { Tester.send(this@MainActivity, "now", "") { ok -> answer(ok) } }
+        /** TELL US WHAT YOU THINK (tester build): the page hears back through reportDone(true/false). */
         @JavascriptInterface fun feedback(text: String) = runOnUiThread { Tester.send(this@MainActivity, "feedback", text) { ok -> answer(ok) } }
         private fun go(i: Intent) = runOnUiThread { runCatching { startActivity(i) } }
     }
@@ -134,14 +156,5 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         web?.let { w -> w.onResume(); w.visibility = View.INVISIBLE; w.post { w.visibility = View.VISIBLE; w.invalidate() } }
         Tester.maybeDaily(this)
-    }
-
-    private fun addTileNow() {
-        if (Build.VERSION.SDK_INT < 33) { startActivity(Intent(this, LabActivity::class.java)); return }
-        getSystemService(StatusBarManager::class.java).requestAddTileService(
-            ComponentName(this, ToggleTile::class.java), "Handloft", Icon.createWithResource(this, R.drawable.ic_tile_star), mainExecutor
-        ) { result ->
-            setup.edit().putBoolean("tile", result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED || result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED).apply()
-        }
     }
 }
