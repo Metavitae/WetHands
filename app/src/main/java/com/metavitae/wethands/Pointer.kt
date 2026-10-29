@@ -92,7 +92,16 @@ object Gestures {
     }
 
     /** Each finger's tip-to-wrist over knuckle-to-wrist (straight above 1.35), for the log. */
-    fun fingerReport(lm: List<P>): String = FINGERS.joinToString(" ") { (k, t) -> "%.2f".format(java.util.Locale.US, d(lm[0], lm[t]) / max(1e-6f, d(lm[0], lm[k]))) } +
+    /** Back needs a clearly stretched hand (founder, Oct 29: loose fingers curled over his crossed arms fired Back while
+     *  resting). Every finger past [EXTEND_RATIO] is only "not curled"; a hand held up for Back has them all longer than this
+     *  on average, and none just barely straight. First guess, every refusal is logged ("back loose") to tune it. */
+    const val OPEN_AVG = 1.60f
+    const val OPEN_MIN = 1.45f
+    fun openStrong(lm: List<P>): Boolean {
+        val r = FINGERS.map { (k, t) -> d(lm[0], lm[t]) / max(1e-6f, d(lm[0], lm[k])) }
+        return r.average() >= OPEN_AVG && r.min() >= OPEN_MIN
+    }
+    fun fingerReport(lm: List<P>): String =FINGERS.joinToString(" ") { (k, t) -> "%.2f".format(java.util.Locale.US, d(lm[0], lm[t]) / max(1e-6f, d(lm[0], lm[k]))) } +
         "  thumb %.2f".format(java.util.Locale.US, thumbGap(lm))
 
     /** Thumb tip to the middle knuckle, as a share of the hand (wrist to middle knuckle). Tucked across the fingers ~0.5,
@@ -310,12 +319,15 @@ class OneEuro(private val minCutoff: Float = 0.6f, private val beta: Float = 4f,
         return 1f / (1f + tau / dt)
     }
 
-    fun filter(v: Float, tMs: Long): Float {
+    /** [gain] = how much the hand's moves are magnified (far away up to 4x, see [Gestures.reach]): the shake is magnified too,
+     *  so the smoothing grows with it (founder, Oct 29: "jagged and jumpy from afar"); 1 = close up, unchanged. */
+    fun filter(v: Float, tMs: Long, gain: Float = 1f): Float {
         if (tPrev < 0) { prev = v; dPrev = 0f; tPrev = tMs; return v }
         val dt = max(1L, tMs - tPrev) / 1000f
         val d = (v - prev) / dt
         dPrev += alpha(dCutoff, dt) * (d - dPrev)
-        prev += alpha(minCutoff + beta * kotlin.math.abs(dPrev), dt) * (v - prev)
+        val g = max(1f, gain)
+        prev += alpha(minCutoff / kotlin.math.sqrt(g) + beta / g * kotlin.math.abs(dPrev), dt) * (v - prev)
         tPrev = tMs
         return prev
     }
@@ -569,10 +581,15 @@ class Pointer(
             return Out(x, y, if (armed) Look.ARMED else Look.WAITING, null)
         }
         peaceSince = -1
-        if (notPeaceSince < 0) notPeaceSince = now
-        if (now - notPeaceSince >= rearmMs) armed = true
+        // Armed again only by a clear other sign (pointing, a fist, an open hand...), never by a relaxed hand (OTHER): fingers
+        // relaxing out of a victory sign pass through "nothing" and look like a victory again (founder's self-test, Oct 29: TAP TAP).
+        if (gesture == "OTHER") notPeaceSince = -1
+        else {
+            if (notPeaceSince < 0) notPeaceSince = now
+            if (now - notPeaceSince >= rearmMs) armed = true
+        }
         if (gesture == "POINT" || gesture == "L") {
-            val sx = fx.filter(tip.x, now); val sy = fy.filter(tip.y, now)
+            val sx = fx.filter(tip.x, now, gain); val sy = fy.filter(tip.y, now, gain)
             if (!hasDot) { x = sx; y = sy; hasDot = true }
             // lock help A (Oct 26): the reach boost (up to 4x far away) multiplies the hand's tremble too, so the still zone grows with it
             else if (hypot(sx - x, sy - y) >= deadZone * gain) { x = sx; y = sy }

@@ -65,7 +65,8 @@ class TestActivity : ComponentActivity() {
         get() = prefs.getString("run", "") ?: ""
         set(v) { prefs.edit().putString("run", v).apply() }
 
-    private val distances = listOf("CLOSE about 30 cm (1 ft)", "ARM'S LENGTH about 60 cm (2 ft)", "FAR about 1 m (3 ft)")
+    /** Written in the distance column since v0.68; the hand_cm column says where the hand really was. */
+    private val MEASURED = "measured by Handloft"
 
     /** The phone's own voice. While it speaks, the step's "get ready" seconds wait. No voice on the phone = as before. */
     private var tts: TextToSpeech? = null
@@ -153,8 +154,10 @@ class TestActivity : ComponentActivity() {
                 val svc = HandService.instance ?: return
                 val row = view.choiceAt(y) ?: return
                 if (row == 3) { index = 0; return }               // "start over"
-                if (distance != distances[row] || index >= steps.size) { index = 0 }
-                distance = distances[row]
+                if (row != 0) return
+                // No distance to pick any more (founder, Oct 29: he can't measure distances at work): Handloft measures the hand itself
+                if (index >= steps.size) index = 0
+                distance = MEASURED
                 if (index == 0) run = SimpleDateFormat("MMdd-HHmm", Locale.US).format(Date())
                 if (!svc.running) svc.startTracking()
                 speak("Put the phone in its stand and step back. Starting in ten seconds.")
@@ -285,7 +288,7 @@ class TestActivity : ComponentActivity() {
         out += summary()
         if (rows.isNotEmpty()) {
             val v = rows[0][3]; val dist = rows[0][4]
-            out += "Version $v, ${rows[0][2]}, hand ${dist.lowercase()}."
+            out += "Version $v, ${rows[0][2]}" + (if (dist.startsWith("measured")) "." else ", hand ${dist.lowercase()}.")
             // where the hand really was (v0.62): the middle of the measured distances, and the nearest and farthest
             val cms = rows.mapNotNull { it.getOrNull(14)?.toIntOrNull()?.takeIf { c -> c > 0 } }.sorted()
             if (cms.isNotEmpty()) out += "Hand measured at about ${cms[cms.size / 2]} cm (from ${cms.first()} to ${cms.last()} cm)."
@@ -456,16 +459,14 @@ class TestActivity : ComponentActivity() {
                     c.drawText("PRE-FLIGHT CHECK", 20 * d, y + 8 * d, tp(11f, INK2, j600, .26f)); y += 16 * d
                     y += para(c, "$total steps, about 5 minutes", 20 * d, y, width - 40 * d, tp(27f, OCEAN, j600)) + 6 * d
                     y += para(c, if (svc == null) "Gate 2 first: switch on Handloft in Accessibility (see Home)."
-                        else "The screen says what to do and checks it. Nothing is really tapped while it runs. Tap with your finger how far your hand will be." +
+                        else "The screen says what to do and checks it. Nothing is really tapped while it runs. Tap START with your finger, then stand wherever you like: Handloft measures how far your hand is." +
                             (if (index in 1 until total) " It carries on at " + steps[index].code + "." else ""),
                         20 * d, y, width - 40 * d, tp(13f, INK2, j400)) + 16 * d
-                    val dist = listOf(Triple("30", "CLOSE", "About 30 cm (1 ft)"), Triple("60", "ARM'S LENGTH", "About 60 cm (2 ft)"), Triple("1 M", "FAR", "About 1 m (3 ft)"))
-                    dist.forEachIndexed { i, (n, t, sub) ->
-                        val h = 74 * d
-                        val chosen = distance == distances[i] && index in 1 until total
-                        ticket(c, y, h, "CM".takeIf { i < 2 } ?: "", n, t, sub, act = chosen, stamp = if (chosen) "CARRY ON" to ORANGE else null)
-                        rows[i][0] = y; rows[i][1] = y + h; y += h + 10 * d
-                    }
+                    val h = 74 * d
+                    val carry = index in 1 until total
+                    ticket(c, y, h, "", "GO", "START", "Any distance. The results say how far your hand was.", act = carry, stamp = if (carry) "CARRY ON" to ORANGE else null)
+                    rows[0][0] = y; rows[0][1] = y + h
+                    for (i in 1..2) { rows[i][0] = -1f; rows[i][1] = -1f }
                     val b = pill(c, height - 74 * d, "START OVER FROM " + steps[0].code, false)
                     rows[3][0] = b[0]; rows[3][1] = b[1]
                 }

@@ -52,7 +52,8 @@ object TestPlan {
     fun steps(personal: Boolean) = STEPS.filter { personal || !it.personal }
 
     /** What Handloft understood at one moment. dot = screen shares; action = TAP, UP/DOWN/LEFT/RIGHT, BACK/HOME/CAST. */
-    data class Seen(val now: Long, val dot: P?, val action: String? = null, val tapAt: P? = null, val hands: Int = -1, val gap: Float = -1f)
+    /** shape = the sign and finger numbers when an action fired (founder, Oct 29: stray actions should explain themselves). */
+    data class Seen(val now: Long, val dot: P?, val action: String? = null, val tapAt: P? = null, val hands: Int = -1, val gap: Float = -1f, val shape: String = "")
 
     data class Result(val pass: Boolean, val got: String, val ms: Long, val missPx: Int = -1, val strays: Int = 0)
 
@@ -73,7 +74,8 @@ object TestPlan {
         fun see(s: Seen): Result? {
             val ms = s.now - start
             val a = s.action
-            if (a != null) actions += a
+            // on the resting steps every action is written with the hand's shape, so a stray one shows what Handloft saw
+            if (a != null) actions += if (s.shape.isNotEmpty() && (step.kind == Kind.REST || step.kind == Kind.TAP_RELAX)) "$a [${s.shape}]" else a
             when (step.kind) {
                 Kind.POINT -> {
                     if (a != null) strays++

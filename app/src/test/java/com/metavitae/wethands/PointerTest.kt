@@ -48,6 +48,27 @@ class PointerTest {
         assert(tapped)
     }
 
+    @Test fun relaxingOutOfAVictoryIsNotASecondTap() {
+        // founder's self-test, Oct 29 (R2 "TAP TAP"): fingers relaxing from the victory sign pass through nothing (OTHER)
+        // and look like a victory again; only a clear other sign arms the next tap
+        val p = Pointer()
+        p.frame("POINT", tip, 0)
+        var t = 33L
+        while (p.frame("PEACE", tip, t).tap == null) t += 33
+        var taps = 0
+        for (i in 1..300) {
+            val g = if ((i / 10) % 2 == 0) "OTHER" else "PEACE"
+            if (p.frame(g, tip, t + i * 33L).tap != null) taps++
+        }
+        assertEquals(0, taps)
+        t += 301 * 33
+        for (i in 1..8) p.frame("POINT", tip, t + i * 33)
+        t += 9 * 33
+        var tapped = false
+        for (i in 0..10) if (p.frame("PEACE", tip, t + i * 33).tap != null) tapped = true
+        assert(tapped)
+    }
+
     @Test fun quietMomentAfterATap() {
         val p = Pointer()
         p.frame("POINT", tip, 0)

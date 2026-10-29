@@ -28,12 +28,15 @@ class OpeningActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         showing = true
         window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS }
-        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.parseColor("#2E8CD6")))
+        // founder, Oct 28: no blue before the opening. The window starts the colour of the first picture (white mist), and the
+        // page is drawn under the top bar and the camera hole too, so no blue strip stays across the top.
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.parseColor("#F7FAFD")))
+        window.setDecorFitsSystemWindows(false)
         val calm = getSharedPreferences("app", Context.MODE_PRIVATE).getBoolean("calm", false) ||
             runCatching { Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE) == 0f }.getOrDefault(false)
         val sound = getSystemService(AudioManager::class.java).ringerMode == AudioManager.RINGER_MODE_NORMAL
         val web = WebView(this).apply {
-            setBackgroundColor(Color.parseColor("#2E8CD6"))
+            setBackgroundColor(Color.parseColor("#F7FAFD"))
             settings.javaScriptEnabled = true
             settings.allowFileAccess = false
             settings.mediaPlaybackRequiresUserGesture = false   // the tune starts with the picture, no tap needed

@@ -22,11 +22,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2E8CD6;font-family:"J
 #tag{font-size:10.5px;letter-spacing:.28em;color:#CFE8F7}
 #hint{bottom:28px;font-size:11px;letter-spacing:.2em;color:rgba(11,42,74,.55)}
 #fade{position:fixed;inset:0;background:#0B2A4A;opacity:0;pointer-events:none;transition:opacity .3s}
+/* founder, Oct 28: no empty blue sky before the clouds. The white mist covers the screen until the first real picture is drawn. */
+#veil{position:fixed;inset:0;background:#F7FAFD;pointer-events:none}
 </style>
 </head>
 <body>
 <div id="sky"></div><div id="deep"><div id="stars"></div></div>
 <canvas id="gl"></canvas>
+<div id="veil"></div>
 <div class="t" id="presents">KITHE PRESENTS</div>
 <div class="t" id="name">HANDLOFT</div>
 <div class="t" id="tag">GESTURE CONTROL FROM A DISTANCE</div>
@@ -190,6 +193,7 @@ function frame(T){
   $("name").style.opacity=sm(seg(T,10.5,11.3)); $("tag").style.opacity=sm(seg(T,11.2,11.9));
   $("hint").style.opacity=0.8*sm(seg(T,1.5,2.0))*(1-sm(seg(T,6.0,6.5)));
   renderer.render(scene,camera);
+  var v=$("veil"); if(v) v.remove();
 }
 
 /* The tune (Chat's "Handloft Opening Tune", sound world 2: vibraphone and soft strings, notes timed to the scenes) */

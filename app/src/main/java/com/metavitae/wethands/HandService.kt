@@ -29,6 +29,8 @@ import android.os.VibratorManager
 import android.util.Log
 import android.util.Size
 import android.view.Gravity
+import android.view.OrientationEventListener
+import android.view.Surface
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
@@ -76,6 +78,8 @@ class HandService : AccessibilityService(), LifecycleOwner {
         /** The hand in charge keeps control this long after it was last seen; then a hand must point [CLAIM_MS] to take over. */
         const val OWNER_HOLD_MS = 1500L
         const val CLAIM_MS = 500L
+        /** One hand alone at least this big (wrist to middle knuckle, share of the picture) takes charge at once. */
+        const val ALONE_SIZE = 0.045f
         /** Any clear sign held CLAIM_MS takes charge (not only pointing: founder, Oct 25). Not the fist, a resting hand (it wakes only). */
         /** Words of a full-screen / enlarge button and of its way back (Chat, Oct 26), English and Spanish, lower case. */
         val BIG_WORDS = listOf("full screen", "fullscreen", "enlarge", "maximize", "maximise", "pantalla completa", "ampliar", "agrandar", "maximizar")
@@ -188,13 +192,15 @@ class HandService : AccessibilityService(), LifecycleOwner {
         }
         if (f != null && now - followedAt < OWNER_HOLD_MS) {
             fun d(i: Int) = kotlin.math.hypot(hands[i][0].x - f.x, hands[i][0].y - f.y)
-            // where the followed hand was: kept even if its left/right label flickers for a moment
-            return hands.indices.filter { ok(it) || d(it) < 0.12f }.minByOrNull { d(it) }?.takeIf { d(it) < 0.25f }
+            // where the followed hand was: kept even if its left/right label flickers for a moment, but only while it is the
+            // only hand in view (founder, Oct 29: arms crossed, the free hand right beside it took over through this)
+            return hands.indices.filter { ok(it) || (hands.size == 1 && d(it) < 0.12f) }.minByOrNull { d(it) }?.takeIf { d(it) < 0.25f }
         }
         // While asleep either hand may wake it with the fist: waking with the other hand is the swap (founder, Oct 25).
         // One hand alone and not tiny: it takes charge at once, whatever sign it makes (founder, Oct 25: signs worked
         // better after pointing first, and they shouldn't need that). Pointing for CLAIM_MS is only for two hands, or a far one.
-        if (hands.size == 1 && ok(0) && Gestures.handSize(hands[0]) >= 0.06f) { claimAt = null; return 0 }
+        // 0.06 until v0.67 (about 1.5 m on the POCO): farther away the star was lost and slow to come back (founder, Oct 29); now about 2 m
+        if (hands.size == 1 && ok(0) && Gestures.handSize(hands[0]) >= ALONE_SIZE) { claimAt = null; return 0 }
         val c = hands.indices.filter { ok(it) || pointer.asleep }.filter { val g = Gestures.classify(hands[it]); (g in CLAIM_SIGNS && ok(it)) || (pointer.asleep && (g == "FIST" || g == "MIC")) }
             .minByOrNull { i -> claimAt?.let { kotlin.math.hypot(hands[i][0].x - it.x, hands[i][0].y - it.y) } ?: 0f }
         if (c == null) { claimAt = null; return null }
@@ -209,6 +215,26 @@ class HandService : AccessibilityService(), LifecycleOwner {
         return c
     }
     private var claimAt: P? = null; private var claimSince = 0L
+    private var lostAt = 0L; private var notTaken = 0
+
+    /**
+     * Which way is really up (founder, Oct 29: a full-screen video turned the screen sideways on an upright phone, and the
+     * volume had to be moved sideways). The camera picture is turned the way the PHONE stands ([physRot], from the motion
+     * sensor), so signs, the volume and the thumb angles read real up; the star and pages are then turned into the
+     * screen's way ([toDisp]) so the star still follows the finger on the glass. Both the same = nothing changes.
+     */
+    @Volatile private var physRot = -1
+    @Volatile private var dispRot = Surface.ROTATION_0
+    private var orient: OrientationEventListener? = null
+    private fun camRot() = if (physRot >= 0) physRot else dispRot
+    /** A point of the picture (turned as the phone stands) -> the same point in the picture turned as the screen is. The front
+     *  camera's picture turns clockwise by (screen turn - phone turn), as CameraX turns it for a front camera. */
+    private fun toDisp(p: P): P = when (((dispRot - camRot()) % 4 + 4) % 4) {
+        1 -> P(1 - p.y, p.x, p.z)
+        2 -> P(1 - p.x, 1 - p.y, p.z)
+        3 -> P(p.y, 1 - p.x, p.z)
+        else -> p
+    }
     /** Left/right label of the hand whose fist is waking it: if it isn't the chosen one, waking swaps hands. */
     private var wakeLabel = ""
     @Volatile private var anyHandAt = 0L
@@ -220,6 +246,9 @@ class HandService : AccessibilityService(), LifecycleOwner {
     private var thumbMissSeen = false
     private var lMissSeen = false
     private var micMissSeen = false
+    private var looseOpenSeen = false
+    /** The finger numbers of the last open hand, written with every Back (to tune [Gestures.openStrong]). */
+    private var lastOpenNums = ""
     var lastThumbNums = ""; private set
     /** The thumb's angle when the last thumbs-up or hitchhiker was read (logged with Home and Maps, to tune the 35/55 rule). */
     var lastThumbAngle = -1f; private set
@@ -322,8 +351,11 @@ class HandService : AccessibilityService(), LifecycleOwner {
             lp.width = screenW; lp.height = screenH; runCatching { wm.updateViewLayout(v, lp) }
         } }
         @Suppress("DEPRECATION")
-        imageAnalysis?.targetRotation = wm.defaultDisplay.rotation
-        record("turn", "", "", "${screenW}x$screenH")
+        dispRot = wm.defaultDisplay.rotation
+        imageAnalysis?.targetRotation = camRot()
+        record("turn", "", "", "${screenW}x$screenH; screen turn ${dispRot * 90}°, phone turn " + (if (physRot >= 0) "${physRot * 90}°" else "unknown"))
+        // the paused rays: the camera hole is on another edge of the screen now (founder, Oct 29)
+        if (badge != null) main.postDelayed({ if (badge != null) { sleepBadge(false); sleepBadge(true) } }, 400)
     }
 
     override fun onDestroy() {
@@ -349,6 +381,22 @@ class HandService : AccessibilityService(), LifecycleOwner {
         startForeground(1, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA)
 
         val wm = getSystemService(WindowManager::class.java)
+        @Suppress("DEPRECATION")
+        dispRot = wm.defaultDisplay.rotation
+        orient = orient ?: object : OrientationEventListener(this) {
+            override fun onOrientationChanged(deg: Int) {
+                if (deg == ORIENTATION_UNKNOWN) return   // lying flat: keep the last turn
+                val q = ((deg + 45) / 90) % 4
+                val off = kotlin.math.abs(deg - q * 90).let { minOf(it, 360 - it) }
+                if (off > 35) return                      // between two turns: wait, so it doesn't flip back and forth
+                val r = when (q) { 1 -> Surface.ROTATION_270; 2 -> Surface.ROTATION_180; 3 -> Surface.ROTATION_90; else -> Surface.ROTATION_0 }
+                if (r == physRot) return
+                physRot = r
+                imageAnalysis?.targetRotation = camRot()
+                if (running) record("turn", "", "", "phone turn ${r * 90}°, screen turn ${dispRot * 90}°")
+            }
+        }
+        orient?.takeIf { it.canDetectOrientation() }?.enable()
         val b = wm.currentWindowMetrics.bounds
         screenW = b.width(); screenH = b.height()
         val v = StarView(this)
@@ -375,7 +423,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
             @Suppress("DEPRECATION")
             val builder = ImageAnalysis.Builder()
                 .setTargetResolution(Size(640, 480))
-                .setTargetRotation(wm.defaultDisplay.rotation)
+                .setTargetRotation(camRot())
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                 .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
             dimLight(builder)
@@ -414,6 +462,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
     fun stopTracking() {
         if (!running) return
         running = false
+        orient?.disable()
         registry.currentState = Lifecycle.State.CREATED // releases the camera
         runCatching { ProcessCameraProvider.getInstance(this).get().unbindAll() }
         exec.execute { landmarker?.close(); landmarker = null }
@@ -445,15 +494,23 @@ class HandService : AccessibilityService(), LifecycleOwner {
         if (on && running && badge == null) {
             val barId = resources.getIdentifier("status_bar_height", "dimen", "android")
             val bar = if (barId > 0) resources.getDimensionPixelSize(barId) else (24 * resources.displayMetrics.density).toInt()
-            val box = runCatching { wm.currentWindowMetrics.windowInsets.displayCutout?.boundingRects?.firstOrNull { it.top <= 0 } }.getOrNull()
+            // The hole is on whichever edge the screen has turned it to (founder, Oct 29: on a full-screen video the rays
+            // stayed where the hole had been): the cutout box touching an edge, and which edge it is.
+            val (sw, sh) = screenNow()
+            val box = runCatching { wm.currentWindowMetrics.windowInsets.displayCutout?.boundingRects?.firstOrNull {
+                it.top <= 0 || it.left <= 0 || it.right >= sw || it.bottom >= sh } }.getOrNull()
+            val edge = when { box == null || box.top <= 0 -> 0; box.left <= 0 -> 1; box.right >= sw -> 3; else -> 2 }  // top, left, bottom, right
             val hole = if (box != null) minOf(box.width(), box.height(), 60) / 2f else bar * 0.22f
             // The 8T's box is far bigger than its hole: on its middle the hole sat in the star's lower-right quarter (founder,
-            // Oct 28), so it moves down and right. Test phones can fine-tune it: adb prefs "holeDx"/"holeDy" in px.
+            // Oct 28), so it moves down and right (as the phone stands upright). Test phones can fine-tune it: adb prefs
+            // "holeDx"/"holeDy" in px. On a turned screen the same nudge is turned with it.
             val p = getSharedPreferences("app", Context.MODE_PRIVATE)
             val is8T = Build.MODEL.startsWith("KB200")
-            val dx = p.getInt("holeDx", if (is8T) 17 else 0); val dy = p.getInt("holeDy", if (is8T) 17 else 0)
-            val cx = (box?.exactCenterX() ?: (screenNow().first * 0.58f)) + dx
-            val cy = (if (box != null) minOf(box.exactCenterY(), bar / 2f) else bar / 2f) + dy
+            val ndx = p.getInt("holeDx", if (is8T) 17 else 0); val ndy = p.getInt("holeDy", if (is8T) 17 else 0)
+            val (dx, dy) = when (edge) { 1 -> ndy to -ndx; 2 -> -ndx to -ndy; 3 -> -ndy to ndx; else -> ndx to ndy }
+            // across the edge: no deeper than the middle of the bar's height (the 8T's box is deeper than its hole)
+            val cx = when { box == null -> sw * 0.58f; edge == 1 -> minOf(box.exactCenterX(), bar / 2f); edge == 3 -> maxOf(box.exactCenterX(), sw - bar / 2f); else -> box.exactCenterX() } + dx
+            val cy = when { box == null -> bar / 2f; edge == 0 -> minOf(box.exactCenterY(), bar / 2f); edge == 2 -> maxOf(box.exactCenterY(), sh - bar / 2f); else -> box.exactCenterY() } + dy
             val side = (hole * 5.6f).toInt()
             val v = HoleRays(this, hole)
             runCatching {
@@ -551,6 +608,20 @@ class HandService : AccessibilityService(), LifecycleOwner {
         val idx = owner(hands, labels, now)
         val seen = idx?.let { hands[it] }
         shapeLog(idx, shapes, now)
+        // hand lost / found (founder, Oct 29: far away the star was lost and slow to find the hand again)
+        if (seen != null) {
+            if (lostAt > 0 && now - lostAt > 1000) {
+                val gap = (now - lostAt) / 1000f; val skipped = notTaken
+                main.post { record("hand found", "", topApp, "after %.1f s; %d pictures had a hand not taken".format(Locale.US, gap, skipped)) }
+            }
+            lostAt = 0; notTaken = 0
+        } else {
+            if (hands.isNotEmpty()) notTaken++
+            if (followedAt > 0 && lostAt == 0L && now - followedAt > 1000) {
+                lostAt = followedAt; val cm = lastCm.toInt(); val others = hands.size
+                main.post { record("hand lost", "", topApp, "last at about $cm cm; hands in view now $others") }
+            }
+        }
         seen?.let { followed = it[0]; followedAt = now }
         val size = seen?.let { Gestures.handSize(it) } ?: 0f
         if (seen != null) {
@@ -570,6 +641,11 @@ class HandService : AccessibilityService(), LifecycleOwner {
         // The founder's personal signs count only on his phones (app setting "personal", switched on over adb); elsewhere
         // horns and the middle finger are nothing, and the Vulcan salute stays an open hand.
         if (g == "OPEN" && signs.app("VULCAN").isNotEmpty() && Gestures.vulcan(Gestures.gaps(lm!!, aspect))) g = "VULCAN"
+        // An open hand that isn't clearly stretched is a relaxed hand, not Back: written once per pose, to tune it
+        if (g == "OPEN" && !Gestures.openStrong(lm!!)) {
+            g = "OTHER"
+            if (!looseOpenSeen) { looseOpenSeen = true; lastOpenNums = Gestures.fingerReport(lm); main.post { record("back loose", "", topApp, Gestures.fingerReport(lm)) } }
+        } else if (g == "OPEN") { looseOpenSeen = false; lastOpenNums = Gestures.fingerReport(lm!!) } else if (g != "OTHER") looseOpenSeen = false
         // a middle finger up that still wasn't read as one: written once per pose, to tune it
         if (personal && lm != null && g == "OTHER" && lm[12].y < minOf(lm[8].y, lm[16].y, lm[20].y) - 0.5f * Gestures.handSize(lm)) {
             if (!birdMissSeen) { birdMissSeen = true; main.post { record("bird missed", "", topApp, Gestures.fingerReport(lm)) } }
@@ -617,13 +693,14 @@ class HandService : AccessibilityService(), LifecycleOwner {
         val gain = Gestures.reach(sizeAvg)
         // a page starts only from the OK ring (other three fingers up). A fist with the thumb on the index tip looked like the
         // curled pinch and paged on its own (POCO log Oct 26, ~15 times with "no fingers shown"); once a page drag runs it may continue.
-        val pin = pinchNow?.takeIf { it.ok || pointer.dragging }?.let { it.copy(point = Gestures.toScreen(it.point, clamp = false, gain = gain)) }
+        val pin = pinchNow?.takeIf { it.ok || pointer.dragging }?.let { it.copy(point = Gestures.toScreen(toDisp(it.point), clamp = false, gain = gain)) }
         lm?.let { main.post { meter(it[9], now) } } ?: if (now - followedAt > 3000 && meterAt != null) main.post { meter(null, now) } else Unit
-        var out = pointer.frame(g, lm?.let { Gestures.toScreen(it[8], gain = gain) }, now, pin, lm?.get(9)?.y, lm?.let { Gestures.handSize(it) } ?: 0f, gain)
+        var out = pointer.frame(g, lm?.let { Gestures.toScreen(toDisp(it[8]), gain = gain) }, now, pin, lm?.get(9)?.y, lm?.let { Gestures.handSize(it) } ?: 0f, gain)
         if (out.action == "ZOOM") out = out.copy(action = if (zoomNextBig()) "ZOOM_BIG" else "ZOOM_SMALL")
         handView?.set(seen, if (seen == null) "no hand" else (g ?: "ignored") + (if (lm != null) "  V %.0f°".format(Locale.US, Gestures.spread(lm, aspect)) else "") +
             (if (lm != null && (g == "OPEN" || g == "VULCAN")) Gestures.gaps(lm, aspect).let { "  %.0f/%.0f/%.0f".format(Locale.US, it.first, it.second, it.third) } else "") +
             "  x%.1f".format(Locale.US, gain) + if (pointer.asleep) "  zz" else "")
+        val shapeNow = if (testSink != null && lm != null && (out.action != null || out.tap != null || out.flick != null)) "$g ${Gestures.fingerReport(lm)}" else ""
         main.post {
             // no maps app on the phone: the star doesn't depart (Chat, Oct 25)
             dot?.show(if (out.action == "MAPS" && mapsIntent() == null) out.copy(action = null) else out)
@@ -633,7 +710,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
                 // except the volume: it really changes, so the self-test can see that "down" goes down (Oct 26); the test puts it back
                 if (action == "VOL_UP" || action == "VOL_DOWN") button(action)
                 sink(TestPlan.Seen(now, if (out.look == Pointer.Look.HIDDEN) null else P(out.x, out.y), action, out.tap,
-                    hands.size, if (hands.size >= 2) Gestures.wristGap(hands[0], hands[1], aspect) else -1f))
+                    hands.size, if (hands.size >= 2) Gestures.wristGap(hands[0], hands[1], aspect) else -1f, shapeNow))
                 return@post
             }
             out.tap?.let { tap(it) }
@@ -740,7 +817,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         if (which == "HOME") { home(app, 0, "thumb %.0f°; $lastThumbNums".format(Locale.US, lastThumbAngle)) }
         else {
             val ok = performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
-            record("back", "", app, if (ok) "done" else "REFUSED")
+            record("back", "", app, (if (ok) "done" else "REFUSED") + if (lastOpenNums.isNotEmpty()) "; $lastOpenNums" else "")
         }
         buttons++
         sounds.play(if (which == "BACK") Sounds.S.BACK else Sounds.S.HOME)
