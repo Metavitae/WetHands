@@ -87,6 +87,14 @@ class HandService : AccessibilityService(), LifecycleOwner {
         val SMALL_WORDS = listOf("exit full", "exit fullscreen", "leave full", "salir de pantalla completa", "salir de la pantalla completa", "salir del modo de pantalla completa")
         /** Words of a keyboard's or app's microphone button (Chat, Oct 26), and words that mean something else (a call, a voice message). */
         val MIC_WORDS = listOf("voice typing", "voice input", "dictat", "microphone", "speak", "voice search", "escritura por voz", "dictado", "entrada de voz", "hablar", "micrófono", "microfono", "búsqueda por voz")
+        /** A tap this close to a small Skip / Close button (share of the screen width from its edge) lands on it. */
+        const val NEAR_BUTTON = 0.06f
+        /** The middle of a YouTube video (share of its width / height either side of the centre): one sign there plays or pauses. */
+        const val VIDEO_MIDDLE_X = 0.15f
+        const val VIDEO_MIDDLE_Y = 0.25f
+        val CLOSE_WORDS = listOf("skip", "omitir", "saltar", "close", "dismiss", "cerrar", "descartar", "no thanks", "no, gracias")
+        val CLOSE_MARKS = setOf("x", "×", "✕", "✖")
+        val CLOSE_NOT = listOf("caption", "subtítulo", "subtitulo", "closed")
         val MIC_NOT = listOf("call", "llamada", "message", "mensaje", "note", "nota", "record", "grabar", "speaker", "altavoz")
         val CLAIM_SIGNS = setOf("POINT", "PEACE", "OPEN", "THUMB", "THREE", "PINKY", "HORNS", "BIRD", "LOOSE", "HITCH", "L", "MIC")
         /** Rest after this long with no hand at all, then look at one picture every IDLE_GAP_MS. */
@@ -724,12 +732,21 @@ class HandService : AccessibilityService(), LifecycleOwner {
     }
 
     private fun tap(p: P) {
-        val x = (p.x * screenW).coerceIn(1f, screenW - 1f)
-        val y = (p.y * screenH).coerceIn(1f, screenH - 1f)
-        if (youtubeOnScreen()) videoBounds()?.takeIf { it.contains(x.toInt(), y.toInt()) }?.let { videoTap(it); return }
+        var x = (p.x * screenW).coerceIn(1f, screenW - 1f)
+        var y = (p.y * screenH).coerceIn(1f, screenH - 1f)
+        // a small Skip / Close / X button right beside the star takes the tap (founder, Oct 29: skipping ads and closing
+        // small windows was "hellish")
+        val near = smallButtonNear(x, y)
+        if (near != null) { x = near.second; y = near.third }
+        // On a YouTube video only the MIDDLE plays or pauses with one sign (v0.61). Until v0.68 the whole video did, so
+        // "Skip ad", forward, rewind and the mini player's X could never be tapped (founder, Oct 29: "it gets paused anywhere I clicked").
+        if (near == null && youtubeOnScreen()) videoBounds()?.takeIf { it.contains(x.toInt(), y.toInt()) }?.let { v ->
+            if (kotlin.math.abs(x - v.exactCenterX()) <= VIDEO_MIDDLE_X * v.width() && kotlin.math.abs(y - v.exactCenterY()) <= VIDEO_MIDDLE_Y * v.height()) { videoTap(v); return }
+            videoTouched = android.os.SystemClock.uptimeMillis()   // YouTube's buttons come up (or go) with this touch
+        }
         val path = Path().apply { moveTo(x, y) }
         val app = topApp
-        val v = "%.0f°".format(Locale.US, lastSpread)
+        val v = "%.0f°".format(Locale.US, lastSpread) + (near?.let { ", on the button \"${it.first}\"" } ?: "")
         dispatchGesture(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path, 0, 60)).build(),
             object : AccessibilityService.GestureResultCallback() {
                 override fun onCompleted(g: GestureDescription?) { record("tap", "${x.toInt()},${y.toInt()}", app, "done, V $v") }
@@ -1086,6 +1103,36 @@ class HandService : AccessibilityService(), LifecycleOwner {
     }
     private var micOn = false
     private var micApp = ""
+
+    /**
+     * A small button saying Skip / Close (or an X) whose edge is within [NEAR_BUTTON] of the screen width from (x, y):
+     * (its words, its middle). The nearest one wins; big things (a whole ad, a list row) never pull the tap.
+     */
+    private fun smallButtonNear(x: Float, y: Float): Triple<String, Float, Float>? = runCatching {
+        val (sw, _) = screenNow()
+        val reach = NEAR_BUTTON * sw; val small = 0.30f * sw
+        val roots = windows.mapNotNull { it.root } + listOfNotNull(rootInActiveWindow)
+        val todo = ArrayDeque(roots)
+        var looked = 0
+        var best: Triple<String, Float, Float>? = null; var bestD = Float.MAX_VALUE
+        val r = android.graphics.Rect()
+        while (todo.isNotEmpty() && looked < 3000) {
+            val n = todo.removeFirst(); looked++
+            val said = listOfNotNull(n.contentDescription, n.text).joinToString(" ").lowercase(Locale.ROOT).trim()
+            if (said.isNotEmpty() && n.isVisibleToUser && (said in CLOSE_MARKS || CLOSE_WORDS.any { it in said }) && CLOSE_NOT.none { it in said }) {
+                var c: AccessibilityNodeInfo? = n
+                while (c != null && !c.isClickable) c = c.parent
+                c?.getBoundsInScreen(r)
+                if (c != null && r.width() in 1..small.toInt() && r.height() in 1..small.toInt()) {
+                    val dx = maxOf(r.left - x, 0f, x - r.right); val dy = maxOf(r.top - y, 0f, y - r.bottom)
+                    val d = kotlin.math.hypot(dx, dy)
+                    if (d <= reach && d < bestD) { bestD = d; best = Triple(said.take(30), r.exactCenterX(), r.exactCenterY()) }
+                }
+            }
+            for (i in 0 until n.childCount) n.getChild(i)?.let { todo.addLast(it) }
+        }
+        best
+    }.getOrNull()
 
     /** The first clickable thing on screen whose words contain one of [words] and none of [not]: (its words, the node). */
     private fun labelled(words: List<String>, not: List<String>, only: List<AccessibilityNodeInfo>? = null): Pair<String, AccessibilityNodeInfo>? {
