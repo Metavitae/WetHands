@@ -88,6 +88,8 @@ class MainActivity : ComponentActivity() {
                 .put("newer", BuildConfig.TESTER && Tester.newer(this@MainActivity))
                 .put("off", BuildConfig.TESTER && Tester.off(this@MainActivity))
                 .put("lastReport", Tester.lastSentAt(this@MainActivity))
+                .put("days", Tester.daysUsed(this@MainActivity)).put("dealDays", Tester.DEAL_DAYS)
+                .put("thoughts", Tester.thoughtsSent(this@MainActivity))
                 .put("tv", getSharedPreferences("cast", Context.MODE_PRIVATE).getString("tv", null)
                     ?.takeIf { n -> Caster.GENERIC.none { n.equals(it, ignoreCase = true) } } ?: JSONObject.NULL)
                 .toString()
@@ -161,5 +163,6 @@ class MainActivity : ComponentActivity() {
         web?.let { w -> w.onResume(); w.visibility = View.INVISIBLE; w.post { w.visibility = View.VISIBLE; w.invalidate() } }
         Tester.maybeDaily(this)
         Tester.checkLatest(this)
+        Tester.countDays(this)
     }
 }

@@ -34,7 +34,28 @@ object Tester {
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var sending = false
 
+    /** The testers' deal (founder, Oct 29): use Handloft on at least 15 different days (a month is better) and send your
+     *  thoughts once; the thank-you is the finished app, free. A day counts when the star did something real that day. */
+    const val DEAL_DAYS = 15
+    val USE = Regex("tap|back|home|big|small|(page|volume|jump) \\w+")
+
     private fun prefs(c: Context) = c.getSharedPreferences("tester", Context.MODE_PRIVATE)
+    fun daysUsed(c: Context) = prefs(c).getInt("daysUsed", 0)
+    fun thoughtsSent(c: Context) = prefs(c).getBoolean("thoughtsSent", false)
+
+    /** Counts the days of real use in taps.csv (in the background, when the app opens) for the "Your thank-you" card. */
+    fun countDays(c: Context) {
+        if (!BuildConfig.TESTER) return
+        val app = c.applicationContext
+        thread {
+            val days = HashSet<String>()
+            runCatching { File(app.getExternalFilesDir(null), "taps.csv").takeIf { it.exists() }?.useLines { all ->
+                for (line in all) { val ts = line.substringBefore(','); if (ts.length < 19) continue
+                    if (USE.matches(line.substring(ts.length + 1).substringBefore(','))) days.add(ts.take(10)) }
+            } }
+            prefs(app).edit().putInt("daysUsed", days.size).apply()
+        }
+    }
     fun code(c: Context): String = prefs(c).getString("code", "") ?: ""
     fun consented(c: Context) = prefs(c).getBoolean("consented", false)
     fun off(c: Context) = prefs(c).getBoolean("off", false)
@@ -116,6 +137,7 @@ object Tester {
                 val e = prefs(app).edit().putString("latest", r.optString("latest", ""))
                 if (!r.optBoolean("active", true)) e.putBoolean("off", true)
                 if (r.optBoolean("ok")) e.putLong("lastAt", System.currentTimeMillis()).putString("lastLine", newest.ifEmpty { since })
+                if (r.optBoolean("ok") && kind == "feedback") e.putBoolean("thoughtsSent", true)
                 e.apply()
                 r.optBoolean("ok")
             }.getOrDefault(false)
@@ -129,6 +151,7 @@ object Tester {
         val counts = sortedMapOf<String, Int>(); val readAs = sortedMapOf<String, Int>()
         val cms = ArrayList<Int>(); val fps = ArrayList<Double>()
         var newest = ""; var startAt = -1L; var watchMs = 0L; var lines = 0
+        val days = sortedSetOf<String>()
         val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US)
         val f = File(c.getExternalFilesDir(null), "taps.csv")
         if (f.exists()) f.useLines { all ->
@@ -140,6 +163,7 @@ object Tester {
                 if (kind.isEmpty() || !kind.all { it.isLetter() || it == ' ' }) continue
                 lines++; newest = ts
                 counts[kind] = (counts[kind] ?: 0) + 1
+                if (USE.matches(kind)) days.add(ts.take(10))
                 // the last three columns are always numbers: hand size, light, distance in cm
                 val tail = line.split(',').takeLast(3)
                 tail.getOrNull(2)?.toIntOrNull()?.takeIf { it in 5..400 }?.let { cms.add(it) }
@@ -160,6 +184,7 @@ object Tester {
             .put("star_fps_avg", if (fps.isEmpty()) JSONObject.NULL else "%.1f".format(Locale.US, fps.average()))
             .put("battery_pct", bat?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1)
             .put("battery_c", (bat?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0) / 10.0)
+            .put("days_used", org.json.JSONArray(days.toList()))
             .put("from", since.ifEmpty { "install" }).put("to", newest)
         return body to newest
     }
