@@ -5,3 +5,6 @@ local.properties
 .idea/
 # CC's local work folder (screen takes, screenshots, phone logs): private, never in git
 reads/
+
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/
