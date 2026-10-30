@@ -150,11 +150,13 @@ object Gestures {
      *  0.88-1.40; his pause/wake fists were upright -0.14 / -0.19 (knuckles to the camera). So upright tells them apart. */
     fun micShape(lm: List<P>): Boolean {
         val (near, j) = thumbNear(lm)
-        return near <= MIC_NEAR && j in MIC_JOINTS && upright(lm) >= MIC_UPRIGHT
+        return near <= MIC_NEAR && j in MIC_JOINTS && upright(lm) >= (if (handSize(lm) < FAR_SIZE) MIC_UPRIGHT_FAR else MIC_UPRIGHT)
     }
     private val MIC_JOINTS = setOf(6, 7, 8, 10, 11, 12)
     const val MIC_NEAR = 0.5f
     const val MIC_UPRIGHT = 0.5f
+    /** Far away his mic measured upright 0.21-0.43 (Oct 30 POCO); pause fists stay below 0 (-0.14/-0.19). */
+    const val MIC_UPRIGHT_FAR = 0.2f
     /** Hitchhiker: the thumb must really stick out past the fist (photo: 1.29; the MIC 0.32). */
     const val HITCH_NEAR = 0.7f
     fun thumbNumbers(lm: List<P>, aspect: Float = 1f) = thumbNear(lm).let { (near, j) ->
@@ -197,6 +199,18 @@ object Gestures {
 
     fun handSize(lm: List<P>): Float = hypot(lm[9].x - lm[0].x, lm[9].y - lm[0].y)
 
+    /** The arm (founder, Oct 30: a hand lying on the crossed arms fired Back, Maps, YouTube Music and pause). The camera sees
+     *  only the hand, but the wrist-to-middle-knuckle line carries on from the forearm: 0° = straight up, 90° = lying
+     *  sideways, 180° = hanging down. A raised arm keeps it up in every sign, even the mic, hitchhiker and hang loose. */
+    fun armAngle(lm: List<P>, aspect: Float = 1f): Float =
+        Math.toDegrees(kotlin.math.atan2(abs(lm[9].x - lm[0].x).toDouble() * aspect, (lm[0].y - lm[9].y).toDouble())).toFloat()
+    /** Beyond this the arm is resting: its signs are nothing (pointing and the victory tap are not checked). First guess;
+     *  every refusal is logged ("arm down") and every log line ends with the arm angle, to set it from real hands. */
+    const val ARM_MAX_DEG = 60f
+    val ARM_SIGNS = setOf("OPEN", "THUMB", "HITCH", "LOOSE", "MIC", "HORNS", "BIRD", "VULCAN", "PINKY", "L", "FIST", "THREE")
+    /** A small (far) hand, about 1.3 m and more: its thumbs-up and mic are read more loosely (Oct 30 self-tests at 1.5-2.3 m). */
+    const val FAR_SIZE = 0.07f
+
     /**
      * The hand's size as an open palm facing the camera would show it, whatever its tilt (founder's distance measuring,
      * Oct 27: a fist facing the camera points the wrist-to-knuckle line at it and read far too small). The palm's rigid
@@ -216,6 +230,9 @@ object Gestures {
     /** Thumb stretched upward (tip above its middle joint, above its base, and well above the index knuckle). In a fist it rests across the fingers. */
     fun thumbUp(lm: List<P>): Boolean {
         val hand = handSize(lm)
+        // far away the thumb's tip rose only -0.28 to 0.15 hand above the index knuckle though it pointed up (63-85°, Oct 30
+        // POCO): there a thumb clearly out of the fist and pointing up is enough
+        if (hand < FAR_SIZE) return lm[4].y < lm[3].y && lm[3].y < lm[2].y && thumbOut(lm)
         return lm[4].y < lm[3].y && lm[3].y < lm[2].y && lm[5].y - lm[4].y > 0.5f * hand
     }
 

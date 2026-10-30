@@ -196,10 +196,11 @@ class HandService : AccessibilityService(), LifecycleOwner {
         // only worked when the first hand had left the picture). The 3 s fist hold is the safety; the fist nearest the
         // hand in charge wins if both make one.
         if (pointer.asleep) {
-            val fists = hands.indices.filter { Gestures.classify(hands[it]) == "FIST" }
+            // only the chosen hand wakes it (founder, Oct 30: "keep the right hand at all times"; a fist resting on the
+            // crossed arms woke it with the other hand and swapped hands, so the 8T ran on the left hand Oct 28-30)
+            val fists = hands.indices.filter { ok(it) && Gestures.classify(hands[it]) == "FIST" }
             if (fists.isNotEmpty()) {
                 val i = fists.minBy { i -> f?.let { kotlin.math.hypot(hands[i][0].x - it.x, hands[i][0].y - it.y) } ?: 0f }
-                wakeLabel = labels.getOrNull(i) ?: ""
                 return i
             }
         }
@@ -209,12 +210,12 @@ class HandService : AccessibilityService(), LifecycleOwner {
             // only hand in view (founder, Oct 29: arms crossed, the free hand right beside it took over through this)
             return hands.indices.filter { ok(it) || (hands.size == 1 && d(it) < 0.12f) }.minByOrNull { d(it) }?.takeIf { d(it) < 0.25f }
         }
-        // While asleep either hand may wake it with the fist: waking with the other hand is the swap (founder, Oct 25).
+        // Waking with the other hand no longer swaps hands (founder, Oct 30); the hand is changed only on Home.
         // One hand alone and not tiny: it takes charge at once, whatever sign it makes (founder, Oct 25: signs worked
         // better after pointing first, and they shouldn't need that). Pointing for CLAIM_MS is only for two hands, or a far one.
         // 0.06 until v0.67 (about 1.5 m on the POCO): farther away the star was lost and slow to come back (founder, Oct 29); now about 2 m
         if (hands.size == 1 && ok(0) && Gestures.handSize(hands[0]) >= ALONE_SIZE) { claimAt = null; return 0 }
-        val c = hands.indices.filter { ok(it) || pointer.asleep }.filter { val g = Gestures.classify(hands[it]); (g in CLAIM_SIGNS && ok(it)) || (pointer.asleep && (g == "FIST" || g == "MIC")) }
+        val c = hands.indices.filter { ok(it) }.filter { val g = Gestures.classify(hands[it]); g in CLAIM_SIGNS || (pointer.asleep && (g == "FIST" || g == "MIC")) }
             .minByOrNull { i -> claimAt?.let { kotlin.math.hypot(hands[i][0].x - it.x, hands[i][0].y - it.y) } ?: 0f }
         if (c == null) { claimAt = null; return null }
         val at = claimAt
@@ -222,9 +223,6 @@ class HandService : AccessibilityService(), LifecycleOwner {
         claimAt = hands[c][0]
         if (now - claimSince < CLAIM_MS) return null
         claimAt = null
-        labels.getOrNull(c)?.takeIf { chosen.isNotEmpty() && it.isNotEmpty() && it != chosen }?.let { l ->
-            handLabel = l; main.post { record("hand", "", topApp, "swapped to $l by waking with it") }
-        }
         return c
     }
     private var claimAt: P? = null; private var claimSince = 0L
@@ -248,8 +246,6 @@ class HandService : AccessibilityService(), LifecycleOwner {
         3 -> P(p.y, 1 - p.x, p.z)
         else -> p
     }
-    /** Left/right label of the hand whose fist is waking it: if it isn't the chosen one, waking swaps hands. */
-    private var wakeLabel = ""
     @Volatile private var anyHandAt = 0L
     @Volatile private var lastLookAt = 0L
     private var rested = 0
@@ -257,6 +253,9 @@ class HandService : AccessibilityService(), LifecycleOwner {
     private var pinkyMissSeen = false
     private var looseMissSeen = false
     private var thumbMissSeen = false
+    private var armDownSeen = false
+    /** The arm angle of the hand in charge (see [Gestures.armAngle]), -1 = no hand; the last column of every log line. */
+    @Volatile private var lastArm = -1f
     private var lMissSeen = false
     private var micMissSeen = false
     private var looseOpenSeen = false
@@ -699,6 +698,12 @@ class HandService : AccessibilityService(), LifecycleOwner {
                 if (!narrowSeen && !pointer.asleep) { narrowSeen = true; main.post { record("v refused", "", topApp, "fingers together %.0f°".format(Locale.US, lastSpread)) } }
             } else narrowSeen = false
         } else if (g != null) narrowSeen = false
+        // A resting arm (the hand lying on the crossed arms or hanging down) makes no sign: written once per pose, to tune it
+        lastArm = lm?.let { Gestures.armAngle(it, aspect) } ?: -1f
+        if (lm != null && g in Gestures.ARM_SIGNS && lastArm > Gestures.ARM_MAX_DEG) {
+            if (!armDownSeen) { armDownSeen = true; val was = g; main.post { record("arm down", "", topApp, "read as $was; " + Gestures.fingerReport(lm)) } }
+            g = "OTHER"
+        } else if (g != "OTHER") armDownSeen = false
         if (lm != null) handFrames++
         gesture = g ?: "-"
         // Not held to the screen's edges: a page started near an edge still measures the whole move.
@@ -727,9 +732,6 @@ class HandService : AccessibilityService(), LifecycleOwner {
                 return@post
             }
             out.tap?.let { tap(it) }
-            if (out.action == "WAKE" && handLabel.isNotEmpty() && wakeLabel.isNotEmpty() && wakeLabel != handLabel) {
-                handLabel = wakeLabel; record("hand", "", topApp, "swapped to $wakeLabel by waking with it")
-            }
             if (out.action == "SLEEP" || out.action == "WAKE") { sleep(out.action == "SLEEP"); return@post }
             out.action?.let { button(it) }
             out.flick?.let { page(it) }
@@ -1224,8 +1226,9 @@ class HandService : AccessibilityService(), LifecycleOwner {
     private fun record(kind: String, where: String, app: String, result: String) {
         // Last column: hand size (wrist to middle knuckle, share of the picture), to tune what "too close" is.
         // Then the picture's brightness (0-255), to see which light loses the hand.
-        // last column (Oct 27): the hand's distance from the phone in cm, worked out from its size (see [cmFor])
-        val line = "${SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(Date())},$kind,\"$where\",$app,$result,${"%.2f".format(Locale.US, lastSize)},${light.toInt()},${lastCm.toInt()}"
+        // then (Oct 27): the hand's distance from the phone in cm, worked out from its size (see [cmFor])
+        // last column (Oct 30): the arm angle, 0 = up, 90 = lying sideways (see [Gestures.armAngle])
+        val line = "${SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(Date())},$kind,\"$where\",$app,$result,${"%.2f".format(Locale.US, lastSize)},${light.toInt()},${lastCm.toInt()},${lastArm.toInt()}"
         Log.i(TAG, line)
         runCatching { File(getExternalFilesDir(null), "taps.csv").appendText(line + "\n") }
     }
