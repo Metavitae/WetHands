@@ -991,7 +991,9 @@ class HandService : AccessibilityService(), LifecycleOwner {
         // YouTube hides its player buttons from accessibility (POCO Oct 27: only "Video player" and the time bar), and the
         // two-finger spread in the middle of the screen grew the comments instead. A video on screen: work on the video.
         if (labelled(SMALL_WORDS, emptyList()) == null && labelled(BIG_WORDS, SMALL_WORDS) == null) {
-            val v = videoBounds()
+            // YouTube sideways with its video box not found (POCO Oct 29 20:19: "no video", so two fingers spread on the
+            // full-screen video and YouTube zoomed it in to fill): the video IS the screen there, never spread on it
+            val v = videoBounds() ?: screenNow().let { (sw, sh) -> if (sw > sh && youtubeOnScreen()) android.graphics.Rect(0, 0, sw, sh) else null }
             if (v != null) { videoZoom(v); return }
         }
         zoomNow(bigHint, "")
