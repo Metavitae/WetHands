@@ -217,8 +217,9 @@ function success(what){
     if(has()) PR.passed(cur.id);
     log(cur.id,"passed in "+((Date.now()-startedAt)/1000).toFixed(0)+" s");
     say(t("Well done.","Muy bien.")); tip(t("Well done!","¡Muy bien!"));
-    var me=cur; setTimeout(function(){ if(cur!==me) return; idx++; if(idx<list.length) lesson(); else end(); },1800);
-    cur={id:"-",need:0,fx:"",done:true};
+    // between lessons nothing counts; leaving the app in those 1.8 s (paused) cancels the next lesson
+    cur={id:"-",need:0,fx:"",done:true}; var me=cur;
+    setTimeout(function(){ if(cur!==me) return; idx++; if(idx<list.length) lesson(); else end(); },1800);
   }
 }
 function end(){
