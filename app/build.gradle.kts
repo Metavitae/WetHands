@@ -11,8 +11,8 @@ android {
         applicationId = "com.metavitae.wethands"
         minSdk = 30
         targetSdk = 34
-        versionCode = 73
-        versionName = "0.73"
+        versionCode = 74
+        versionName = "0.74"
     }
 
     // Two apps from the same code (founder, Oct 28): FOUNDER = the founder's own build (no internet at all, self-test,

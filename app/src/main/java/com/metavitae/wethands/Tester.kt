@@ -34,13 +34,30 @@ object Tester {
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var sending = false
 
-    /** The testers' deal (founder, Oct 29): use Handloft on at least 15 different days (a month is better) and send your
-     *  thoughts once; the thank-you is the finished app, free. A day counts when the star did something real that day. */
+    /** The testers' deal (founder, Oct 30; it was 15 days of any use on Oct 29): a finished SELF-TEST on 15 different
+     *  days within 45 days of entering the code, and their thoughts once; the thank-you is the finished app, free. Short of
+     *  the 15 by the deadline, the code stops (the server answers "off"). The Practice and the game will not count. */
     const val DEAL_DAYS = 15
+    const val DEADLINE_DAYS = 45
     val USE = Regex("tap|back|home|big|small|(page|volume|jump) \\w+")
 
     private fun prefs(c: Context) = c.getSharedPreferences("tester", Context.MODE_PRIVATE)
     fun daysUsed(c: Context) = prefs(c).getInt("daysUsed", 0)
+    /** Self-test days: the server's count when it has answered (all phones of the code), else this phone's own. */
+    fun testDays(c: Context) = maxOf(prefs(c).getInt("testDays", 0), prefs(c).getInt("serverTestDays", 0))
+    fun testedToday(c: Context) = prefs(c).getString("lastTestDay", "") == today()
+    /** Whole days left before the deadline (from the day the code was entered on this phone), never below 0. */
+    fun daysLeft(c: Context): Int {
+        val at = prefs(c).getLong("claimedAt", 0L).takeIf { it > 0 } ?: return DEADLINE_DAYS
+        return maxOf(0, DEADLINE_DAYS - ((System.currentTimeMillis() - at) / (24L * 60 * 60 * 1000)).toInt())
+    }
+    private fun today() = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(java.util.Date())
+    /** The days with a finished self-test on this phone: a run counts once its last step is written in tests.csv. */
+    fun testDayList(c: Context): List<String> {
+        val last = TestPlan.STEPS.last().code
+        return runCatching { File(c.getExternalFilesDir(null), "tests.csv").takeIf { it.exists() }?.readLines() }.getOrNull().orEmpty()
+            .filter { it.split(",").getOrNull(6) == last }.map { it.take(10) }.filter { Regex("\\d{4}-\\d{2}-\\d{2}").matches(it) }.distinct().sorted()
+    }
     fun thoughtsSent(c: Context) = prefs(c).getBoolean("thoughtsSent", false)
 
     /** Counts the days of real use in taps.csv (in the background, when the app opens) for the "Your thank-you" card. */
@@ -53,7 +70,11 @@ object Tester {
                 for (line in all) { val ts = line.substringBefore(','); if (ts.length < 19) continue
                     if (USE.matches(line.substring(ts.length + 1).substringBefore(','))) days.add(ts.take(10)) }
             } }
-            prefs(app).edit().putInt("daysUsed", days.size).apply()
+            val tests = testDayList(app)
+            val e = prefs(app).edit().putInt("daysUsed", days.size).putInt("testDays", tests.size).putString("lastTestDay", tests.lastOrNull() ?: "")
+            // codes entered before v0.74 start their 45 days now
+            if (code(app).isNotEmpty() && prefs(app).getLong("claimedAt", 0L) == 0L) e.putLong("claimedAt", System.currentTimeMillis())
+            e.apply()
         }
     }
     fun code(c: Context): String = prefs(c).getString("code", "") ?: ""
@@ -92,7 +113,8 @@ object Tester {
             val r = runCatching {
                 call("claim_code", JSONObject().put("p_code", code).put("p_phone", phoneId(c)).put("p_model", "${Build.MANUFACTURER} ${Build.MODEL}")).trim('"', ' ', '\n')
             }.getOrDefault("net")
-            if (r == "ok") prefs(c).edit().putString("code", code).putBoolean("off", false).apply()
+            if (r == "ok") prefs(c).edit().putString("code", code).putBoolean("off", false)
+                .apply { if (prefs(c).getLong("claimedAt", 0L) == 0L) putLong("claimedAt", System.currentTimeMillis()) }.apply()
             main.post { done(r) }
         }
     }
@@ -136,6 +158,7 @@ object Tester {
                     .put("p_version", BuildConfig.VERSION_NAME).put("p_kind", kind).put("p_body", body).put("p_note", note.take(3900))))
                 val e = prefs(app).edit().putString("latest", r.optString("latest", ""))
                 if (!r.optBoolean("active", true)) e.putBoolean("off", true)
+                if (r.has("test_days")) e.putInt("serverTestDays", r.optInt("test_days"))
                 if (r.optBoolean("ok")) e.putLong("lastAt", System.currentTimeMillis()).putString("lastLine", newest.ifEmpty { since })
                 if (r.optBoolean("ok") && kind == "feedback") e.putBoolean("thoughtsSent", true)
                 e.apply()
@@ -164,9 +187,11 @@ object Tester {
                 lines++; newest = ts
                 counts[kind] = (counts[kind] ?: 0) + 1
                 if (USE.matches(kind)) days.add(ts.take(10))
-                // the last three columns are always numbers: hand size, light, distance in cm
-                val tail = line.split(',').takeLast(3)
-                tail.getOrNull(2)?.toIntOrNull()?.takeIf { it in 5..400 }?.let { cms.add(it) }
+                // the last columns are always numbers: hand size, light, distance in cm, and since v0.73 the arm angle.
+                // The hand size is the only one with a point, so it tells which kind of line this is.
+                val tail = line.split(',').takeLast(4)
+                val cm = if (tail.getOrNull(1)?.contains('.') == true) tail.getOrNull(3) else tail.getOrNull(2)
+                cm?.toIntOrNull()?.takeIf { it in 5..400 }?.let { cms.add(it) }
                 Regex("read as ([A-Z_]+)").find(line)?.let { m -> if (kind.endsWith("missed")) "${kind.removeSuffix(" missed")} as ${m.groupValues[1]}".let { readAs[it] = (readAs[it] ?: 0) + 1 } }
                 if (kind == "star") Regex("([0-9.]+) fps").find(line)?.groupValues?.get(1)?.toDoubleOrNull()?.let { fps.add(it) }
                 val t = runCatching { fmt.parse(ts)?.time }.getOrNull() ?: continue
@@ -185,6 +210,7 @@ object Tester {
             .put("battery_pct", bat?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1)
             .put("battery_c", (bat?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0) / 10.0)
             .put("days_used", org.json.JSONArray(days.toList()))
+            .put("test_days", org.json.JSONArray(testDayList(c)))
             .put("from", since.ifEmpty { "install" }).put("to", newest)
         return body to newest
     }

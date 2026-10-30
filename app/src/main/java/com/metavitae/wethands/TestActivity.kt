@@ -85,10 +85,15 @@ class TestActivity : ComponentActivity() {
 
     /** What a step says out loud: its words without the bracketed asides, plus where its circle is. */
     private fun spoken(step: TestPlan.Step): String {
-        val words = step.say.replace(Regex("\\s*\\([^)]*\\)"), "")
+        val words = step.words().replace(Regex("\\s*\\([^)]*\\)"), "")
         val at = step.at ?: return words
         val row = if (at.y < 0.35f) "top" else if (at.y > 0.65f) "bottom" else "middle"
         val col = if (at.x < 0.35f) "left" else if (at.x > 0.65f) "right" else if (row == "middle") "" else "middle"
+        if (Lang.es()) {
+            val fila = mapOf("top" to "arriba", "bottom" to "abajo", "middle" to "en medio")[row]
+            val donde = if (col.isEmpty()) "en medio" else fila + mapOf("left" to " a la izquierda", "right" to " a la derecha", "middle" to " en medio")[col]
+            return "$words El círculo está $donde."
+        }
         val where = if (row == "middle" && col.isEmpty()) "in the middle" else "$row $col".trim()
         return "$words The circle is $where."
     }
@@ -97,7 +102,7 @@ class TestActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         tts = TextToSpeech(this) { status ->
             if (status == TextToSpeech.SUCCESS) {
-                tts?.language = Locale.US
+                tts?.language = if (Lang.es()) Locale("es", "MX") else Locale.US
                 tts?.setSpeechRate(0.95f)
                 ttsReady = true
             }
@@ -160,11 +165,11 @@ class TestActivity : ComponentActivity() {
                 distance = MEASURED
                 if (index == 0) run = SimpleDateFormat("MMdd-HHmm", Locale.US).format(Date())
                 if (!svc.running) svc.startTracking()
-                speak("Put the phone in its stand and step back. Starting in ten seconds.")
+                speak(Lang.t("Put the phone in its stand and step back. Starting in ten seconds.", "Pon el teléfono en su soporte y aléjate. Empieza en diez segundos."))
                 count = 10; phase = Phase.COUNTDOWN; countdown()
             }
             Phase.COUNTDOWN -> { ui.removeCallbacksAndMessages(null); phase = Phase.CHOOSE; tick() }
-            Phase.READY, Phase.RUNNING, Phase.BETWEEN -> { HandService.instance?.testSink = null; judge = null; phase = Phase.PAUSED; speak("Paused. Tap the screen to carry on.") }
+            Phase.READY, Phase.RUNNING, Phase.BETWEEN -> { HandService.instance?.testSink = null; judge = null; phase = Phase.PAUSED; speak(Lang.t("Paused. Tap the screen to carry on.", "En pausa. Toca la pantalla para seguir.")) }
             Phase.PAUSED -> startStep()
             Phase.DONE -> { index = 0; phase = Phase.CHOOSE }
         }
@@ -195,7 +200,7 @@ class TestActivity : ComponentActivity() {
         if (phase != Phase.READY || run != readyRun) return
         if (speaking) { view.invalidate(); ui.postDelayed({ ready(run) }, 250); return }   // counts only after the voice
         if (readyLeft <= 0) {
-            speak("Now.")
+            speak(Lang.t("Now.", "Ya."))
             val svc = HandService.instance ?: return
             val w = svc.screenW; val h = svc.screenH
             judge = TestPlan.Judge(steps[index], SystemClock.uptimeMillis(), w, h.toFloat() / w)
@@ -238,7 +243,7 @@ class TestActivity : ComponentActivity() {
         record(step, r)
         note = (if (r.pass) "✓ " else "✗ ") + step.code + ": " + r.got + (if (r.missPx >= 0) " (" + r.missPx + " px from the centre)" else "")
         buzz(if (r.pass) 40 else 200)
-        speak(if (r.pass) "Got it." else "Missed.")
+        speak(if (r.pass) Lang.t("Got it.", "Bien.") else Lang.t("Missed.", "Fallado."))
         index += 1
         phase = Phase.BETWEEN
         ui.postDelayed({ if (phase == Phase.BETWEEN) { if (index >= steps.size) done() else startStep() } }, 3000)
@@ -250,7 +255,9 @@ class TestActivity : ComponentActivity() {
     private fun done() {
         HandService.instance?.testSink = null
         results = report()
-        speak("Test finished. " + summary().substringBefore(". Not passed").removeSuffix(".") + ".")
+        speak(Lang.t("Test finished. ", "Prueba terminada. ") + score() + ".")
+        // tester build: today's test is sent at once (it is what counts for the thank-you), with its results as the note
+        if (BuildConfig.TESTER) { Tester.countDays(this); Tester.send(this, "selftest", results.joinToString("\n")) {} }
         phase = Phase.DONE
         view.invalidate()
     }
@@ -327,6 +334,12 @@ class TestActivity : ComponentActivity() {
     }
 
     /** Pass/fail counts of this run, read back from the file. */
+    /** "24 of 25", in the phone's language. */
+    private fun score(): String {
+        val mine = runCatching { File(getExternalFilesDir(null), "tests.csv").readLines().filter { it.split(",").getOrNull(1) == run } }.getOrDefault(emptyList())
+        return Lang.t("${mine.count { it.contains(",PASS,") }} of ${mine.size}", "${mine.count { it.contains(",PASS,") }} de ${mine.size}")
+    }
+
     private fun summary(): String {
         val f = File(getExternalFilesDir(null), "tests.csv")
         val mine = runCatching { f.readLines().filter { it.split(",").getOrNull(1) == run } }.getOrDefault(emptyList())
@@ -455,45 +468,48 @@ class TestActivity : ComponentActivity() {
             val total = steps.size
             when (phase) {
                 Phase.CHOOSE -> {
-                    var y = header(c, "SELF-TEST")
-                    c.drawText("PRE-FLIGHT CHECK", 20 * d, y + 8 * d, tp(11f, INK2, j600, .26f)); y += 16 * d
-                    y += para(c, "$total steps, about 5 minutes", 20 * d, y, width - 40 * d, tp(27f, OCEAN, j600)) + 6 * d
-                    y += para(c, if (svc == null) "Gate 2 first: switch on Handloft in Accessibility (see Home)."
-                        else "The screen says what to do and checks it. Nothing is really tapped while it runs. Tap START with your finger, then stand wherever you like: Handloft measures how far your hand is." +
-                            (if (index in 1 until total) " It carries on at " + steps[index].code + "." else ""),
+                    var y = header(c, Lang.t("SELF-TEST", "AUTOPRUEBA"))
+                    c.drawText(Lang.t("PRE-FLIGHT CHECK", "REVISIÓN ANTES DE VOLAR"), 20 * d, y + 8 * d, tp(11f, INK2, j600, .26f)); y += 16 * d
+                    y += para(c, Lang.t("$total steps, about 5 minutes", "$total pasos, unos 5 minutos"), 20 * d, y, width - 40 * d, tp(27f, OCEAN, j600)) + 6 * d
+                    y += para(c, if (svc == null) Lang.t("Gate 2 first: switch on Handloft in Accessibility (see Home).", "Primero la puerta 2: activa Handloft en Accesibilidad (mira Inicio).")
+                        else Lang.t("The screen says what to do and checks it. Nothing is really tapped while it runs. Tap START with your finger, then stand wherever you like: Handloft measures how far your hand is.",
+                            "La pantalla dice qué hacer y lo revisa. Mientras corre no se toca nada de verdad. Toca EMPEZAR con el dedo y ponte donde quieras: Handloft mide qué tan lejos está tu mano.") +
+                            (if (index in 1 until total) Lang.t(" It carries on at ", " Sigue en ") + steps[index].code + "." else ""),
                         20 * d, y, width - 40 * d, tp(13f, INK2, j400)) + 16 * d
                     val h = 74 * d
                     val carry = index in 1 until total
-                    ticket(c, y, h, "", "GO", "START", "Any distance. The results say how far your hand was.", act = carry, stamp = if (carry) "CARRY ON" to ORANGE else null)
+                    ticket(c, y, h, "", Lang.t("GO", "YA"), Lang.t("START", "EMPEZAR"), Lang.t("Any distance. The results say how far your hand was.", "A cualquier distancia. Los resultados dicen qué tan lejos estaba tu mano."), act = carry, stamp = if (carry) Lang.t("CARRY ON", "SEGUIR") to ORANGE else null)
                     rows[0][0] = y; rows[0][1] = y + h
                     for (i in 1..2) { rows[i][0] = -1f; rows[i][1] = -1f }
-                    val b = pill(c, height - 74 * d, "START OVER FROM " + steps[0].code, false)
+                    val b = pill(c, height - 74 * d, Lang.t("START OVER FROM ", "EMPEZAR DE NUEVO DESDE ") + steps[0].code, false)
                     rows[3][0] = b[0]; rows[3][1] = b[1]
                 }
                 Phase.COUNTDOWN -> {
-                    header(c, "SELF-TEST")
+                    header(c, Lang.t("SELF-TEST", "AUTOPRUEBA"))
                     flap(c, "%02d".format(count + 1), height * 0.36f, true)
-                    para(c, "Put the phone in its stand.", 20 * d, height * 0.36f + 34 * d, width - 40 * d, tp(22f, OCEAN, j600), center = true)
-                    para(c, "Tap with your finger to cancel.", 20 * d, height * 0.36f + 74 * d, width - 40 * d, tp(14.5f, INK2, j400), center = true)
+                    para(c, Lang.t("Put the phone in its stand.", "Pon el teléfono en su soporte."), 20 * d, height * 0.36f + 34 * d, width - 40 * d, tp(22f, OCEAN, j600), center = true)
+                    para(c, Lang.t("Tap with your finger to cancel.", "Toca con el dedo para cancelar."), 20 * d, height * 0.36f + 74 * d, width - 40 * d, tp(14.5f, INK2, j400), center = true)
                 }
                 Phase.PAUSED -> {
-                    header(c, "STEP " + (index + 1) + " OF " + total)
-                    flap(c, "PAUSED", height * 0.38f, false)
-                    para(c, "At " + steps.getOrNull(index)?.code + ". Tap with your finger to carry on.", 20 * d, height * 0.38f + 34 * d, width - 40 * d, tp(16f, INK2, j400), center = true)
+                    header(c, Lang.t("STEP ", "PASO ") + (index + 1) + Lang.t(" OF ", " DE ") + total)
+                    flap(c, Lang.t("PAUSED", "PAUSA"), height * 0.38f, false)
+                    para(c, Lang.t("At ", "En ") + steps.getOrNull(index)?.code + Lang.t(". Tap with your finger to carry on.", ". Toca con el dedo para seguir."), 20 * d, height * 0.38f + 34 * d, width - 40 * d, tp(16f, INK2, j400), center = true)
                 }
                 Phase.DONE -> {
-                    var y = header(c, "SELF-TEST")
-                    flap(c, "LANDED", y + 40 * d, false); y += 80 * d
-                    y += para(c, "Self-test done", 20 * d, y, width - 40 * d, tp(24f, OCEAN, j600), center = true) + 6 * d
-                    val lines = results.ifEmpty { listOf(summary()) }
+                    var y = header(c, Lang.t("SELF-TEST", "AUTOPRUEBA"))
+                    flap(c, Lang.t("LANDED", "EN TIERRA"), y + 40 * d, false); y += 80 * d
+                    y += para(c, Lang.t("Self-test done", "Autoprueba terminada"), 20 * d, y, width - 40 * d, tp(24f, OCEAN, j600), center = true) + 6 * d
+                    // testers see their score and that today counts; the founder sees every line
+                    val lines = if (BuildConfig.TESTER) listOf(score()) else results.ifEmpty { listOf(summary()) }
                     y += para(c, lines[0], 20 * d, y, width - 40 * d, tp(15f, OCEAN, j600), center = true) + 8 * d
                     for (l in lines.drop(1)) y += para(c, l, 20 * d, y, width - 40 * d, tp(12f, INK2, j400)) + 4 * d
-                    para(c, "Saved on the phone. Tell Claude \"read the self-test\". Tap with your finger to go back to the start.", 20 * d, y + 8 * d, width - 40 * d, tp(12f, INK2, j400), center = true)
+                    para(c, if (BuildConfig.TESTER) Lang.t("Today's test counts. Thank you! Tap with your finger to go back.", "La prueba de hoy cuenta. ¡Gracias! Toca con el dedo para regresar.")
+                        else "Saved on the phone. Tell Claude \"read the self-test\". Tap with your finger to go back to the start.", 20 * d, y + 8 * d, width - 40 * d, tp(12f, INK2, j400), center = true)
                 }
                 Phase.READY, Phase.RUNNING, Phase.BETWEEN -> {
                     val shown = if (phase == Phase.BETWEEN) index - 1 else index
                     val step = steps.getOrNull(shown) ?: return
-                    header(c, "STEP " + (shown + 1) + " OF " + total)
+                    header(c, Lang.t("STEP ", "PASO ") + (shown + 1) + Lang.t(" OF ", " DE ") + total)
                     getLocationOnScreen(loc)
                     val sw = (svc?.screenW ?: width).toFloat(); val sh = (svc?.screenH ?: height).toFloat()
                     // the target: a compass ring like the dial on Home (ocean ring, cream ticks, sky face, orange centre)
@@ -514,13 +530,13 @@ class TestActivity : ComponentActivity() {
                     val ty = step.at?.y ?: 1f
                     val top = if (ty < 0.4f) height - h - 60 * d else 92 * d
                     val stamp = when (phase) {
-                        Phase.BETWEEN -> if (pass) "CLEARED" to SKY else "MISSED" to ORANGE
-                        Phase.READY -> "READY IN " + (readyLeft + 1) to SKY
-                        else -> "NOW BOARDING" to ORANGE
+                        Phase.BETWEEN -> if (pass) Lang.t("CLEARED", "LISTO") to SKY else Lang.t("MISSED", "FALLADO") to ORANGE
+                        Phase.READY -> Lang.t("READY IN ", "LISTO EN ") + (readyLeft + 1) to SKY
+                        else -> Lang.t("NOW BOARDING", "ABORDANDO") to ORANGE
                     }
-                    ticket(c, top, h, "STEP", step.code, step.say, result.removePrefix("✓ ").removePrefix("✗ "), act = phase == Phase.RUNNING, stamp = stamp, titleSize = 19f)
-                    if (phase == Phase.READY) para(c, "Read it, get your hand ready. It starts after the countdown.", 20 * d, top + h + 12 * d, width - 40 * d, tp(13f, INK2, j400), center = true)
-                    if (phase == Phase.RUNNING) para(c, "Tap with your finger to pause.", 20 * d, top + h + 12 * d, width - 40 * d, tp(13f, INK2, j400), center = true)
+                    ticket(c, top, h, Lang.t("STEP", "PASO"), step.code, step.words(), result.removePrefix("✓ ").removePrefix("✗ "), act = phase == Phase.RUNNING, stamp = stamp, titleSize = 19f)
+                    if (phase == Phase.READY) para(c, Lang.t("Read it, get your hand ready. It starts after the countdown.", "Léelo y prepara la mano. Empieza después de la cuenta."), 20 * d, top + h + 12 * d, width - 40 * d, tp(13f, INK2, j400), center = true)
+                    if (phase == Phase.RUNNING) para(c, Lang.t("Tap with your finger to pause.", "Toca con el dedo para pausar."), 20 * d, top + h + 12 * d, width - 40 * d, tp(13f, INK2, j400), center = true)
                 }
             }
         }

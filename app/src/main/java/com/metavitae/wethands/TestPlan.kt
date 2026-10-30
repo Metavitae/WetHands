@@ -13,7 +13,10 @@ object TestPlan {
 
     /** at = target centre in screen shares; expect = page direction or BACK/HOME/CAST; seconds = REST/RELAX length. */
     /** personal = only on the founder's phones (the "personal" setting), like the signs themselves. */
-    data class Step(val code: String, val kind: Kind, val say: String, val at: P? = null, val expect: String = "", val seconds: Int = 0, val personal: Boolean = false)
+    data class Step(val code: String, val kind: Kind, val say: String, val at: P? = null, val expect: String = "", val seconds: Int = 0, val personal: Boolean = false, val es: String = "") {
+        /** The step's words in the phone's language (Spanish since v0.74: the testers' daily test). */
+        fun words() = if (Lang.es() && es.isNotEmpty()) es else say
+    }
 
     /** Target radius, as a share of the screen width (about a fingertip-sized button). */
     const val RADIUS = 0.09f
@@ -21,32 +24,32 @@ object TestPlan {
     const val HOLD_MS = 1_000L
 
     val STEPS = listOf(
-        Step("P1", Kind.POINT, "Point: move the star into the circle and keep it there 1 second.", P(0.5f, 0.5f)),
-        Step("P2", Kind.POINT, "Point: move the star into the circle and keep it there 1 second.", P(0.2f, 0.2f)),
-        Step("P3", Kind.POINT, "Point: move the star into the circle and keep it there 1 second.", P(0.8f, 0.85f)),
-        Step("T1", Kind.TAP, "Tap: put the star on the circle and make the victory sign.", P(0.75f, 0.3f)),
-        Step("T2", Kind.TAP, "Tap: put the star on the circle and make the victory sign.", P(0.25f, 0.75f)),
-        Step("T3", Kind.TAP, "Tap: put the star on the circle and make the victory sign.", P(0.5f, 0.92f)),
-        Step("S1", Kind.PAGE, "Page UP: make the OK ring, then move your hand up.", expect = "UP"),
-        Step("S2", Kind.PAGE, "Page DOWN: make the OK ring, then move your hand down.", expect = "DOWN"),
-        Step("S3", Kind.PAGE, "Page LEFT: make the OK ring, then move your hand to the left.", expect = "LEFT"),
-        Step("S4", Kind.PAGE, "Page RIGHT: make the OK ring, then move your hand to the right.", expect = "RIGHT"),
-        Step("B1", Kind.SIGN, "Back: hold your open hand up for 1.5 seconds.", expect = "BACK"),
-        Step("H1", Kind.SIGN, "Home: hold a thumbs-up.", expect = "HOME"),
-        Step("C1", Kind.SIGN, "Cast: hold up three fingers for 1.5 seconds (it won't really cast now).", expect = "CAST"),
-        Step("V1", Kind.SIGN, "Volume up: raise only your little finger and hold it a second, then move your hand up (the volume really changes, then goes back).", expect = "VOL_UP"),
-        Step("V2", Kind.SIGN, "Volume down: raise only your little finger and hold it a second, then move your hand down (the volume really changes, then goes back).", expect = "VOL_DOWN"),
-        Step("L1", Kind.SIGN, "Hang loose: thumb and little finger out, the other three curled. Hold it 2 seconds (nothing opens now).", expect = "APP:LOOSE"),
-        Step("M1", Kind.SIGN, "Maps: make a fist and point your thumb to the side. Hold it 2 seconds (nothing opens now).", expect = "MAPS"),
-        Step("K1", Kind.SIGN, "Microphone: a closed fist like holding a microphone, nothing sticking out, thumb resting on the index. Hold it 1.5 seconds (nothing opens now).", expect = "MIC"),
-        Step("Z1", Kind.SIGN, "Big screen: point your finger up and stretch your thumb out to the side, like an L. Keep still 1.5 seconds (nothing changes now).", expect = "ZOOM"),
-        Step("R1", Kind.REST, "Rest: keep your hand in view, relaxed, like watching a video. Do nothing for 20 seconds.", seconds = 20),
-        Step("R2", Kind.TAP_RELAX, "Tap the circle with the victory sign, then just relax your hand for 10 seconds.", P(0.5f, 0.4f), seconds = 10),
-        Step("R3", Kind.REST, "Take your hand away and bring it back, twice, slowly. Nothing should happen. 20 seconds.", seconds = 20),
+        Step("P1", Kind.POINT, "Point: move the star into the circle and keep it there 1 second.", P(0.5f, 0.5f), es = "Apunta: lleva la estrella al círculo y mantenla ahí 1 segundo."),
+        Step("P2", Kind.POINT, "Point: move the star into the circle and keep it there 1 second.", P(0.2f, 0.2f), es = "Apunta: lleva la estrella al círculo y mantenla ahí 1 segundo."),
+        Step("P3", Kind.POINT, "Point: move the star into the circle and keep it there 1 second.", P(0.8f, 0.85f), es = "Apunta: lleva la estrella al círculo y mantenla ahí 1 segundo."),
+        Step("T1", Kind.TAP, "Tap: put the star on the circle and make the victory sign.", P(0.75f, 0.3f), es = "Toque: pon la estrella en el círculo y haz la V."),
+        Step("T2", Kind.TAP, "Tap: put the star on the circle and make the victory sign.", P(0.25f, 0.75f), es = "Toque: pon la estrella en el círculo y haz la V."),
+        Step("T3", Kind.TAP, "Tap: put the star on the circle and make the victory sign.", P(0.5f, 0.92f), es = "Toque: pon la estrella en el círculo y haz la V."),
+        Step("S1", Kind.PAGE, "Page UP: make the OK ring, then move your hand up.", expect = "UP", es = "Página ARRIBA: haz el aro de OK y luego mueve la mano hacia arriba."),
+        Step("S2", Kind.PAGE, "Page DOWN: make the OK ring, then move your hand down.", expect = "DOWN", es = "Página ABAJO: haz el aro de OK y luego mueve la mano hacia abajo."),
+        Step("S3", Kind.PAGE, "Page LEFT: make the OK ring, then move your hand to the left.", expect = "LEFT", es = "Página IZQUIERDA: haz el aro de OK y luego mueve la mano a la izquierda."),
+        Step("S4", Kind.PAGE, "Page RIGHT: make the OK ring, then move your hand to the right.", expect = "RIGHT", es = "Página DERECHA: haz el aro de OK y luego mueve la mano a la derecha."),
+        Step("B1", Kind.SIGN, "Back: hold your open hand up for 1.5 seconds.", expect = "BACK", es = "Atrás: levanta la mano abierta 1.5 segundos."),
+        Step("H1", Kind.SIGN, "Home: hold a thumbs-up.", expect = "HOME", es = "Inicio: levanta el pulgar y mantenlo."),
+        Step("C1", Kind.SIGN, "Cast: hold up three fingers for 1.5 seconds (it won't really cast now).", expect = "CAST", es = "Transmitir: levanta tres dedos 1.5 segundos (ahora no transmite de verdad)."),
+        Step("V1", Kind.SIGN, "Volume up: raise only your little finger and hold it a second, then move your hand up (the volume really changes, then goes back).", expect = "VOL_UP", es = "Subir volumen: levanta solo el meñique, mantenlo un segundo y luego sube la mano (el volumen cambia de verdad y luego regresa)."),
+        Step("V2", Kind.SIGN, "Volume down: raise only your little finger and hold it a second, then move your hand down (the volume really changes, then goes back).", expect = "VOL_DOWN", es = "Bajar volumen: levanta solo el meñique, mantenlo un segundo y luego baja la mano (el volumen cambia de verdad y luego regresa)."),
+        Step("L1", Kind.SIGN, "Hang loose: thumb and little finger out, the other three curled. Hold it 2 seconds (nothing opens now).", expect = "APP:LOOSE", es = "Llamar: pulgar y meñique afuera, los otros tres doblados. Mantenlo 2 segundos (ahora no se abre nada)."),
+        Step("M1", Kind.SIGN, "Maps: make a fist and point your thumb to the side. Hold it 2 seconds (nothing opens now).", expect = "MAPS", es = "Mapa: haz un puño y apunta el pulgar de lado, como pidiendo aventón. Mantenlo 2 segundos (ahora no se abre nada)."),
+        Step("K1", Kind.SIGN, "Microphone: a closed fist like holding a microphone, nothing sticking out, thumb resting on the index. Hold it 1.5 seconds (nothing opens now).", expect = "MIC", es = "Micrófono: el puño cerrado como si sostuvieras un micrófono, nada afuera, el pulgar sobre el índice. Mantenlo 1.5 segundos (ahora no se abre nada)."),
+        Step("Z1", Kind.SIGN, "Big screen: point your finger up and stretch your thumb out to the side, like an L. Keep still 1.5 seconds (nothing changes now).", expect = "ZOOM", es = "Pantalla grande: el índice arriba y el pulgar estirado de lado, como una L. Quédate quieto 1.5 segundos (ahora no cambia nada)."),
+        Step("R1", Kind.REST, "Rest: keep your hand in view, relaxed, like watching a video. Do nothing for 20 seconds.", seconds = 20, es = "Descanso: deja la mano a la vista, relajada, como viendo un video. No hagas nada por 20 segundos."),
+        Step("R2", Kind.TAP_RELAX, "Tap the circle with the victory sign, then just relax your hand for 10 seconds.", P(0.5f, 0.4f), seconds = 10, es = "Toca el círculo con la V y luego solo relaja la mano por 10 segundos."),
+        Step("R3", Kind.REST, "Take your hand away and bring it back, twice, slowly. Nothing should happen. 20 seconds.", seconds = 20, es = "Quita la mano y vuelve a ponerla, dos veces, despacio. No debe pasar nada. 20 segundos."),
         // Swap-hands poses (founder, Oct 25): nothing is judged, Handloft only records how often it sees both hands and how close.
-        Step("W1", Kind.WATCH, "Join your palms in front of the camera, like praying. Hold them there 6 seconds.", seconds = 6),
-        Step("W2", Kind.WATCH, "Both hands side by side, touching, palms to the camera. Hold 6 seconds.", seconds = 6),
-        Step("W3", Kind.WATCH, "Palms together, then open them like a book toward the camera. Hold open 6 seconds.", seconds = 6),
+        Step("W1", Kind.WATCH, "Join your palms in front of the camera, like praying. Hold them there 6 seconds.", seconds = 6, es = "Junta las palmas frente a la cámara, como rezando. Mantenlas ahí 6 segundos."),
+        Step("W2", Kind.WATCH, "Both hands side by side, touching, palms to the camera. Hold 6 seconds.", seconds = 6, es = "Las dos manos lado a lado, tocándose, con las palmas hacia la cámara. Mantenlas 6 segundos."),
+        Step("W3", Kind.WATCH, "Palms together, then open them like a book toward the camera. Hold open 6 seconds.", seconds = 6, es = "Palmas juntas y luego ábrelas como un libro hacia la cámara. Mantenlas abiertas 6 segundos."),
     )
 
     fun steps(personal: Boolean) = STEPS.filter { personal || !it.personal }

@@ -88,7 +88,8 @@ class MainActivity : ComponentActivity() {
                 .put("newer", BuildConfig.TESTER && Tester.newer(this@MainActivity))
                 .put("off", BuildConfig.TESTER && Tester.off(this@MainActivity))
                 .put("lastReport", Tester.lastSentAt(this@MainActivity))
-                .put("days", Tester.daysUsed(this@MainActivity)).put("dealDays", Tester.DEAL_DAYS)
+                .put("days", Tester.testDays(this@MainActivity)).put("dealDays", Tester.DEAL_DAYS)
+                .put("daysLeft", Tester.daysLeft(this@MainActivity)).put("testedToday", Tester.testedToday(this@MainActivity))
                 .put("thoughts", Tester.thoughtsSent(this@MainActivity))
                 .put("tv", getSharedPreferences("cast", Context.MODE_PRIVATE).getString("tv", null)
                     ?.takeIf { n -> Caster.GENERIC.none { n.equals(it, ignoreCase = true) } } ?: JSONObject.NULL)
@@ -134,7 +135,8 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface fun swapHands() { HandService.instance?.swapHands() }
         @JavascriptInterface fun safetyCard() = go(Intent(this@MainActivity, TutorialActivity::class.java))
         @JavascriptInterface fun cast() = go(Intent(Settings.ACTION_CAST_SETTINGS))
-        @JavascriptInterface fun selfTest() { if (!BuildConfig.TESTER) go(Intent(this@MainActivity, TestActivity::class.java)) }
+        // since v0.74 testers have it too: their daily test (founder, Oct 30)
+        @JavascriptInterface fun selfTest() = go(Intent(this@MainActivity, TestActivity::class.java))
         @JavascriptInterface fun mySigns() = go(Intent(this@MainActivity, MySignsActivity::class.java))
         /** CALL APP (founder, Oct 27: chosen in Settings, not MY SIGNS): the same "Which app?" list, opened on its own. */
         @JavascriptInterface fun callApp() {

@@ -149,6 +149,8 @@ html,body{margin:0;height:100%;background:#F1E6C9;-webkit-tap-highlight-color:tr
 <div style="flex:1;min-height:16px"></div>
 <div class="btn1" id="go2" data-do="toggle">START WATCHING<s><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 8h9M8 4l4 4-4 4" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></s></div>
 <div class="btn2" id="pause" data-do="toggle" hidden>PAUSE</div>
+<!-- tester build: today's self-test not done yet (founder, Oct 30: a test once a day; only self-test days count) -->
+<div class="warn" id="today" data-do="selfTest" hidden style="margin-top:12px"><b>TODAY'S TEST</b><span>Not done yet today. About 5 minutes. Tap here to start.</span></div>
 <div style="margin-top:12px">
 <div class="row2" data-do="calm"><div><b>CALM MODE</b><span>The star keeps perfectly still.</span></div><div class="tg" id="calm"></div></div>
 <div class="row2" data-do="sounds"><div><b>SOUNDS</b><span>Soft notes for the star and your signs.</span></div><div class="tg" id="sounds"></div></div>
@@ -156,9 +158,9 @@ html,body{margin:0;height:100%;background:#F1E6C9;-webkit-tap-highlight-color:tr
 <div class="row2" data-do="callApp" id="rowCall"><div><b>CALL APP</b><span id="callTxt">Hang loose opens: Phone</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <div class="row2" data-do="safetyCard"><div><b>SAFETY CARD</b><span>How each sign works.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <div class="row2" data-do="mySigns"><div><b>MY SIGNS</b><span>Choose what your extra signs do.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-<div class="row2" data-do="selfTest" id="rowTest"><div><b>SELF-TEST</b><span>25 short steps, about 7 minutes.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<div class="row2" data-do="selfTest" id="rowTest"><div><b>SELF-TEST</b><span>25 short steps, about 5 minutes.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <div class="row2" data-do="cast"><div><b>YOUR TV</b><span id="tv">Pick it once on the phone's Cast screen.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-<!-- tester build: the testers' deal (15 different days of use + thoughts once = the finished app, free) and their progress -->
+<!-- tester build: the testers' deal (a self-test on 15 different days within 45 days + thoughts once = the finished app, free) -->
 <div class="row2" id="rowDeal" hidden><div><b>YOUR THANK-YOU</b><span id="dealTxt"></span><span id="dealThoughts" style="display:block"></span></div></div>
 <!-- tester build (VIP Circle): reports go by themselves; testers give their input here -->
 <div class="row2" data-do="fbOpen" id="rowFeedback" hidden><div><b>TELL US WHAT YOU THINK</b><span id="fbTxt">A few words, sent with a report.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
@@ -202,11 +204,11 @@ window.ES={
 "SOUNDS":"SONIDOS","Soft notes for the star and your signs.":"Notas suaves para la estrella y tus gestos.",
 "YOUR HAND":"TU MANO","CALL APP":"APP DE LLAMADA","SAFETY CARD":"TARJETA DE SEGURIDAD","How each sign works.":"Cómo funciona cada gesto.",
 "MY SIGNS":"MIS GESTOS","Choose what your extra signs do.":"Elige qué hacen tus gestos extra.",
-"SELF-TEST":"AUTOPRUEBA","25 short steps, about 7 minutes.":"25 pasos cortos, unos 7 minutos.",
+"SELF-TEST":"AUTOPRUEBA","25 short steps, about 7 minutes.":"25 pasos cortos, unos 7 minutos.","25 short steps, about 5 minutes.":"25 pasos cortos, unos 5 minutos.",
 "YOUR TV":"TU TELE","Pick it once on the phone's Cast screen.":"Elígela una vez en la pantalla de Transmitir del teléfono.",
 "TELL US WHAT YOU THINK":"DINOS QUÉ OPINAS","A few words, sent with a report.":"Unas palabras, enviadas con un reporte.",
 "What worked, what didn't, what you wish it did…":"Qué funcionó, qué no, qué te gustaría que hiciera…","SEND":"ENVIAR","CANCEL":"CANCELAR",
-"NEW VERSION":"VERSIÓN NUEVA","A newer Handloft Test is ready. Tap UPDATE: your code and settings stay.":"Hay un Handloft Test más nuevo. Toca ACTUALIZAR: tu código y tus ajustes se quedan.","UPDATE":"ACTUALIZAR","YOUR THANK-YOU":"TU REGALO","Done! The finished app will be yours, free. Thank you.":"¡Listo! La app terminada será tuya, gratis. Gracias.","Days done. Send your thoughts once and the finished app is yours, free.":"Días cumplidos. Envía tu opinión una vez y la app terminada es tuya, gratis.","Days used:":"Días de uso:","A month is even better. Then the finished app is yours, free.":"Un mes es todavía mejor. Después la app terminada es tuya, gratis.","Your thoughts: sent. Thank you!":"Tu opinión: enviada. ¡Gracias!","Your thoughts: not sent yet. Use TELL US WHAT YOU THINK.":"Tu opinión: aún no enviada. Usa DINOS QUÉ OPINAS.",
+"NEW VERSION":"VERSIÓN NUEVA","A newer Handloft Test is ready. Tap UPDATE: your code and settings stay.":"Hay un Handloft Test más nuevo. Toca ACTUALIZAR: tu código y tus ajustes se quedan.","UPDATE":"ACTUALIZAR","YOUR THANK-YOU":"TU REGALO","Done! The finished app will be yours, free. Thank you.":"¡Listo! La app terminada será tuya, gratis. Gracias.","Days done. Send your thoughts once and the finished app is yours, free.":"Días cumplidos. Envía tu opinión una vez y la app terminada es tuya, gratis.","Days used:":"Días de uso:","Test days:":"Días de prueba:","Days left:":"Días restantes:","One self-test a day counts. Reach 15 in time and the finished app is yours, free.":"Cuenta una autoprueba al día. Llega a 15 a tiempo y la app terminada es tuya, gratis.","TODAY'S TEST":"PRUEBA DE HOY","Not done yet today. About 5 minutes. Tap here to start.":"Aún no la haces hoy. Unos 5 minutos. Toca aquí para empezar.","A month is even better. Then the finished app is yours, free.":"Un mes es todavía mejor. Después la app terminada es tuya, gratis.","Your thoughts: sent. Thank you!":"Tu opinión: enviada. ¡Gracias!","Your thoughts: not sent yet. Use TELL US WHAT YOU THINK.":"Tu opinión: aún no enviada. Usa DINOS QUÉ OPINAS.",
 "YOUR CODE IS SWITCHED OFF":"TU CÓDIGO ESTÁ DESACTIVADO","Handloft Test can't watch any more. Thank you for testing! You can uninstall it.":"Handloft Test ya no puede ver tu mano. ¡Gracias por probarlo! Puedes desinstalarlo.",
 "CLEARED":"LISTO","NOW BOARDING":"ABORDANDO","ASLEEP":"DORMIDO","WATCHING":"ATENTO","READY":"LISTO",
 "Hold a fist for 3 seconds to wake it.":"Mantén el puño 3 segundos para despertarlo.","Show your hand to the camera.":"Muestra tu mano a la cámara.","Tap the star to start watching.":"Toca la estrella para empezar.",
@@ -279,14 +281,15 @@ function render(){
   $("handTxt").textContent=T(S.choosing?"Now hold up the hand you use, alone, for a moment.":S.hand?"Set: only this hand steers. Tap to choose again.":"Any hand. Tap, then hold up the hand you use.");
   $("callTxt").textContent=T("Hang loose opens: ")+(S.callName||T("Phone"));
   $("tv").textContent=S.tv?(T("Three fingers send your screen to ")+S.tv+"."):T("Pick it once on the phone's Cast screen.");
-  // tester build: no self-test; the call app is chosen on the boarding pass; notices
-  $("rowTest").hidden=!!S.tester; $("rowCall").hidden=!!S.tester; $("rowFeedback").hidden=!S.tester;
+  // tester build: the self-test is their daily test (since v0.74); the call app is chosen on the boarding pass; notices
+  $("rowCall").hidden=!!S.tester; $("rowFeedback").hidden=!S.tester;
+  $("today").hidden=!(S.tester&&!S.off&&!S.testedToday&&(S.days||0)<(S.dealDays||15));
   $("newer").hidden=!S.newer; $("off").hidden=!S.off;
   $("rowDeal").hidden=!S.tester;
   if(S.tester){ var d=S.days||0, n=S.dealDays||15, done=d>=n;
     $("dealTxt").textContent=done&&S.thoughts?T("Done! The finished app will be yours, free. Thank you."):
       done?T("Days done. Send your thoughts once and the finished app is yours, free."):
-      T("Days used:")+" "+d+" / "+n+". "+T("A month is even better. Then the finished app is yours, free.");
+      T("Test days:")+" "+d+" / "+n+". "+T("Days left:")+" "+(S.daysLeft==null?45:S.daysLeft)+". "+T("One self-test a day counts. Reach 15 in time and the finished app is yours, free.");
     $("dealThoughts").textContent=S.thoughts?T("Your thoughts: sent. Thank you!"):T("Your thoughts: not sent yet. Use TELL US WHAT YOU THINK.");
   }
   if(S.tester) $("fbTxt").textContent=sending?T("Sending…"):repSaid||T("A few words, sent with a report.");
