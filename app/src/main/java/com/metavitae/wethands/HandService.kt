@@ -92,6 +92,11 @@ class HandService : AccessibilityService(), LifecycleOwner {
         /** The middle of a YouTube video (share of its width / height either side of the centre): one sign there plays or pauses. */
         const val VIDEO_MIDDLE_X = 0.15f
         const val VIDEO_MIDDLE_Y = 0.25f
+        /** A full-screen video lying sideways: next / previous sit 0.11 of its width either side of the centre (8T, Oct 29:
+         *  next at 1463 of 2400), so the middle shrinks to 0.06 and a sign out to 0.18 presses next or previous. */
+        const val WIDE_MIDDLE_X = 0.06f
+        const val WIDE_SKIP_X = 0.11f
+        const val WIDE_SKIP_REACH = 0.18f
         val CLOSE_WORDS = listOf("skip", "omitir", "saltar", "close", "dismiss", "cerrar", "descartar", "no thanks", "no, gracias")
         val CLOSE_MARKS = setOf("x", "×", "✕", "✖")
         val CLOSE_NOT = listOf("caption", "subtítulo", "subtitulo", "closed")
@@ -741,7 +746,11 @@ class HandService : AccessibilityService(), LifecycleOwner {
         // On a YouTube video only the MIDDLE plays or pauses with one sign (v0.61). Until v0.68 the whole video did, so
         // "Skip ad", forward, rewind and the mini player's X could never be tapped (founder, Oct 29: "it gets paused anywhere I clicked").
         if (near == null && youtubeOnScreen()) videoBounds()?.takeIf { it.contains(x.toInt(), y.toInt()) }?.let { v ->
-            if (kotlin.math.abs(x - v.exactCenterX()) <= VIDEO_MIDDLE_X * v.width() && kotlin.math.abs(y - v.exactCenterY()) <= VIDEO_MIDDLE_Y * v.height()) { videoTap(v); return }
+            val dx = x - v.exactCenterX(); val midRow = kotlin.math.abs(y - v.exactCenterY()) <= VIDEO_MIDDLE_Y * v.height()
+            // sideways full screen (founder, Oct 29: next / previous never worked, the old middle covered them)
+            val wide = v.width() > v.height() && v.width() >= screenW * 0.9f
+            if (midRow && kotlin.math.abs(dx) <= (if (wide) WIDE_MIDDLE_X else VIDEO_MIDDLE_X) * v.width()) { videoTap(v); return }
+            if (wide && midRow && kotlin.math.abs(dx) <= WIDE_SKIP_REACH * v.width()) { videoSkip(v, dx > 0); return }
             videoTouched = android.os.SystemClock.uptimeMillis()   // YouTube's buttons come up (or go) with this touch
         }
         val path = Path().apply { moveTo(x, y) }
@@ -784,12 +793,30 @@ class HandService : AccessibilityService(), LifecycleOwner {
         buzz()
     }
 
+    /** Next (right of the middle) or previous video with ONE sign: buttons likely hidden = a touch to show them, then the button. */
+    private fun videoSkip(v: android.graphics.Rect, next: Boolean) {
+        val bx = v.exactCenterX() + (if (next) 1 else -1) * WIDE_SKIP_X * v.width(); val by = v.exactCenterY()
+        val now = android.os.SystemClock.uptimeMillis()
+        val showing = videoPausedByUs || now - videoTouched < 2500
+        if (showing) tapAt(bx, by) else { tapAt(bx, by); main.postDelayed({ tapAt(bx, by) }, 450) }
+        videoPausedByUs = false   // a new video starts playing
+        videoTouched = now + if (showing) 0 else 450
+        record("tap", "${bx.toInt()},${by.toInt()}", YOUTUBE, (if (next) "next video" else "previous video") +
+            (if (showing) " (buttons up: the button only)" else " (a touch for the buttons, then the button)") + ", V %.0f°".format(Locale.US, lastSpread))
+        taps++
+        sounds.play(Sounds.S.TAP)
+        buzz()
+    }
+
     /**
      * About one page in [dir] (UP, DOWN, LEFT, RIGHT = the way the hand moved, like a finger swipe): the finger
      * slides 70% of the screen, then rests still for a moment before lifting so the app gets no fling and
      * stops after one page. Kept off the edges (top edge = notification shade, sides and bottom = phone gestures).
      */
     private fun page(dir: String) {
+        // on a YouTube video (not the mini player) the hand to the right = forward 10 s, to the left = back 10 s: YouTube has
+        // no such buttons on a full-screen video, only its double tap on either side (founder, Oct 29: route 2, the page signs)
+        if ((dir == "LEFT" || dir == "RIGHT") && youtubeOnScreen()) videoBounds()?.takeIf { it.width() >= screenW / 2 }?.let { jump(it, dir == "RIGHT"); return }
         val w = screenW.toFloat(); val h = screenH.toFloat()
         val (from, to) = when (dir) {
             "UP" -> (w / 2 to h * 0.85f) to (w / 2 to h * 0.15f)
@@ -976,6 +1003,20 @@ class HandService : AccessibilityService(), LifecycleOwner {
         val w = v.width() / sw.toFloat(); val h = v.height() / sh.toFloat()
         return (w >= 0.9f && h >= 0.6f) || (h >= 0.9f && w >= 0.6f)
     }
+    /** YouTube's own double tap, on the right quarter of the video (forward 10 s) or the left (back 10 s): two short touches 150 ms apart. */
+    private fun jump(v: android.graphics.Rect, forward: Boolean) {
+        val x = v.left + v.width() * (if (forward) 0.82f else 0.18f); val y = v.exactCenterY()
+        fun touch(at: Long) = GestureDescription.StrokeDescription(Path().apply { moveTo(x, y) }, at, 50)
+        val app = YOUTUBE
+        val what = if (forward) "jump forward" else "jump back"
+        dispatchGesture(GestureDescription.Builder().addStroke(touch(0)).addStroke(touch(150)).build(), object : AccessibilityService.GestureResultCallback() {
+            override fun onCompleted(g: GestureDescription?) { record(what, "${x.toInt()},${y.toInt()}", app, "done, double tap on the video") }
+            override fun onCancelled(g: GestureDescription?) { record(what, "${x.toInt()},${y.toInt()}", app, "CANCELLED") }
+        }, null)
+        sounds.play(if (forward) Sounds.S.PAGE_UP else Sounds.S.PAGE_DOWN)
+        buzz()
+    }
+
     private fun tapAt(x: Float, y: Float) = dispatchGesture(GestureDescription.Builder().addStroke(
         GestureDescription.StrokeDescription(Path().apply { moveTo(x, y) }, 0, 60)).build(), null, null)
 
