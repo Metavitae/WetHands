@@ -161,6 +161,14 @@ class HandService : AccessibilityService(), LifecycleOwner {
     var screenH = 1; private set
     /** Set by the self-test screen while it runs; the hand view shows only then (founder, Oct 24), or when "handview" is on. */
     @Volatile var testSink: ((TestPlan.Seen) -> Unit)? = null
+    /** PRACTICE running (since v0.75): like the self-test nothing really happens, and the volume isn't really changed either. */
+    @Volatile var practicing = false
+    /** For PRACTICE's tips: the arm angle now (see [Gestures.armAngle], -1 = no hand). */
+    val armNow: Float get() = lastArm
+    /** PRACTICE writes each try into taps.csv, with the hand's size, light, distance and arm like every other line. */
+    fun note(kind: String, where: String, result: String) = record(kind, where, topApp, result)
+    /** Leaving PRACTICE or the self-test asleep (the fist lesson) would leave the star asleep: wake it quietly. */
+    fun wakeQuietly() { if (pointer.asleep) pointer.wake() }
         set(v) { field = v; main.post { showHandView(v != null || handViewPref()) } }
     private var imageAnalysis: ImageAnalysis? = null
     private var camera: Camera? = null
@@ -726,7 +734,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
             testSink?.let { sink ->
                 val action = when { out.tap != null -> "TAP"; out.flick != null -> out.flick; out.action?.startsWith("ZOOM") == true -> "ZOOM"; else -> out.action }
                 // except the volume: it really changes, so the self-test can see that "down" goes down (Oct 26); the test puts it back
-                if (action == "VOL_UP" || action == "VOL_DOWN") button(action)
+                if ((action == "VOL_UP" || action == "VOL_DOWN") && !practicing) button(action)
                 sink(TestPlan.Seen(now, if (out.look == Pointer.Look.HIDDEN) null else P(out.x, out.y), action, out.tap,
                     hands.size, if (hands.size >= 2) Gestures.wristGap(hands[0], hands[1], aspect) else -1f, shapeNow))
                 return@post

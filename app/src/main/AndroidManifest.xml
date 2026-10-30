@@ -100,6 +100,13 @@
             android:exported="false"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
 
+        <!-- PRACTICE: the teacher and the signs, upright like Home. -->
+        <activity
+            android:name=".PracticeActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
         <!-- The self-test: follows the phone's turn so it can run in landscape too. -->
         <activity
             android:name=".TestActivity"

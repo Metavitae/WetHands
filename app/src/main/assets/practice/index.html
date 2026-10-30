@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Handloft Practice</title>
+<!-- PRACTICE (founder, Oct 30): the teacher shows each sign with its painted hand and says what to do; every sign makes
+     something happen here. Basics first, then More signs if they feel like it. The app (PracticeActivity, "PR") gives the
+     live signs through seen() and speaks with PR.say(). Nothing really happens on the phone while it runs. -->
+<style>
+@font-face{font-family:"Jost";font-weight:400 600;src:url(../tutorial/jost-500.ttf)}
+:root{--navy:#0B2A4A;--sky:#5BB4E5;--pale:#CFE8F7;--orange:#FF8A3D;--cream:#F1E6C9;--paper:#FBF6EA;--teal:#2E7F83;--ink2:#2F5A80;--green:#3FA36B;color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--cream);color:var(--navy);font-family:"Jost",system-ui,sans-serif;overflow:hidden}
+.band{height:6px;background:linear-gradient(90deg,var(--navy) 0 33%,var(--sky) 33% 66%,var(--orange) 66%)}
+.top{display:flex;justify-content:space-between;align-items:center;padding:14px 18px 6px;letter-spacing:.22em;font-size:12px}
+.top b{font-weight:600;font-size:15px;letter-spacing:.3em}
+.x{border:0;background:none;color:var(--navy);font:600 12px "Jost";letter-spacing:.2em;padding:8px}
+.screen{position:absolute;inset:48px 0 0 0;display:flex;flex-direction:column;padding:0 18px 18px}
+[hidden]{display:none!important}
+h1{font-weight:500;font-size:28px;letter-spacing:.06em;margin:14px 0 6px}
+p.lead{font-size:15px;line-height:1.5;margin:0 0 14px;color:var(--ink2)}
+.choice{display:flex;align-items:center;gap:14px;background:var(--paper);border-radius:16px;padding:16px;margin:8px 0;box-shadow:0 0 0 1.5px var(--navy)}
+.choice.hi{box-shadow:0 0 0 2.5px var(--orange)}
+.choice b{display:block;letter-spacing:.18em;font-size:14px;font-weight:600}
+.choice span{font-size:13px;color:var(--ink2)}
+.choice .ck{margin-left:auto;width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--navy);flex:none;display:flex;align-items:center;justify-content:center;font-size:15px}
+.choice .ck.on{background:var(--green);box-shadow:none;color:#fff}
+.btn{border:0;border-radius:999px;background:var(--navy);color:var(--cream);font:600 15px "Jost";letter-spacing:.16em;padding:17px 22px;margin-top:10px;width:100%}
+.btn.out{background:none;color:var(--navy);box-shadow:inset 0 0 0 2.5px var(--navy)}
+/* the lesson: a ticket with the painted hand on the left, the words on the right */
+.ticket{display:flex;gap:12px;background:var(--paper);border-radius:16px;padding:12px;box-shadow:0 0 0 1.5px var(--navy);position:relative;z-index:2}
+.ticket img{width:92px;height:118px;object-fit:contain;flex:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.25))}
+.ticket .nm{font-size:12px;letter-spacing:.24em;color:var(--ink2)}
+.ticket .sg{font-size:21px;font-weight:600;letter-spacing:.12em;margin:2px 0 4px}
+.ticket .dw{font-size:14px;line-height:1.4}
+.pips{display:flex;gap:6px;margin-top:8px}
+.pips i{width:22px;height:8px;border-radius:4px;background:rgba(11,42,74,.18)}
+.pips i.on{background:var(--green)}
+.tip{min-height:44px;margin:10px 2px 0;font-size:15px;line-height:1.35;color:var(--navy);transition:opacity .3s;position:relative;z-index:2}
+.tip.warn{color:#B24A12}
+.stage{position:relative;flex:1;margin-top:6px}
+.count{font-size:110px;font-weight:500;text-align:center;margin-top:12vh;letter-spacing:.05em}
+.small{font-size:13px;color:var(--ink2);text-align:center}
+/* effects */
+.dot{position:fixed;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:radial-gradient(circle,var(--orange) 0 26%,rgba(255,138,61,.25) 27% 60%,transparent 61%);box-shadow:0 0 0 2px var(--orange);animation:glow 1.2s infinite}
+.dot.hit{animation:none;transform:scale(1.6);opacity:0;transition:.4s}
+@keyframes glow{50%{transform:scale(1.15)}}
+.balloon{position:fixed;width:70px;height:86px;margin:-43px 0 0 -35px;border-radius:50% 50% 48% 48%;transition:transform .25s,opacity .25s}
+.balloon::after{content:"";position:absolute;left:50%;top:100%;width:1.5px;height:40px;background:rgba(11,42,74,.5)}
+.balloon.pop{transform:scale(1.8);opacity:0}
+.book{position:absolute;left:50%;top:10%;width:200px;height:150px;margin-left:-100px;perspective:700px}
+.leaf{position:absolute;inset:0;background:var(--paper);border-radius:6px;box-shadow:0 0 0 1.5px var(--navy);display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:600;transform-origin:0 50%;transition:transform .6s,opacity .6s}
+.leaf.gone{transform:rotateY(-110deg);opacity:0}
+.card{position:absolute;left:50%;top:8%;width:210px;height:140px;margin-left:-105px;border-radius:14px;background:var(--sky);box-shadow:0 0 0 1.5px var(--navy);transition:transform .55s,opacity .55s;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;letter-spacing:.2em}
+.card.gone{transform:translateX(-140%) rotate(-12deg);opacity:0}
+svg.big{position:absolute;left:50%;top:6%;width:200px;height:200px;margin-left:-100px;overflow:visible}
+.win{transition:fill .4s}
+.sleepstar{transition:transform .7s,opacity .7s;transform-origin:100px 100px}
+.sleepstar.zz{transform:scale(.35);opacity:.35}
+.ring{fill:none;stroke:var(--sky);stroke-width:10;stroke-linecap:round;transform:rotate(-90deg);transform-origin:100px 100px;transition:stroke-dashoffset .25s linear}
+.vol{position:absolute;left:50%;top:4%;width:56px;height:210px;margin-left:-28px;border-radius:14px;box-shadow:inset 0 0 0 2px var(--navy);overflow:hidden;background:var(--paper)}
+.vol i{position:absolute;left:0;right:0;bottom:0;background:var(--sky);transition:height .3s}
+.pic{transition:all .6s cubic-bezier(.3,1.3,.5,1)}
+.shake{animation:shake .12s 8}
+@keyframes shake{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+.typed{position:absolute;left:0;right:0;top:62%;text-align:center;font-size:34px;font-weight:500;letter-spacing:.06em}
+.cheer{position:fixed;left:0;right:0;top:40%;text-align:center;font-size:40px;font-weight:600;letter-spacing:.12em;color:var(--green);opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;z-index:5}
+.cheer.on{opacity:1;transform:translateY(-10px)}
+</style></head>
+<body>
+<div class="band"></div>
+<div class="top"><b>PRACTICE</b><span id="where"></span><button class="x" id="closeBtn">CLOSE</button></div>
+
+<!-- start: the two chapters -->
+<div class="screen" id="sStart">
+  <h1>Learn the signs</h1>
+  <p class="lead">Put the phone in its stand and sit about an arm's length away. The teacher shows each sign; make it and watch what happens. Nothing on your phone changes.</p>
+  <div class="choice" id="cBasics" data-go="basics"><div><b>BASICS</b><span>Point, tap, pages, Back, Home, pause, rest. About 4 minutes.</span></div><div class="ck" id="kBasics"></div></div>
+  <div class="choice" id="cMore" data-go="more"><div><b>MORE SIGNS</b><span>Volume, cast, big screen, maps, call, microphone.</span></div><div class="ck" id="kMore"></div></div>
+  <p class="small" id="noSvc" hidden>First switch on Handloft in Accessibility (see Home).</p>
+</div>
+
+<!-- countdown before the first lesson -->
+<div class="screen" id="sCount" hidden><div class="count" id="countN">5</div><p class="small">Get in place. Tap with your finger to cancel.</p></div>
+
+<!-- a lesson -->
+<div class="screen" id="sLesson" hidden>
+  <div class="ticket"><img id="lImg" alt=""><div><div class="nm" id="lNum"></div><div class="sg" id="lName"></div><div class="dw" id="lSay"></div><div class="pips" id="lPips"></div></div></div>
+  <div class="tip" id="tip"></div>
+  <div class="stage" id="stage"></div>
+</div>
+
+<!-- end of a chapter -->
+<div class="screen" id="sEnd" hidden>
+  <h1 id="eTitle">Basics done!</h1>
+  <p class="lead" id="eSay"></p>
+  <button class="btn" id="eMore">KEEP GOING: MORE SIGNS</button>
+  <button class="btn out" id="eDone">DONE FOR TODAY</button>
+</div>
+<div class="cheer" id="cheer">✓</div>
+
+<script src="../i18n.js"></script>
+<script>
+window.ES={
+"PRACTICE":"PRÁCTICA","CLOSE":"CERRAR","Learn the signs":"Aprende los gestos",
+"Put the phone in its stand and sit about an arm's length away. The teacher shows each sign; make it and watch what happens. Nothing on your phone changes.":"Pon el teléfono en su soporte y siéntate a un brazo de distancia. La maestra te muestra cada gesto; hazlo y mira lo que pasa. En tu teléfono no cambia nada.",
+"BASICS":"LO BÁSICO","Point, tap, pages, Back, Home, pause, rest. About 4 minutes.":"Apuntar, picar, páginas, Atrás, Inicio, pausa, descanso. Unos 4 minutos.",
+"MORE SIGNS":"MÁS GESTOS","Volume, cast, big screen, maps, call, microphone.":"Volumen, transmitir, pantalla grande, mapa, llamar, micrófono.",
+"First switch on Handloft in Accessibility (see Home).":"Primero activa Handloft en Accesibilidad (mira Inicio).",
+"Get in place. Tap with your finger to cancel.":"Ponte en tu lugar. Toca con el dedo para cancelar.",
+"Basics done!":"¡Lo básico, listo!","KEEP GOING: MORE SIGNS":"SEGUIR: MÁS GESTOS","DONE FOR TODAY":"LISTO POR HOY",
+"All signs done!":"¡Todos los gestos, listos!","SIGN":"GESTO",
+"You know the everyday signs. Want to keep going with the rest, or stop here for today?":"Ya sabes los gestos de todos los días. ¿Quieres seguir con los demás o parar por hoy?",
+"You know every sign. Practice again any time from Home.":"Ya sabes todos los gestos. Practica cuando quieras desde Inicio.",
+"PRACTICE AGAIN":"PRACTICAR OTRA VEZ","Lesson":"Lección","of":"de"
+};
+var L=LANG==="es";
+function t(en,es){return L?es:en;}
+// ---------- the lessons ----------
+// need = good tries to pass; act = the action names that count; hint = said when it doesn't come (or a wrong sign came)
+var LESSONS=[
+ {id:"point",img:"point",name:t("POINT","APUNTAR"),need:3,fx:"dots",
+  say:t("Point at the screen with your index finger. The star follows it. Move the star onto each glowing dot.","Apunta a la pantalla con el índice. La estrella lo sigue. Lleva la estrella a cada punto que brilla."),
+  hint:t("Move slowly. The star follows the tip of your index finger.","Muévete despacio. La estrella sigue la punta de tu índice.")},
+ {id:"tap",img:"victory",name:t("TAP","PICAR"),need:3,fx:"balloons",act:["TAP"],
+  say:t("Put the star on a balloon, then make the V, fingers apart. That's a tap.","Pon la estrella sobre un globo y haz la V, con los dedos separados. Eso es un toque."),
+  hint:t("Fingers clearly apart, like a V, and hold it a moment.","Los dedos bien separados, como una V, y mantenla un momento.")},
+ {id:"page",img:"ok",name:t("PAGES","PÁGINAS"),need:3,fx:"book",act:["UP","DOWN","LEFT","RIGHT"],
+  say:t("Make the OK ring, the other three fingers up, then move your hand up, down or sideways. Each move turns a page.","Haz el aro de OK, los otros tres dedos arriba, y mueve la mano arriba, abajo o de lado. Cada movimiento pasa una página."),
+  hint:t("Keep the ring closed while you move, then open it before the next page.","Mantén el aro cerrado mientras mueves y ábrelo antes de la siguiente página.")},
+ {id:"back",img:"open",name:t("BACK","ATRÁS"),need:3,fx:"cards",act:["BACK"],
+  say:t("Hold your open hand up, palm to the phone, for a moment. Each time, a card goes back.","Levanta la mano abierta, con la palma hacia el teléfono, un momento. Cada vez, una tarjeta se va atrás."),
+  hint:t("All five fingers straight and apart, and lower your hand between tries.","Los cinco dedos rectos y separados, y baja la mano entre intentos.")},
+ {id:"home",img:"thumbsup",name:t("HOME","INICIO"),need:3,fx:"house",act:["HOME"],
+  say:t("Give a thumbs-up and hold it. Each time, a window of the house lights up.","Levanta el pulgar y mantenlo. Cada vez, se enciende una ventana de la casa."),
+  hint:t("Thumb straight up, the other fingers closed in a fist.","El pulgar recto hacia arriba, los otros dedos cerrados en un puño.")},
+ {id:"sleep",img:"fist",name:t("PAUSE","PAUSA"),need:2,fx:"sleep",act:["SLEEP","WAKE"],order:true,
+  say:t("Hold a closed fist for 3 seconds: the star falls asleep. Then hold the fist 3 seconds again to wake it.","Mantén el puño cerrado 3 segundos: la estrella se duerme. Luego mantén el puño otros 3 segundos para despertarla."),
+  hint:t("Keep the fist still, facing the phone, for 3 whole seconds.","Mantén el puño quieto, hacia el teléfono, 3 segundos completos.")},
+ {id:"rest",img:"",name:t("REST","DESCANSO"),need:1,fx:"rest",rest:10,
+  say:t("Now rest. Put your hand on your arm or your lap, relaxed, for 10 seconds. Nothing should happen.","Ahora descansa. Pon la mano sobre tu brazo o tus piernas, relajada, 10 segundos. No debe pasar nada."),
+  hint:t("A hand lying down does nothing. Signs only count with your hand raised.","Una mano acostada no hace nada. Los gestos solo cuentan con la mano levantada.")},
+ {id:"volume",img:"pinky",name:t("VOLUME","VOLUMEN"),need:2,fx:"vol",act:["VOL_UP","VOL_DOWN"],
+  say:t("Raise only your little finger and hold it a second, then move your hand up for louder, or down for softer.","Levanta solo el meñique y mantenlo un segundo, luego sube la mano para más fuerte o bájala para más suave."),
+  hint:t("Only the little finger up. Hold it still a second before you move.","Solo el meñique arriba. Mantenlo quieto un segundo antes de mover.")},
+ {id:"cast",img:"three",name:t("CAST","TRANSMITIR"),need:2,fx:"cast",act:["CAST"],
+  say:t("Hold up three fingers: index, middle and ring. The picture flies to the TV.","Levanta tres dedos: índice, medio y anular. La imagen vuela a la tele."),
+  hint:t("Thumb and little finger down, the three middle fingers straight up.","Pulgar y meñique abajo, los tres dedos de en medio rectos arriba.")},
+ {id:"zoom",img:"lsign",name:t("BIG SCREEN","PANTALLA GRANDE"),need:2,fx:"zoom",act:["ZOOM","ZOOM_BIG","ZOOM_SMALL"],
+  say:t("Make an L: index up, thumb out to the side. Keep still. The picture grows, and the next L shrinks it.","Haz una L: el índice arriba y el pulgar de lado. Quédate quieto. La imagen crece, y la siguiente L la achica."),
+  hint:t("Thumb well out to the side, and keep the hand still for a moment.","El pulgar bien hacia un lado, y la mano quieta un momento.")},
+ {id:"maps",img:"hitch",name:t("MAPS","MAPA"),need:2,fx:"map",act:["MAPS"],
+  say:t("Make a fist and point your thumb to the side, like asking for a ride. Hold it 2 seconds. A pin drops on the map.","Haz un puño y apunta el pulgar de lado, como pidiendo aventón. Mantenlo 2 segundos. Cae un alfiler en el mapa."),
+  hint:t("Thumb level, pointing to the side, not up.","El pulgar derecho hacia un lado, no hacia arriba.")},
+ {id:"call",img:"loose",name:t("CALL","LLAMAR"),need:2,fx:"phone",act:["APP:LOOSE","CALL"],
+  say:t("Thumb and little finger out, the others curled, like a phone. Hold it 2 seconds. The phone rings.","Pulgar y meñique afuera, los demás doblados, como un teléfono. Mantenlo 2 segundos. El teléfono suena."),
+  hint:t("Little finger and thumb well out, the three middle fingers closed.","Meñique y pulgar bien afuera, los tres dedos de en medio cerrados.")},
+ {id:"mic",img:"mic",name:t("MICROPHONE","MICRÓFONO"),need:2,fx:"mic",act:["MIC"],
+  say:t("Hold your fist upright, like holding a microphone, thumb resting on your index. Hold it a second and a half.","Pon el puño derecho, como si sostuvieras un micrófono, con el pulgar sobre el índice. Mantenlo un segundo y medio."),
+  hint:t("Fist upright, knuckles one above the other, nothing sticking out.","El puño derecho, los nudillos uno sobre otro, nada afuera.")}
+];
+var BASICS=LESSONS.slice(0,7), MORE=LESSONS.slice(7);
+var NAMES={TAP:t("a tap","un toque"),UP:t("a page","una página"),DOWN:t("a page","una página"),LEFT:t("a page","una página"),RIGHT:t("a page","una página"),
+ BACK:t("Back","Atrás"),HOME:t("Home","Inicio"),SLEEP:t("pause","pausa"),WAKE:t("wake","despertar"),VOL_UP:t("volume","volumen"),VOL_DOWN:t("volume","volumen"),
+ CAST:t("cast","transmitir"),ZOOM:t("big screen","pantalla grande"),MAPS:t("maps","mapa"),"APP:LOOSE":t("call","llamar"),MIC:t("microphone","micrófono")};
+
+function $(i){return document.getElementById(i);}
+function has(){return typeof PR!=="undefined";}
+function say(s){ if(has()) PR.say(s); }
+function log(id,r){ if(has()) PR.log(id,r); }
+function show(id){ ["sStart","sCount","sLesson","sEnd"].forEach(function(s){$(s).hidden=s!==id;}); }
+
+// ---------- start screen ----------
+var done=[];
+function readProgress(){ try{ done=JSON.parse(PR.progress()).done||[]; }catch(e){ done=[]; } }
+function chapterDone(list){ return list.every(function(l){return done.indexOf(l.id)>=0;}); }
+function startScreen(){
+  readProgress();
+  var b=chapterDone(BASICS), m=chapterDone(MORE);
+  $("kBasics").className="ck"+(b?" on":""); $("kBasics").textContent=b?"✓":"";
+  $("kMore").className="ck"+(m?" on":""); $("kMore").textContent=m?"✓":"";
+  $("cBasics").classList.toggle("hi",!b); $("cMore").classList.toggle("hi",b&&!m);
+  $("where").textContent=""; show("sStart");
+}
+document.querySelectorAll("[data-go]").forEach(function(c){ c.onclick=function(){ begin(c.dataset.go); }; });
+$("closeBtn").onclick=function(){ stopAll(); if(has()) PR.close(); };
+
+// ---------- running a chapter ----------
+var list=[], idx=0, cur=null, good=0, chapter="", timer=null, startedAt=0, lastTip=0, lastHand=0, restLeft=0, wantNext="";
+function begin(ch){
+  if(has() && !PR.start()){ $("noSvc").hidden=false; return; }
+  chapter=ch; list=ch==="more"?MORE:BASICS; idx=0;
+  show("sCount"); var n=5; $("countN").textContent=n;
+  say(t("Get in place. Starting in five seconds.","Ponte en tu lugar. Empieza en cinco segundos."));
+  clearInterval(timer);
+  timer=setInterval(function(){ n--; $("countN").textContent=n; if(n<=0){ clearInterval(timer); lesson(); } },1000);
+}
+$("sCount").onclick=function(){ clearInterval(timer); stopAll(); startScreen(); };
+
+function lesson(){
+  cur=list[idx]; good=0; wantNext=""; startedAt=Date.now(); lastTip=Date.now(); lastHand=Date.now();
+  show("sLesson");
+  $("where").textContent=T("Lesson")+" "+(idx+1)+" "+T("of")+" "+list.length;
+  $("lImg").hidden=!cur.img; if(cur.img) $("lImg").src="../tutorial/img/"+cur.img+".webp";
+  $("lNum").textContent=T("SIGN")+" "+(LESSONS.indexOf(cur)+1); $("lName").textContent=cur.name; $("lSay").textContent=cur.say;
+  $("lPips").innerHTML=new Array(cur.need+1).join("<i></i>");
+  tip("");
+  setup(cur.fx);
+  say(cur.say);
+  log(cur.id,"start");
+}
+function pips(){ var p=$("lPips").children; for(var i=0;i<p.length;i++) p[i].className=i<good?"on":""; }
+function tip(s,warn){ $("tip").textContent=s; $("tip").className="tip"+(warn?" warn":""); }
+function cheer(){ var c=$("cheer"); c.classList.add("on"); setTimeout(function(){c.classList.remove("on");},600); beep(880,.08); }
+function success(what){
+  good++; pips(); cheer(); lastTip=Date.now();
+  log(cur.id,"good "+good+"/"+cur.need+" "+(what||"")+" after "+((Date.now()-startedAt)/1000).toFixed(1)+" s");
+  if(good>=cur.need){
+    if(has()) PR.passed(cur.id);
+    log(cur.id,"passed in "+((Date.now()-startedAt)/1000).toFixed(0)+" s");
+    say(t("Well done.","Muy bien.")); tip(t("Well done!","¡Muy bien!"));
+    var me=cur; setTimeout(function(){ if(cur!==me) return; idx++; if(idx<list.length) lesson(); else end(); },1800);
+    cur={id:"-",need:0,fx:"",done:true};
+  }
+}
+function end(){
+  if(has()) PR.stop();
+  readProgress();
+  var all=chapterDone(BASICS)&&chapterDone(MORE);
+  $("eTitle").textContent=T(all?"All signs done!":"Basics done!");
+  $("eSay").textContent=T(all?"You know every sign. Practice again any time from Home.":"You know the everyday signs. Want to keep going with the rest, or stop here for today?");
+  $("eMore").hidden=chapter==="more"; $("eDone").textContent=T(chapter==="more"?"CLOSE":"DONE FOR TODAY");
+  say($("eTitle").textContent+" "+$("eSay").textContent);
+  show("sEnd");
+}
+$("eMore").onclick=function(){ begin("more"); };
+$("eDone").onclick=function(){ stopAll(); if(has()) PR.close(); };
+function stopAll(){ clearInterval(timer); clearInterval(restT); if(has()) PR.stop(); cur=null; }
+window.paused=function(){ if(cur&&!cur.done){ log(cur.id,"left the app"); } stopAll(); startScreen(); };
+
+// ---------- the live hand ----------
+var restT=null;
+window.seen=function(s){
+  if(!cur||cur.done) return;
+  var now=Date.now();
+  if(s.hands>0) lastHand=now;
+  var W=innerWidth, H=innerHeight, x=s.x*W, y=s.y*H;
+  if(cur.fx==="dots" && s.x>=0) dotsMove(x,y);
+  var a=s.action;
+  if(cur.fx==="rest"){ if(a){ restFail(a); } return; }
+  if(a){
+    if(cur.act && cur.act.indexOf(a)>=0){
+      if(cur.fx==="balloons"){ if(!balloonAt((s.tx!=null?s.tx:s.x)*W,(s.ty!=null?s.ty:s.y)*H)){ tip(t("Tapped beside it. Put the star right on a balloon first.","Picaste al lado. Primero pon la estrella justo sobre un globo.")); log(cur.id,"tap missed the balloon"); } return; }
+      if(cur.order && a!==(wantNext||cur.act[0])){ return; }
+      effect(a); success(a); if(cur&&cur.order) wantNext=a==="SLEEP"?"WAKE":"SLEEP";
+    } else {
+      var n=NAMES[a]||a.toLowerCase();
+      tip(t("That was ","Eso fue ")+n+". "+cur.hint,true); log(cur.id,"wrong: "+a+" (sign "+s.sign+", arm "+s.arm+", "+s.cm+" cm)");
+      if(now-lastTip>4000){ say(t("That was ","Eso fue ")+n+". "+cur.hint); lastTip=now; }
+    }
+    return;
+  }
+  // no sign yet: one tip at a time, every 8 seconds at most, from what the camera sees
+  if(now-lastTip<8000) return;
+  var tp="";
+  if(now-lastHand>2500) tp=t("Show your hand to the camera.","Muestra tu mano a la cámara.");
+  else if(s.arm>60) tp=t("Raise your arm: hand up, fingers toward the sky.","Levanta el brazo: la mano arriba, los dedos hacia el cielo.");
+  else if(s.cm>170) tp=t("Come a little closer.","Acércate un poco.");
+  else if(now-startedAt>7000) tp=cur.hint;
+  if(tp){ tip(tp,true); say(tp); lastTip=now; log(cur.id,"tip: "+tp.slice(0,60)+" (sign "+s.sign+", arm "+s.arm+", "+s.cm+" cm)"); }
+};
+
+// ---------- the effects ----------
+var st, things=[];
+function setup(fx){
+  st=$("stage"); st.innerHTML=""; things=[]; clearInterval(restT);
+  var r=st.getBoundingClientRect(), W=innerWidth, top=r.top+20, h=Math.max(160,r.height-60);
+  if(fx==="dots"){ [[.22,.25],[.78,.55],[.4,.85]].forEach(function(p,i){ var d=document.createElement("div"); d.className="dot"; d.style.left=(p[0]*W)+"px"; d.style.top=(top+p[1]*h)+"px"; d.hidden=i>0; st.appendChild(d); things.push({el:d,x:p[0]*W,y:top+p[1]*h,on:0}); }); }
+  if(fx==="balloons"){ var cols=["#FF8A3D","#5BB4E5","#3FA36B"]; [[.22,.3],[.75,.45],[.45,.78]].forEach(function(p,i){ var b=document.createElement("div"); b.className="balloon"; b.style.background=cols[i]; b.style.left=(p[0]*W)+"px"; b.style.top=(top+p[1]*h)+"px"; st.appendChild(b); things.push({el:b,x:p[0]*W,y:top+p[1]*h,popped:false}); }); }
+  if(fx==="book"){ var bk=document.createElement("div"); bk.className="book"; for(var i=4;i>=1;i--){ var lf=document.createElement("div"); lf.className="leaf"; lf.textContent=i; bk.appendChild(lf); things.push(lf); } st.appendChild(bk); things.reverse(); }
+  if(fx==="cards"){ ["#5BB4E5","#2E7F83","#FF8A3D","#0B2A4A"].forEach(function(c,i){ var cd=document.createElement("div"); cd.className="card"; cd.style.background=c; cd.style.top="calc(8% + "+(i*6)+"px)"; cd.textContent=i===3?"":t("PAGE ","PÁGINA ")+(4-i); st.appendChild(cd); things.unshift(cd); }); }
+  if(fx==="house") st.innerHTML='<svg class="big" viewBox="0 0 200 200"><path d="M20 95 100 25 180 95" fill="none" stroke="#0B2A4A" stroke-width="8" stroke-linejoin="round"/><rect x="38" y="90" width="124" height="95" fill="#FBF6EA" stroke="#0B2A4A" stroke-width="5"/><rect class="win" id="w0" x="52" y="105" width="30" height="28" fill="#CFE8F7" stroke="#0B2A4A" stroke-width="3"/><rect class="win" id="w1" x="118" y="105" width="30" height="28" fill="#CFE8F7" stroke="#0B2A4A" stroke-width="3"/><rect class="win" id="w2" x="86" y="140" width="28" height="45" fill="#CFE8F7" stroke="#0B2A4A" stroke-width="3"/></svg>';
+  if(fx==="sleep") st.innerHTML='<svg class="big" viewBox="0 0 200 200"><g class="sleepstar" id="sstar"><path d="M100 10 114 86 190 100 114 114 100 190 86 114 10 100 86 86Z" fill="#5BB4E5" stroke="#0B2A4A" stroke-width="4"/><circle cx="100" cy="100" r="16" fill="#FF8A3D" stroke="#0B2A4A" stroke-width="4"/></g><text id="zz" x="150" y="40" font-size="30" fill="#2F5A80" opacity="0">z z</text></svg>';
+  if(fx==="rest"){ st.innerHTML='<svg class="big" viewBox="0 0 200 200"><circle cx="100" cy="100" r="80" fill="none" stroke="rgba(11,42,74,.15)" stroke-width="10"/><circle class="ring" id="rring" cx="100" cy="100" r="80" stroke-dasharray="502.65" stroke-dashoffset="502.65"/><text id="rnum" x="100" y="118" text-anchor="middle" font-size="52" fill="#0B2A4A">10</text></svg>'; restStart(); }
+  if(fx==="vol"){ st.innerHTML='<div class="vol"><i id="vbar" style="height:50%"></i></div>'; things=[50]; }
+  if(fx==="cast") st.innerHTML='<svg class="big" viewBox="0 0 200 200"><rect x="110" y="20" width="84" height="56" rx="6" fill="#0B2A4A"/><rect x="104" y="76" width="96" height="6" rx="3" fill="#0B2A4A"/><rect id="cpic" class="pic" x="20" y="120" width="60" height="44" rx="4" fill="#FF8A3D"/></svg>';
+  if(fx==="zoom") st.innerHTML='<svg class="big" viewBox="0 0 200 200"><rect id="zpic" class="pic" x="70" y="70" width="60" height="44" rx="4" fill="#5BB4E5" stroke="#0B2A4A" stroke-width="3"/></svg>';
+  if(fx==="map") st.innerHTML='<svg class="big" viewBox="0 0 200 200"><rect x="10" y="30" width="180" height="140" rx="10" fill="#CFE8F7" stroke="#0B2A4A" stroke-width="4"/><path d="M10 110 C60 80 120 140 190 90" stroke="#FBF6EA" stroke-width="12" fill="none"/><path d="M70 30 L90 170" stroke="#FBF6EA" stroke-width="10"/><g id="pins"></g></svg>';
+  if(fx==="phone") st.innerHTML='<svg class="big" viewBox="0 0 200 200"><g id="ph" style="transform-origin:100px 100px"><rect x="65" y="25" width="70" height="140" rx="12" fill="#0B2A4A"/><rect x="73" y="40" width="54" height="100" rx="4" fill="#5BB4E5"/><circle cx="100" cy="152" r="6" fill="#FBF6EA"/></g></svg>';
+  if(fx==="mic") st.innerHTML='<svg class="big" viewBox="0 0 200 200"><rect id="mbody" x="78" y="20" width="44" height="80" rx="22" fill="#2F5A80" stroke="#0B2A4A" stroke-width="4" style="transition:fill .3s"/><path d="M62 70 Q62 125 100 125 Q138 125 138 70" fill="none" stroke="#0B2A4A" stroke-width="6"/><path d="M100 125 V160 M75 160 H125" stroke="#0B2A4A" stroke-width="6"/></svg><div class="typed" id="typed"></div>';
+}
+function dotsMove(x,y){
+  for(var i=0;i<things.length;i++){ var d=things[i]; if(d.el.hidden||d.done) continue;
+    if(Math.hypot(x-d.x,y-d.y)<60){ if(!d.on) d.on=Date.now(); else if(Date.now()-d.on>600){ d.done=true; d.el.classList.add("hit"); if(things[i+1]) things[i+1].el.hidden=false; success("dot"); } }
+    else d.on=0;
+    break; }
+}
+function balloonAt(x,y){
+  for(var i=0;i<things.length;i++){ var b=things[i]; if(!b.popped && Math.hypot(x-b.x,y-b.y)<70){ b.popped=true; b.el.classList.add("pop"); beep(300,.05); success("balloon"); return true; } }
+  return false;
+}
+function effect(a){
+  if(cur.fx==="book"){ var lf=things.shift(); if(lf) lf.classList.add("gone"); }
+  if(cur.fx==="cards"){ var cd=things.shift(); if(cd) cd.classList.add("gone"); }
+  if(cur.fx==="house"){ var w=$("w"+good); if(w) w.setAttribute("fill","#FF8A3D"); }
+  if(cur.fx==="sleep"){ var z=a==="SLEEP"; $("sstar").classList.toggle("zz",z); $("zz").setAttribute("opacity",z?1:0); }
+  if(cur.fx==="vol"){ things[0]=Math.max(5,Math.min(100,things[0]+(a==="VOL_UP"?20:-20))); $("vbar").style.height=things[0]+"%"; beep(a==="VOL_UP"?660:330,.1); }
+  if(cur.fx==="cast"){ var p=$("cpic"); p.setAttribute("x",good%2?"118":"20"); p.setAttribute("y",good%2?"26":"120"); p.setAttribute("width",good%2?"68":"60"); }
+  if(cur.fx==="zoom"){ var big=good%2===0, z2=$("zpic"); z2.setAttribute("x",big?0:70); z2.setAttribute("y",big?30:70); z2.setAttribute("width",big?200:60); z2.setAttribute("height",big?140:44); }
+  if(cur.fx==="map"){ var g=$("pins"), px=50+good*60; g.innerHTML+='<path d="M'+px+' 60 c-14 0 -20 10 -20 18 c0 14 20 30 20 30 c0 0 20 -16 20 -30 c0 -8 -6 -18 -20 -18z" fill="#FF8A3D" stroke="#0B2A4A" stroke-width="3"/>'; }
+  if(cur.fx==="phone"){ var ph=$("ph"); ph.classList.remove("shake"); void ph.getBBox(); ph.classList.add("shake"); beep(1200,.15); setTimeout(function(){beep(1200,.15);},250); }
+  if(cur.fx==="mic"){ $("mbody").setAttribute("fill","#FF8A3D"); typeOut(good%2?t("Hello!","¡Hola!"):t("Thank you!","¡Gracias!")); }
+}
+function typeOut(w){ var el=$("typed"); el.textContent=""; var i=0; var tt=setInterval(function(){ el.textContent=w.slice(0,++i); if(i>=w.length) clearInterval(tt); },110); }
+// REST: 10 calm seconds with the hand in view; any sign that fires starts it over
+function restStart(){ restLeft=cur.rest*10; clearInterval(restT); restT=setInterval(function(){ if(!cur||cur.fx!=="rest"){clearInterval(restT);return;}
+  restLeft--; var f=restLeft/(cur.rest*10); $("rring").setAttribute("stroke-dashoffset",(502.65*f).toFixed(1)); $("rnum").textContent=Math.ceil(restLeft/10);
+  if(restLeft<=0){ clearInterval(restT); log(cur.id,"rested "+cur.rest+" s, nothing fired"); success("rest"); } },100); }
+function restFail(a){ var n=NAMES[a]||a; tip(t("That counted as ","Eso contó como ")+n+". "+cur.hint,true); say(t("That counted as ","Eso contó como ")+n+". "+cur.hint); log(cur.id,"stray while resting: "+a); restStart(); }
+// a short soft note for each good try
+var ac=null; function beep(f,d){ try{ ac=ac||new (window.AudioContext||window.webkitAudioContext)(); var o=ac.createOscillator(), g=ac.createGain(); o.frequency.value=f; g.gain.value=.08; o.connect(g); g.connect(ac.destination); o.start(); g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d+.1); o.stop(ac.currentTime+d+.12); }catch(e){} }
+
+translate(); startScreen();
+</script>
+</body></html>
