@@ -13,6 +13,8 @@ android {
         targetSdk = 34
         versionCode = 75
         versionName = "0.75"
+        // Real phones only (Oct 30): the x86 copy of the hand tracker is for computer emulators and was 21 MB of the APK.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
     // Two apps from the same code (founder, Oct 28): FOUNDER = the founder's own build (no internet at all, self-test,
