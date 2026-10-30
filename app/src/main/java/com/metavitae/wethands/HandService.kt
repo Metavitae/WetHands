@@ -161,6 +161,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
     var screenH = 1; private set
     /** Set by the self-test screen while it runs; the hand view shows only then (founder, Oct 24), or when "handview" is on. */
     @Volatile var testSink: ((TestPlan.Seen) -> Unit)? = null
+        set(v) { field = v; main.post { showHandView(v != null || handViewPref()) } }
     /** PRACTICE running (since v0.75): like the self-test nothing really happens, and the volume isn't really changed either. */
     @Volatile var practicing = false
     /** For PRACTICE's tips: the arm angle now (see [Gestures.armAngle], -1 = no hand). */
@@ -169,7 +170,6 @@ class HandService : AccessibilityService(), LifecycleOwner {
     fun note(kind: String, where: String, result: String) = record(kind, where, topApp, result)
     /** Leaving PRACTICE or the self-test asleep (the fist lesson) would leave the star asleep: wake it quietly. */
     fun wakeQuietly() { if (pointer.asleep) pointer.wake() }
-        set(v) { field = v; main.post { showHandView(v != null || handViewPref()) } }
     private var imageAnalysis: ImageAnalysis? = null
     private var camera: Camera? = null
     @Volatile private var rawRot = 0
