@@ -63,7 +63,7 @@ object Tester {
         } finally { conn.disconnect() }
     }
 
-    /** Checks the code once: "ok", "unknown", "off", "full" (already on 2 phones) or "net" (no internet). */
+    /** Checks the code once: "ok", "unknown", "off", "full" (already on another phone) or "net" (no internet). */
     fun claim(c: Context, typed: String, done: (String) -> Unit) {
         // "HL-" shows only as a hint in the box, so a typed "SHT4K" (no HL) counts too
         val code = typed.trim().uppercase(Locale.US).replace(" ", "").removePrefix("HL").removePrefix("-").let { "HL-$it" }
@@ -79,6 +79,19 @@ object Tester {
     fun agree(c: Context) = prefs(c).edit().putBoolean("consented", true).apply()
 
     /** At the next chance after about a day (Home opened, watching started or stopped). */
+    /** The latest version, asked when the app opens (at most every 30 minutes), so NEW VERSION / UPDATE shows the same day. */
+    fun checkLatest(c: Context) {
+        if (!BuildConfig.TESTER) return
+        val p = prefs(c); val now = System.currentTimeMillis()
+        if (now - p.getLong("latestAskedAt", 0L) < 30L * 60 * 1000) return
+        p.edit().putLong("latestAskedAt", now).apply()
+        val app = c.applicationContext
+        Thread {
+            runCatching { call("latest_version", JSONObject().put("p_app", "handloft")).trim('"', ' ', '\n') }
+                .getOrNull()?.takeIf { it.isNotEmpty() && it != "null" }?.let { prefs(app).edit().putString("latest", it).apply() }
+        }.start()
+    }
+
     fun maybeDaily(c: Context) {
         if (!BuildConfig.TESTER || code(c).isEmpty() || !consented(c)) return
         val since = System.currentTimeMillis() - lastSentAt(c)

@@ -166,7 +166,7 @@ html,body{margin:0;height:100%;background:#F1E6C9;-webkit-tap-highlight-color:tr
 <div style="display:flex;gap:8px"><button class="pill" data-do="fbSend">SEND</button><button class="pill" data-do="fbCancel" style="background:#2F5A80">CANCEL</button></div>
 </div>
 </div>
-<div class="warn" id="newer" hidden style="margin-top:12px"><b>NEW VERSION</b>A newer Handloft Test is in your Drive folder. Download it and install it over this one.</div>
+<div class="warn" id="newer" hidden style="margin-top:12px"><b>NEW VERSION</b><span>A newer Handloft Test is ready. Tap UPDATE: your code and settings stay.</span><span id="updSaid" style="display:block;margin-top:4px"></span><button class="pill" data-do="update" style="margin-top:8px">UPDATE</button></div>
 <div class="warn" id="off" hidden style="margin-top:12px"><b>YOUR CODE IS SWITCHED OFF</b>Handloft Test can't watch any more. Thank you for testing! You can uninstall it.</div>
 </div>
 </div>
@@ -204,7 +204,7 @@ window.ES={
 "YOUR TV":"TU TELE","Pick it once on the phone's Cast screen.":"Elígela una vez en la pantalla de Transmitir del teléfono.",
 "TELL US WHAT YOU THINK":"DINOS QUÉ OPINAS","A few words, sent with a report.":"Unas palabras, enviadas con un reporte.",
 "What worked, what didn't, what you wish it did…":"Qué funcionó, qué no, qué te gustaría que hiciera…","SEND":"ENVIAR","CANCEL":"CANCELAR",
-"NEW VERSION":"VERSIÓN NUEVA","A newer Handloft Test is in your Drive folder. Download it and install it over this one.":"Hay un Handloft Test más nuevo en tu carpeta de Drive. Descárgalo e instálalo encima de este.",
+"NEW VERSION":"VERSIÓN NUEVA","A newer Handloft Test is ready. Tap UPDATE: your code and settings stay.":"Hay un Handloft Test más nuevo. Toca ACTUALIZAR: tu código y tus ajustes se quedan.","UPDATE":"ACTUALIZAR",
 "YOUR CODE IS SWITCHED OFF":"TU CÓDIGO ESTÁ DESACTIVADO","Handloft Test can't watch any more. Thank you for testing! You can uninstall it.":"Handloft Test ya no puede ver tu mano. ¡Gracias por probarlo! Puedes desinstalarlo.",
 "CLEARED":"LISTO","NOW BOARDING":"ABORDANDO","ASLEEP":"DORMIDO","WATCHING":"ATENTO","READY":"LISTO",
 "Hold a fist for 3 seconds to wake it.":"Mantén el puño 3 segundos para despertarlo.","Show your hand to the camera.":"Muestra tu mano a la cámara.","Tap the star to start watching.":"Toca la estrella para empezar.",
@@ -285,6 +285,8 @@ function render(){
 // the app's answer to TELL US WHAT YOU THINK
 function reportDone(ok){ sending=false; repSaid=T(ok?"Thank you!":"Not sent: no internet? Try again later.");
   if(ok){ $("fb").hidden=true; $("fbText").value=""; } read(); setTimeout(function(){repSaid=""; read();},6000); }
+// the app's words while UPDATE downloads and installs (already in the phone's language)
+function updateSaid(t){ $("updSaid").textContent=t; }
 function read(){ try{ if(hl()){ S=JSON.parse(HL.state()); render(); } }catch(e){} }
 read(); setInterval(read,500);
 if(!hl()){ S={cam:true,acc:true,keep:true,boarded:true,running:false}; render(); } // preview outside the app

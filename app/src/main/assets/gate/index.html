@@ -57,7 +57,7 @@ window.ES = {
   "CHECK THE CODE": "REVISAR EL CÓDIGO",   "CHECKING…": "REVISANDO…",
   "That code doesn't exist. Check the letters and try again.": "Ese código no existe. Revisa las letras e inténtalo de nuevo.",
   "This code has been switched off. Ask the person who invited you.": "Este código está desactivado. Pregúntale a la persona que te invitó.",
-  "This code is already in use on two phones.": "Este código ya se usa en dos teléfonos.",
+  "This code is already in use on another phone.": "Este código ya se usa en otro teléfono.",
   "No internet. Connect and try again.": "Sin internet. Conéctate e inténtalo de nuevo."
 };
 </script>
@@ -65,7 +65,7 @@ window.ES = {
 <script>
 var $ = function (id) { return document.getElementById(id); };
 var MSG = { unknown: "That code doesn't exist. Check the letters and try again.", off: "This code has been switched off. Ask the person who invited you.",
-  full: "This code is already in use on two phones.", net: "No internet. Connect and try again." };
+  full: "This code is already in use on another phone.", net: "No internet. Connect and try again." };
 $("check").addEventListener("click", function () {
   var c = $("code").value.trim(); if (c.length < 5) { $("code").focus(); return; }
   $("check").disabled = true; $("check").textContent = T("CHECKING…"); $("msg").hidden = true;

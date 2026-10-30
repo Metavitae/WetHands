@@ -118,6 +118,8 @@ class MainActivity : ComponentActivity() {
         }
         /** REPORTS (tester build): I AGREE / No thanks, now on the boarding pass. No thanks closes the app, nothing sent. */
         @JavascriptInterface fun agree() { Tester.agree(this@MainActivity) }
+        /** UPDATE on NEW VERSION (tester build): download the new Handloft Test and open Android's installer. */
+        @JavascriptInterface fun update() = runOnUiThread { if (BuildConfig.TESTER) Updater.start(this@MainActivity) { say -> web?.evaluateJavascript("updateSaid(" + JSONObject.quote(say) + ")", null) } }
         @JavascriptInterface fun noThanks() = runOnUiThread { finishAffinity() }
         @JavascriptInterface fun toggle() = runOnUiThread {
             val s = HandService.instance ?: return@runOnUiThread
@@ -158,5 +160,6 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         web?.let { w -> w.onResume(); w.visibility = View.INVISIBLE; w.post { w.visibility = View.VISIBLE; w.invalidate() } }
         Tester.maybeDaily(this)
+        Tester.checkLatest(this)
     }
 }

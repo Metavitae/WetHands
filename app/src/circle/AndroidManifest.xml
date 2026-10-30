@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Tester build only: to check the invite code and send the daily report (Tester.kt). Nothing else goes online. -->
+    <!-- Tester build only: to check the invite code and send the daily report (Tester.kt), and to download a newer
+         Handloft Test for the UPDATE button (Updater.kt). Nothing else goes online. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- UPDATE hands the downloaded Handloft Test to Android's own installer; Android still asks the tester every time. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <application>
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.updates"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/updates" />
+        </provider>
+    </application>
 </manifest>
