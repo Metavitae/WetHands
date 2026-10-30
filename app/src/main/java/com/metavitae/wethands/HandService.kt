@@ -92,11 +92,11 @@ class HandService : AccessibilityService(), LifecycleOwner {
         /** The middle of a YouTube video (share of its width / height either side of the centre): one sign there plays or pauses. */
         const val VIDEO_MIDDLE_X = 0.15f
         const val VIDEO_MIDDLE_Y = 0.25f
-        /** A full-screen video lying sideways: next / previous sit 0.11 of its width either side of the centre (8T, Oct 29:
-         *  next at 1463 of 2400), so the middle shrinks to 0.06 and a sign out to 0.18 presses next or previous. */
-        const val WIDE_MIDDLE_X = 0.06f
-        const val WIDE_SKIP_X = 0.11f
-        const val WIDE_SKIP_REACH = 0.18f
+        /** Next / previous sit 88 dp either side of a full-width video's centre, upright and sideways alike (8T, Oct 29: 263 px
+         *  at 3 px/dp both ways). The middle is 0.55 of that either side (pause), out to 1.6 of it presses next or previous. */
+        const val SKIP_DP = 88f
+        const val SKIP_MIDDLE = 0.55f
+        const val SKIP_REACH = 1.6f
         val CLOSE_WORDS = listOf("skip", "omitir", "saltar", "close", "dismiss", "cerrar", "descartar", "no thanks", "no, gracias")
         val CLOSE_MARKS = setOf("x", "×", "✕", "✖")
         val CLOSE_NOT = listOf("caption", "subtítulo", "subtitulo", "closed")
@@ -747,10 +747,12 @@ class HandService : AccessibilityService(), LifecycleOwner {
         // "Skip ad", forward, rewind and the mini player's X could never be tapped (founder, Oct 29: "it gets paused anywhere I clicked").
         if (near == null && youtubeOnScreen()) videoBounds()?.takeIf { it.contains(x.toInt(), y.toInt()) }?.let { v ->
             val dx = x - v.exactCenterX(); val midRow = kotlin.math.abs(y - v.exactCenterY()) <= VIDEO_MIDDLE_Y * v.height()
-            // sideways full screen (founder, Oct 29: next / previous never worked, the old middle covered them)
-            val wide = v.width() > v.height() && v.width() >= screenW * 0.9f
-            if (midRow && kotlin.math.abs(dx) <= (if (wide) WIDE_MIDDLE_X else VIDEO_MIDDLE_X) * v.width()) { videoTap(v); return }
-            if (wide && midRow && kotlin.math.abs(dx) <= WIDE_SKIP_REACH * v.width()) { videoSkip(v, dx > 0); return }
+            // a video as wide as the screen, upright or sideways (founder, Oct 29: next / previous never worked, the old middle
+            // covered them sideways, and upright the second sign came too late or off the button)
+            val wide = v.width() >= screenNow().first * 0.9f
+            val skip = SKIP_DP * resources.displayMetrics.density
+            if (midRow && kotlin.math.abs(dx) <= (if (wide) SKIP_MIDDLE * skip else VIDEO_MIDDLE_X * v.width())) { videoTap(v); return }
+            if (wide && midRow && kotlin.math.abs(dx) <= SKIP_REACH * skip) { videoSkip(v, dx > 0); return }
             videoTouched = android.os.SystemClock.uptimeMillis()   // YouTube's buttons come up (or go) with this touch
         }
         val path = Path().apply { moveTo(x, y) }
@@ -795,7 +797,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
 
     /** Next (right of the middle) or previous video with ONE sign: buttons likely hidden = a touch to show them, then the button. */
     private fun videoSkip(v: android.graphics.Rect, next: Boolean) {
-        val bx = v.exactCenterX() + (if (next) 1 else -1) * WIDE_SKIP_X * v.width(); val by = v.exactCenterY()
+        val bx = v.exactCenterX() + (if (next) 1 else -1) * SKIP_DP * resources.displayMetrics.density; val by = v.exactCenterY()
         val now = android.os.SystemClock.uptimeMillis()
         val showing = videoPausedByUs || now - videoTouched < 2500
         if (showing) tapAt(bx, by) else { tapAt(bx, by); main.postDelayed({ tapAt(bx, by) }, 450) }

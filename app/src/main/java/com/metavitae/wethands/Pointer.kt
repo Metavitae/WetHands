@@ -365,6 +365,9 @@ class Pointer(
     /** Founder's personal signs (his phones only; HandService passes them only when switched on). Held [personalMs] (2 s, founder): action APP:<sign>. */
     private val personal = setOf("HORNS", "BIRD", "VULCAN", "LOOSE")   // held 2 s; LOOSE (Call) is public since Oct 26, the 2 s hold stays
     companion object {
+        /** The steady star after a tap: YouTube keeps its buttons up about 3 s; wiggles under STICK_REACH (share of the screen) don't move it. */
+        const val STICK_MS = 3000L
+        const val STICK_REACH = 0.05f
         /** Pinch closes below PINCH_ON (and the index reaches out past REACH), opens above PINCH_OFF. 0.25 in v0.9: pages were hard. */
         const val PINCH_ON = 0.30f
         const val PINCH_OFF = 0.40f
@@ -399,6 +402,9 @@ class Pointer(
 
     private var x = 0.5f; private var y = 0.5f
     private var hasDot = false
+    /** After a tap the star stays on that spot for [STICK_MS] unless the hand clearly moves away (founder, Oct 29: folding
+     *  the middle finger back after a victory nudged the star off the button before the second tap). */
+    private var stickUntil = 0L; private var stickX = 0f; private var stickY = 0f
     // smoother when slow or still (founder, Oct 27: "the movements were jumpy" on the screen recordings): was 0.6 / 4
     private val fx = OneEuro(minCutoff = 0.35f, beta = 3f); private val fy = OneEuro(minCutoff = 0.35f, beta = 3f)
     private val recent = ArrayDeque<Triple<Long, Float, Float>>()
@@ -576,6 +582,7 @@ class Pointer(
             if (armed && hasDot && now - max(peaceSince, quietUntil) >= holdMs) {
                 armed = false
                 quietUntil = now + quietMs
+                stickUntil = now + STICK_MS; stickX = x; stickY = y
                 return Out(x, y, Look.TAPPED, P(x, y))
             }
             return Out(x, y, if (armed) Look.ARMED else Look.WAITING, null)
@@ -591,6 +598,8 @@ class Pointer(
         if (gesture == "POINT" || gesture == "L") {
             val sx = fx.filter(tip.x, now, gain); val sy = fy.filter(tip.y, now, gain)
             if (!hasDot) { x = sx; y = sy; hasDot = true }
+            // the 7 victories of Oct 29 21:21 on one button spread about 0.04 of the screen: smaller wiggles keep the star put
+            else if (now < stickUntil && hypot(sx - stickX, sy - stickY) < STICK_REACH) { x = stickX; y = stickY }
             // lock help A (Oct 26): the reach boost (up to 4x far away) multiplies the hand's tremble too, so the still zone grows with it
             else if (hypot(sx - x, sy - y) >= deadZone * gain) { x = sx; y = sy }
             recent.addLast(Triple(now, x, y))
