@@ -129,6 +129,13 @@ class HandService : AccessibilityService(), LifecycleOwner {
      * OFF by default (founder, Oct 27: everything worked at 1.5 m without it; the tight square missed opened hands). The test door switches it (FOLLOWZOOM_ON / FOLLOWZOOM_OFF).
      */
     @Volatile var followZoom = false
+    /** SHARP ZOOM ([Zoom], Nov 2): 1280 x 960 camera, far hands read from a square of the sharp picture. Saved setting, OFF by
+     *  default until the founder's far test; the test door switches it (SHARPZOOM_ON / SHARPZOOM_OFF) and restarts the camera. */
+    var sharpZoom: Boolean get() = getSharedPreferences("app", Context.MODE_PRIVATE).getBoolean("sharpZoom", false)
+        set(v) { getSharedPreferences("app", Context.MODE_PRIVATE).edit().putBoolean("sharpZoom", v).apply() }
+    @Volatile private var sharpOn = false
+    @Volatile private var farSq: IntArray? = null
+    @Volatile private var camSize = "?"
     private val crops = java.util.concurrent.ConcurrentHashMap<Long, FloatArray>()
     @Volatile private var handBox: FloatArray? = null
     @Volatile private var handBoxAt = 0L
@@ -328,6 +335,11 @@ class HandService : AccessibilityService(), LifecycleOwner {
             val sign = i.getStringExtra("sign") ?: return
             // "TAP:x,y" (0..1 of the screen): a victory tap there
             if (sign == "FOLLOWZOOM_ON" || sign == "FOLLOWZOOM_OFF") { followZoom = sign.endsWith("ON"); record("follow zoom", "", topApp, if (followZoom) "on" else "off"); return }
+            if (sign == "SHARPZOOM_ON" || sign == "SHARPZOOM_OFF") {
+                sharpZoom = sign.endsWith("ON"); record("sharp zoom", "", topApp, if (sharpZoom) "on" else "off")
+                if (running) { stopTracking(); startTracking() }   // the camera size changes only on a new start
+                return
+            }
             // "HOLE:dx,dy": nudge the paused star onto the camera hole (px), shown again at once
             if (sign.startsWith("HOLE:")) {
                 sign.removePrefix("HOLE:").split(",").mapNotNull { it.trim().toIntOrNull() }.takeIf { it.size == 2 }?.let {
@@ -442,11 +454,12 @@ class HandService : AccessibilityService(), LifecycleOwner {
             provider.unbindAll()
             @Suppress("DEPRECATION")
             val builder = ImageAnalysis.Builder()
-                .setTargetResolution(Size(640, 480))
+                .setTargetResolution(if (sharpZoom) Size(1280, 960) else Size(640, 480))
                 .setTargetRotation(camRot())
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                 .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
             dimLight(builder)
+            sharpOn = sharpZoom; farSq = null; camSize = "?"
             val analysis = builder.build()
             analysis.setAnalyzer(exec) { proxy ->
                 val lmk = landmarker
@@ -461,13 +474,20 @@ class HandService : AccessibilityService(), LifecycleOwner {
                 rawRot = rot
                 light += (brightness(bmp) - light) * if (light == 0f) 1f else 0.1f
                 proxy.close()
-                val upright = if (rot == 0) bmp else Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, Matrix().apply { postRotate(rot.toFloat()) }, false)
-                aspect = upright.width.toFloat() / upright.height
+                if (camSize == "?") camSize = "${bmp.width}x${bmp.height}"
+                val upW = if (rot % 180 == 0) bmp.width else bmp.height; val upH = if (rot % 180 == 0) bmp.height else bmp.width
+                aspect = upW.toFloat() / upH
                 val ts = maxOf(lastTs + 1, SystemClock.uptimeMillis()); lastTs = ts
-                val crop = zoomCrop(upright.width, upright.height, t)
-                val input = if (crop == null) upright else Bitmap.createBitmap(upright, crop[0], crop[1], crop[2], crop[2])
-                if (crop != null) crops[ts] = floatArrayOf(crop[0].toFloat() / upright.width, crop[1].toFloat() / upright.height,
-                    crop[2].toFloat() / upright.width, crop[2].toFloat() / upright.height)
+                val crop = zoomCrop(upW, upH, t)
+                val turn = Matrix().apply { postRotate(rot.toFloat()) }
+                // a square cut straight from the camera picture (sharp when sharp zoom is on), turned upright
+                val input = if (crop != null) Zoom.rawSquare(rot, bmp.width, bmp.height, crop[0], crop[1], crop[2]).let { q ->
+                        Bitmap.createBitmap(bmp, q[0], q[1], q[2], q[2], turn, true) }
+                    // the whole sharp picture shrunk back to 640 x 480 for the tracker, as without sharp zoom
+                    else if (bmp.width > 800) Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, Matrix().apply { postScale(0.5f, 0.5f); postRotate(rot.toFloat()) }, true)
+                    else if (rot == 0) bmp else Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, turn, false)
+                if (crop != null) crops[ts] = floatArrayOf(crop[0].toFloat() / upW, crop[1].toFloat() / upH,
+                    crop[2].toFloat() / upW, crop[2].toFloat() / upH)
                 try { lmk.detectAsync(BitmapImageBuilder(input).build(), ts) } catch (e: Exception) { crops.remove(ts); error("tracker: ${e.message}") }
             }
             imageAnalysis = analysis
@@ -475,7 +495,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
             catch (e: Exception) { error("camera: ${e.message}") }
         }, mainExecutor)
         Log.i(TAG, "tracking started, screen ${screenW}x$screenH")
-        record("start", "", "", "${Build.MODEL} ${screenW}x$screenH v${packageManager.getPackageInfo(packageName, 0).versionName}, follow zoom ${if (followZoom) "on" else "off"}")
+        record("start", "", "", "${Build.MODEL} ${screenW}x$screenH v${packageManager.getPackageInfo(packageName, 0).versionName}, follow zoom ${if (followZoom) "on" else "off"}, sharp zoom ${if (sharpZoom) "on" else "off"}")
         StarWidget.refresh(this)
     }
 
@@ -498,7 +518,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         showHandView(false)
         @Suppress("DEPRECATION") stopForeground(true)
         Log.i(TAG, "tracking stopped: $frames frames, $handFrames with a hand, $taps taps, $buttons back/home")
-        record("stop", "", "", "$frames pictures, $rested rested, $handFrames with a hand, $tooClose too close, $taps taps, $buttons back/home, star $starFps fps while moving, $zoomFrames zoomed")
+        record("stop", "", "", "$frames pictures, $rested rested, $handFrames with a hand, $tooClose too close, $taps taps, $buttons back/home, star $starFps fps while moving, $zoomFrames zoomed, camera $camSize")
         StarWidget.refresh(this)
     }
 
@@ -575,9 +595,14 @@ class HandService : AccessibilityService(), LifecycleOwner {
 
     /** The square to read around the followed hand (pixels: left, top, side), or null for the whole picture. */
     private fun zoomCrop(w: Int, h: Int, now: Long): IntArray? {
-        if (!followZoom) return null
+        if (!followZoom && !sharpOn) return null
         frameNo++
         val b = handBox ?: return null
+        // sharp zoom: the whole picture every 10th (other hands, the wake fist), far hands only, a wide square that stays put
+        if (!followZoom) {
+            if (now - handBoxAt > 500 || cropMissed || frameNo % 10 == 0) { farSq = null; return null }
+            return Zoom.farSquare(w, h, b, farSq).also { farSq = it }
+        }
         if (now - handBoxAt > 500 || cropMissed || frameNo % 5 == 0) return null
         val short = minOf(w, h)
         val side = (maxOf((b[2] - b[0]) * w, (b[3] - b[1]) * h) * 2.4f).coerceAtLeast(0.2f * short).toInt()
