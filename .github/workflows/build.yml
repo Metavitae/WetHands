@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -29,15 +32,12 @@ jobs:
       - name: Build APK
         run: gradle assembleDebug --no-daemon
 
-      # two apps (Oct 28): the founder's own Handloft, and Handloft Test for the VIP Circle testers
-      - name: Upload APK (founder)
-        uses: actions/upload-artifact@v4
-        with:
-          name: wethands-apk
-          path: app/build/outputs/apk/founder/debug/app-founder-debug.apk
-
-      - name: Upload APK (tester)
-        uses: actions/upload-artifact@v4
-        with:
-          name: handloft-test-apk
-          path: app/build/outputs/apk/circle/debug/app-circle-debug.apk
+      # two apps (Oct 28): the founder's own Handloft, and Handloft Test for the VIP Circle testers.
+      # Nov 20: the account's artifact storage is full, so both APKs go out as a release on this private repo (like Eyes Lab).
+      - name: Publish APKs as a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/founder/debug/app-founder-debug.apk Handloft-${{ github.run_number }}.apk
+          cp app/build/outputs/apk/circle/debug/app-circle-debug.apk Handloft-Test-${{ github.run_number }}.apk
+          gh release create build-${{ github.run_number }} Handloft-${{ github.run_number }}.apk Handloft-Test-${{ github.run_number }}.apk --title "Build ${{ github.run_number }}" --notes "${{ github.sha }}"
