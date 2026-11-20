@@ -16,6 +16,9 @@ class StartActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val s = HandService.instance
+        // Nov 20: Accessibility was switched off -> switch it back on and start watching as soon as the service connects
+        if (s == null && checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED && SelfOn.ensure(this)) {
+            HandService.startWhenConnected = true; finishAndRemoveTask(); return }
         // From the widget: a tap while watching pauses.
         if (intent.getBooleanExtra(TOGGLE, false) && s?.running == true) s.stopTracking()
         else if (s != null && checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) s.startTracking()

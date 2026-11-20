@@ -164,6 +164,7 @@ class MainActivity : ComponentActivity() {
      */
     override fun onResume() {
         super.onResume()
+        SelfOn.ensure(this)   // Nov 20: opening Handloft puts its Accessibility back on (only after the one-time adb grant)
         web?.let { w -> w.onResume(); w.visibility = View.INVISIBLE; w.post { w.visibility = View.VISIBLE; w.invalidate() } }
         Tester.maybeDaily(this)
         Tester.checkLatest(this)

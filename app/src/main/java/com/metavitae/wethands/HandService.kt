@@ -106,6 +106,8 @@ class HandService : AccessibilityService(), LifecycleOwner {
         const val IDLE_AFTER_MS = 3000L
         const val IDLE_GAP_MS = 100L
         @Volatile var instance: HandService? = null
+        /** set by [SelfOn] when it switched Accessibility back on from the widget/quick button: start watching once connected */
+        @Volatile var startWhenConnected = false
     }
 
     private val registry = LifecycleRegistry(this)
@@ -361,6 +363,8 @@ class HandService : AccessibilityService(), LifecycleOwner {
         caster.start()
         sounds.prepare()
         Log.i(TAG, "service connected")
+        if (startWhenConnected) { startWhenConnected = false
+            if (checkSelfPermission(android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED) main.post { startTracking() } }
     }
 
     override fun onAccessibilityEvent(e: AccessibilityEvent?) {
