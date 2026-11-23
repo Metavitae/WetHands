@@ -67,23 +67,32 @@ class FaceSigns(private val log: (kind: String, text: String) -> Unit) {
         const val WINK_MS = 150L; const val SQUINT_MS = 300L; const val LATE_MS = 120L; const val LONGEST_MS = 1500L
         /** No wink while the head leans more than this from straight, or for TILT_GUARD_MS after (a tilted head makes one eye look smaller). */
         const val LEAN_DEG = 7f; const val TILT_GUARD_MS = 1000L
-        const val TILT_DEG = 10f; const val TILT_HOLD_MS = 350L; const val TILT_REPEAT_MS = 1200L
+        /** TILT AND COME BACK (founder, Nov 23: "it gets triggered just by me tilting my head"; 8T 13:16-13:20 ~20 tilts at
+         *  13-16°). A scroll = out past FLICK_DEG from where the head was resting, fast (within FAST_MS of leaving it), and
+         *  back within BACK_DEG of it inside BACK_MS. Leaning and staying leaned does nothing; after ADOPT_MS a held lean
+         *  becomes the new resting head. */
+        const val NEAR_DEG = 4f; const val FLICK_DEG = 15f; const val BACK_DEG = 6f
+        const val FAST_MS = 500L; const val BACK_MS = 1000L; const val ADOPT_MS = 1500L
+        const val FLICK_GAP_MS = 600L; const val AFTER_WINK_MS = 700L
         const val WINK_GAP_MS = 700L
         /** The aim of a wink = where the star was this long before the eye started closing (Eyes Lab build 15). */
         const val AIM_BEFORE_MS = 100L
     }
 
     private var baseL = 0f; private var baseR = 0f
-    private var roll0 = 0f
+    /** where the head has been resting (roll, degrees); NaN until the first face */
+    private var rest = Float.NaN
+    private var nearAt = 0L                // last moment the head was near its resting roll
+    private var outDir = 0; private var outAt = 0L; private var peak = 0f
+    private var lastFlick = 0L; private var eyeAt = 0L; private var slowLogged = false
     private var tiltAt = 0L
     private var winkOn = false; private var winkFired = false; private var winkT0 = 0L; private var squint = false
     private var winkAim: P? = null; private var winkEye = ""; private var minL = 9f; private var minR = 9f
     private var lastWink = 0L
-    private var side = 0; private var sideSince = 0L; private var lastTilt = 0L
     private var blockLogged = false
     var readings = 0; private set
 
-    fun reset() { winkOn = false; side = 0; tiltAt = 0L }
+    fun reset() { winkOn = false; outDir = 0; tiltAt = 0L; rest = Float.NaN }
 
     /**
      * [pointing] = the hand in charge is pointing now (winks need it, at the start and when they fire), [handUp] = a hand
@@ -107,9 +116,11 @@ class FaceSigns(private val log: (kind: String, text: String) -> Unit) {
             shutL && shutR -> "shut"
             else -> "open"
         }
-        // the straight head, learned slowly from small rolls only, never more than 10 degrees from level
-        val d = r.roll - roll0
-        if (abs(d) < 5f) roll0 = (roll0 + d * 0.03f).coerceIn(-10f, 10f)
+        // the resting head follows small moves; a lean held past ADOPT_MS becomes the new resting head
+        if (rest.isNaN()) { rest = r.roll; nearAt = now }
+        var d = r.roll - rest
+        if (abs(d) < NEAR_DEG) { rest += d * 0.2f; nearAt = now; d = r.roll - rest }
+        else if (now - nearAt > ADOPT_MS) { rest = r.roll; nearAt = now; d = 0f; outDir = 0 }
         if (abs(d) > LEAN_DEG) tiltAt = now
         val leaning = tiltAt > 0 && now - tiltAt < TILT_GUARD_MS
         var out: Ev? = null
@@ -130,6 +141,7 @@ class FaceSigns(private val log: (kind: String, text: String) -> Unit) {
                 if (squint) ", other eye squinting" else "", minL, minR))
             out = Ev.Wink(aim)
         }
+        if (st == "wink" || st == "squint") eyeAt = now
         if (st == "wink" || st == "squint") {
             if (!winkOn) {
                 winkOn = true; winkFired = false; winkT0 = now; squint = st == "squint"; minL = rl; minR = rr
@@ -146,14 +158,27 @@ class FaceSigns(private val log: (kind: String, text: String) -> Unit) {
             else if (!winkFired && winkAim != null) log("wink dropped", "$dur ms, lids L %.2f R %.2f".format(Locale.US, minL, minR))
         }
 
-        // ---- TILT ---- (Eyes Lab: roll up = the person's LEFT, in the upright camera picture)
-        val s = if (d > TILT_DEG) -1 else if (d < -TILT_DEG) 1 else 0
-        if (s != side) { side = s; sideSince = now; lastTilt = 0L }
-        if (side != 0 && handUp && !winkOn && now - sideSince > TILT_HOLD_MS && now - lastTilt > TILT_REPEAT_MS && out == null) {
-            lastTilt = now
-            val dir = if (side < 0) "LEFT" else "RIGHT"
-            log("tilt", "${dir.lowercase()}, %.0f° from straight (straight = %.0f°)".format(Locale.US, d, roll0))
-            out = Ev.Tilt(dir)
+        // ---- TILT AND COME BACK ---- (Eyes Lab: roll up = the person's LEFT, in the upright camera picture)
+        if (outDir == 0 && abs(d) >= FLICK_DEG) {
+            if (now - nearAt <= FAST_MS) { outDir = if (d > 0) 1 else -1; outAt = now; peak = abs(d); slowLogged = false }
+            else if (!slowLogged) { slowLogged = true; log("tilt ignored", "slow lean %.0f° (took %d ms)".format(Locale.US, d, now - nearAt)) }
+        } else if (outDir != 0) {
+            peak = maxOf(peak, abs(d))
+            if (abs(d) <= BACK_DEG) {
+                val took = now - outAt; outDir.also { outDir = 0 }.let { od ->
+                val dir = if (od > 0) "LEFT" else "RIGHT"
+                when {
+                    took > BACK_MS -> log("tilt ignored", "${dir.lowercase()}, came back after %.1f s".format(Locale.US, took / 1000f))
+                    !handUp -> log("tilt ignored", "${dir.lowercase()}, no hand up")
+                    winkOn || now - eyeAt < AFTER_WINK_MS -> log("tilt ignored", "${dir.lowercase()}, right after a wink")
+                    now - lastFlick < FLICK_GAP_MS || out != null -> {}
+                    else -> { lastFlick = now
+                        log("tilt", "${dir.lowercase()}, out %.0f° and back in %.1f s".format(Locale.US, peak, took / 1000f))
+                        out = Ev.Tilt(dir) }
+                } }
+            } else if (now - outAt > BACK_MS) {
+                log("tilt ignored", "held %.0f°, not a tilt-and-back".format(Locale.US, d)); outDir = 0; slowLogged = true; nearAt = minOf(nearAt, now - ADOPT_MS + 300)
+            }
         }
         return out
     }
