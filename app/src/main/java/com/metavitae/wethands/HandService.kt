@@ -164,6 +164,16 @@ class HandService : AccessibilityService(), LifecycleOwner {
     private var followed: P? = null
     private var followedAt = 0L
     private val pointer = Pointer()
+    // FACE SIGNS (Nov 23): the face is read on its own thread, only while the hand in charge is up; never a picture queue
+    private val faceExec = Executors.newSingleThreadExecutor()
+    private var face: Face? = null
+    @Volatile private var faceBusy = false
+    private val faceSigns = FaceSigns { kind, text -> main.post { record(kind, "", topApp, text) } }
+    @Volatile private var handUpAt = 0L
+    @Volatile private var pointingAt = 0L
+    private val starHist = ArrayDeque<Triple<Long, Float, Float>>()
+    private fun starAt(t: Long): P? = synchronized(starHist) {
+        starHist.lastOrNull { it.first <= t }?.let { P(it.second, it.third) } ?: starHist.firstOrNull()?.let { P(it.second, it.third) } }
     private var dot: StarView? = null
     private var handView: HandView? = null
     var screenW = 1; private set
@@ -493,6 +503,13 @@ class HandService : AccessibilityService(), LifecycleOwner {
                 if (crop != null) crops[ts] = floatArrayOf(crop[0].toFloat() / upW, crop[1].toFloat() / upH,
                     crop[2].toFloat() / upW, crop[2].toFloat() / upH)
                 try { lmk.detectAsync(BitmapImageBuilder(input).build(), ts) } catch (e: Exception) { crops.remove(ts); error("tracker: ${e.message}") }
+                // FACE SIGNS: only while the hand in charge is up and the star awake (no hand = no face reading at all)
+                if (!faceBusy && t - handUpAt < 400 && !pointer.asleep) {
+                    val full = if (crop == null) input else if (bmp.width > 800) Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height,
+                        Matrix().apply { postScale(0.5f, 0.5f); postRotate(rot.toFloat()) }, true) else Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, turn, false)
+                    faceBusy = true
+                    faceExec.execute { try { readFace(full, ts) } catch (e: Exception) { error("face: ${e.message}") } finally { faceBusy = false } }
+                }
             }
             imageAnalysis = analysis
             try { camera = provider.bindToLifecycle(this, CameraSelector.DEFAULT_FRONT_CAMERA, analysis); meterAt = null }
@@ -510,6 +527,8 @@ class HandService : AccessibilityService(), LifecycleOwner {
         registry.currentState = Lifecycle.State.CREATED // releases the camera
         runCatching { ProcessCameraProvider.getInstance(this).get().unbindAll() }
         exec.execute { landmarker?.close(); landmarker = null }
+        faceExec.execute { face?.close(); face = null; faceSigns.reset() }
+        synchronized(starHist) { starHist.clear() }
         main.removeCallbacks(starStats)
         Tester.maybeDaily(this)
         if (ownSum[3] > 0) flushShape("hand in charge left", ownSum)
@@ -624,6 +643,27 @@ class HandService : AccessibilityService(), LifecycleOwner {
         if (s <= 1e-3f) return 0f
         val cm = when (Build.MODEL) { "2312FPCA6G" -> 9.2f / s - 2f; "KB2007" -> 11.6f / s - 5f; else -> 10f / s }
         return cm.coerceIn(5f, 500f)
+    }
+
+    /** One face reading on the face thread; a wink or a tilt is done on the main thread like any hand sign. */
+    private fun readFace(img: Bitmap, ts: Long) {
+        if (!running) return
+        val f = face ?: Face(this).also { face = it; main.post { record("face reader", "", "", "ready (${it.engine})") } }
+        val r = f.read(img, ts) ?: return
+        val now = SystemClock.uptimeMillis()
+        val ev = faceSigns.frame(r, now, pointing = now - pointingAt < 300, handUp = now - handUpAt < 400, starAt = ::starAt) ?: return
+        main.post {
+            if (!running || pointer.asleep) return@post
+            val tapAt = (ev as? FaceSigns.Ev.Wink)?.at
+            // a tilt RIGHT moves the page on (like a finger swiping up), LEFT goes back (Eyes Lab build 15: right = down the list)
+            val dir = (ev as? FaceSigns.Ev.Tilt)?.dir
+            testSink?.let { sink ->
+                sink(TestPlan.Seen(now, starAt(now), if (tapAt != null) "WINK" else "TILT_$dir", tapAt))
+                return@post
+            }
+            if (tapAt != null) { dot?.show(Pointer.Out(tapAt.x, tapAt.y, Pointer.Look.TAPPED, tapAt)); tap(tapAt, "wink") }
+            else page(if (dir == "RIGHT") "UP" else "DOWN")
+        }
     }
 
     private fun makeLandmarker(): HandLandmarker {
@@ -752,6 +792,11 @@ class HandService : AccessibilityService(), LifecycleOwner {
         lm?.let { main.post { meter(it[9], now) } } ?: if (now - followedAt > 3000 && meterAt != null) main.post { meter(null, now) } else Unit
         var out = pointer.frame(g, lm?.let { Gestures.toScreen(toDisp(it[8]), gain = gain) }, now, pin, lm?.get(9)?.y, lm?.let { Gestures.handSize(it) } ?: 0f, gain)
         if (out.action == "ZOOM") out = out.copy(action = if (zoomNextBig()) "ZOOM_BIG" else "ZOOM_SMALL")
+        // FACE SIGNS: a raised hand (arm up, any sign but a pinch drag) lets the face be read; pointing lets a wink tap
+        if (lm != null && lastArm <= Gestures.ARM_MAX_DEG && !pointer.dragging) handUpAt = now
+        if (g == "POINT") pointingAt = now
+        if (out.look != Pointer.Look.HIDDEN && out.look != Pointer.Look.ASLEEP) synchronized(starHist) {
+            starHist.addLast(Triple(now, out.x, out.y)); while (starHist.size > 40) starHist.removeFirst() }
         handView?.set(seen, if (seen == null) "no hand" else (g ?: "ignored") + (if (lm != null) "  V %.0f°".format(Locale.US, Gestures.spread(lm, aspect)) else "") +
             (if (lm != null && (g == "OPEN" || g == "VULCAN")) Gestures.gaps(lm, aspect).let { "  %.0f/%.0f/%.0f".format(Locale.US, it.first, it.second, it.third) } else "") +
             "  x%.1f".format(Locale.US, gain) + if (pointer.asleep) "  zz" else "")
@@ -775,7 +820,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         }
     }
 
-    private fun tap(p: P) {
+    private fun tap(p: P, how: String = "V") {
         var x = (p.x * screenW).coerceIn(1f, screenW - 1f)
         var y = (p.y * screenH).coerceIn(1f, screenH - 1f)
         // a small Skip / Close / X button right beside the star takes the tap (founder, Oct 29: skipping ads and closing
@@ -796,11 +841,11 @@ class HandService : AccessibilityService(), LifecycleOwner {
         }
         val path = Path().apply { moveTo(x, y) }
         val app = topApp
-        val v = "%.0f°".format(Locale.US, lastSpread) + (near?.let { ", on the button \"${it.first}\"" } ?: "")
+        val v = (if (how == "V") "V %.0f°".format(Locale.US, lastSpread) else "by $how") + (near?.let { ", on the button \"${it.first}\"" } ?: "")
         dispatchGesture(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path, 0, 60)).build(),
             object : AccessibilityService.GestureResultCallback() {
-                override fun onCompleted(g: GestureDescription?) { record("tap", "${x.toInt()},${y.toInt()}", app, "done, V $v") }
-                override fun onCancelled(g: GestureDescription?) { record("tap", "${x.toInt()},${y.toInt()}", app, "CANCELLED, V $v") }
+                override fun onCompleted(g: GestureDescription?) { record("tap", "${x.toInt()},${y.toInt()}", app, "done, $v") }
+                override fun onCancelled(g: GestureDescription?) { record("tap", "${x.toInt()},${y.toInt()}", app, "CANCELLED, $v") }
             }, null)
         taps++
         sounds.play(Sounds.S.TAP)

@@ -178,6 +178,15 @@ h2::after{content:"";flex:1;height:1px;background:var(--navy);opacity:.35}
 .list li::before{content:counter(s);width:24px;height:24px;border-radius:50%;border:1.5px solid var(--navy);display:flex;align-items:center;justify-content:center;font-size:12px}
 .list b{font-weight:500}
 footer{text-align:center;font-size:10.5px;letter-spacing:.24em;margin-top:26px;opacity:.75}
+/* FACE SIGNS (Nov 23): the wink presses like the V, the tilt turns the face and scrolls a little list */
+#s15 .pop{transform:rotateX(calc(-68deg + var(--p) * 22deg)) scale(calc(1 + var(--p) * .06))}
+#s15 .ripple{position:absolute;left:50%;top:9px;width:20px;height:20px;margin:-10px;border-radius:50%;border:3px solid var(--orange);opacity:0;transform:translateZ(4px)}
+#s15.hit .ripple{animation:rip .8s ease-out}
+#s15.hit .pstar{filter:drop-shadow(0 0 8px var(--orange))}
+#s15 .pop img,#s16 .pop img{height:80%}
+#s16 .pop img{transform:rotate(calc((var(--p) - .5) * 40deg));transform-origin:50% 70%}
+#s16 .mini{position:absolute;right:10px;top:22px;width:46px;height:70px;overflow:hidden;border:1.5px solid var(--navy);border-radius:3px;background:#fff;transform:translateZ(2px)}
+#s16 .mini b{display:block;height:9px;margin:5px 5px 0;background:var(--pale);border-radius:2px;transform:translateY(calc((var(--p) - .5) * -60px))}
 @media (prefers-reduced-motion:reduce){.pop,.shadow{transition:none}#s2.hit .ripple{animation:none}}
 .board{border:0;font:inherit;font-size:14px;letter-spacing:.2em;color:#fff;background:var(--navy);border-radius:28px;padding:14px 26px;box-shadow:0 4px 10px rgba(11,42,74,.3)}
 </style>
@@ -342,6 +351,32 @@ footer{text-align:center;font-size:10.5px;letter-spacing:.24em;margin-top:26px;o
 
 <div class="note"><b>AT REST</b>A quick fist does nothing. Rest your hand any time; the star waits for you.</div>
 
+<h2>TWO FACE SIGNS</h2>
+<div class="note"><b>HAND UP</b>Face signs work only while your hand is up. With no hand in view, blinks and head movements do nothing.</div>
+
+<section class="spread" id="s15">
+  <div class="scene"><div class="page">
+    <div class="port" style="background:#2F5A80"><div class="blk" style="left:18%;top:10%;width:64%;height:50%;border-radius:50%;background:var(--mustard)"></div><div class="grid"></div></div>
+    <div class="mover"><div class="shadow"></div><div class="pop"><img src="img/wink.webp" alt="A face winking one eye"><svg class="pstar" viewBox="0 0 400 400" aria-hidden="true"></svg><span class="ripple"></span><div class="tab"></div></div></div>
+  </div></div>
+  <div class="mech"><button class="push" aria-label="Press to wink and tap">WINK</button></div>
+  <div class="words"><div><div class="nick"><span class="num">13</span>WINK</div>
+    <div class="what">Point so the star sits on what you want, then wink one eye. It taps right under the star, like the V.</div>
+    <div class="does">An ordinary blink with both eyes does nothing. Keep pointing while you wink.</div></div><span class="pill">WINK 0.2 S</span></div>
+</section>
+
+<section class="spread" id="s16">
+  <div class="scene"><div class="page">
+    <div class="port" style="background:#245F66"><div class="blk" style="left:-6%;top:60%;width:112%;height:50%;background:var(--sky);opacity:.45"></div><div class="grid"></div></div>
+    <div class="mini" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div>
+    <div class="mover"><div class="shadow"></div><div class="pop"><img src="img/face.webp" alt="A face tilted toward one shoulder"><div class="tab"></div></div></div>
+  </div></div>
+  <div class="mech"><span class="hint">LEFT</span><div class="track x"><button class="knob" role="slider" aria-label="Tilt the head left or right" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">TILT</button></div><span class="hint">RIGHT</span></div>
+  <div class="words"><div><div class="nick"><span class="num">14</span>TILT</div>
+    <div class="what">With your hand up, tilt your head toward your right shoulder and hold it: the page scrolls down. Toward your left: back up.</div>
+    <div class="does">Keep holding the tilt and it keeps scrolling. Head straight again to stop.</div></div><span class="pill">HOLD 0.4 S</span></div>
+</section>
+
 <h2>THE HAND IN CHARGE</h2>
 
 <section class="spread" id="s13">
@@ -351,7 +386,7 @@ footer{text-align:center;font-size:10.5px;letter-spacing:.24em;margin-top:26px;o
     <div class="mover"><div class="shadow"></div><div class="pop"><img src="img/point.webp" alt="Your raised hand, the star just above its fingertip"><svg class="pstar" viewBox="0 0 400 400" aria-hidden="true"></svg><div class="tab"></div></div></div>
   </div></div>
   <div class="mech"><span class="hint">PULL</span><div class="track x"><button class="knob" role="slider" aria-label="Bring another hand in" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">HAND</button></div></div>
-  <div class="words"><div><div class="nick"><span class="num">13</span>YOUR HAND</div>
+  <div class="words"><div><div class="nick"><span class="num">15</span>YOUR HAND</div>
     <div class="what">Hold up the hand you want to use. Handloft remembers it as the hand in charge. Other hands in view are ignored while yours is there.</div>
     <div class="does">If your hand leaves for a moment (about 1.5 seconds), a clear sign from another hand takes over. Find YOUR HAND on the Home screen.</div></div></div>
 </section>
@@ -366,7 +401,7 @@ footer{text-align:center;font-size:10.5px;letter-spacing:.24em;margin-top:26px;o
       <svg class="pstar" viewBox="0 0 400 400" aria-hidden="true"></svg><div class="tab"></div></div></div>
   </div></div>
   <div class="mech"><span class="hint">PULL</span><div class="track x"><button class="knob" role="slider" aria-label="Swap the star to the other hand" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">SWAP</button></div></div>
-  <div class="words"><div><div class="nick"><span class="num">14</span>SWAP HANDS</div>
+  <div class="words"><div><div class="nick"><span class="num">16</span>SWAP HANDS</div>
     <div class="sub">Left to right, or right to left</div>
     <div class="what">Want to use your other hand? Choose it on Home, under YOUR HAND. Only that hand steers; the other one can rest.</div></div></div>
 </section>
@@ -391,7 +426,14 @@ window.ES={
 "PULL":"JALA","TAB":"JALA","PUSH":"APRIETA","PULL UP":"JALA ARRIBA","TO TURN":"PARA PASAR","UP":"SUBE","LEVER":"PALANCA","FLY":"VUELA","HOME":"INICIO",
 "SLIDE":"DESLIZA","TV":"TELE","NIGHT":"NOCHE","FOR NIGHT":"PARA DORMIR","VOL":"VOL","FOR LOUDER":"MÁS FUERTE","VOLUME":"VOLUMEN",
 "HITCHHIKER":"AVENTÓN","THUMB":"PULGAR","RIDE":"VIAJE","WINDOW SEAT":"VENTANILLA","ZOOM":"ZOOM","CABIN ANNOUNCEMENT":"ANUNCIO EN CABINA","TALK":"HABLA","MIC":"MIC",
-"CALL":"LLAMADA","RING":"TIMBRE","HAND":"MANO","SWAP":"CAMBIA",
+"CALL":"LLAMADA","RING":"TIMBRE","TWO FACE SIGNS":"DOS GESTOS DE LA CARA","HAND UP":"MANO ARRIBA",
+"Face signs work only while your hand is up. With no hand in view, blinks and head movements do nothing.":"Los gestos de la cara solo funcionan mientras tu mano está arriba. Sin mano a la vista, parpadear o mover la cabeza no hace nada.",
+"WINK":"GUIÑO","TILT":"INCLINA","LEFT":"IZQUIERDA","RIGHT":"DERECHA","WINK 0.2 S":"GUIÑA 0.2 S","HOLD 0.4 S":"MANTÉN 0.4 S",
+"Point so the star sits on what you want, then wink one eye. It taps right under the star, like the V.":"Apunta para que la estrella quede sobre lo que quieres y guiña un ojo. Pica justo debajo de la estrella, como la V.",
+"An ordinary blink with both eyes does nothing. Keep pointing while you wink.":"Parpadear con los dos ojos no hace nada. Sigue apuntando mientras guiñas.",
+"With your hand up, tilt your head toward your right shoulder and hold it: the page scrolls down. Toward your left: back up.":"Con la mano arriba, inclina la cabeza hacia tu hombro derecho y sostenla: la página baja. Hacia tu izquierdo: sube.",
+"Keep holding the tilt and it keeps scrolling. Head straight again to stop.":"Si sostienes la inclinación, sigue bajando. Endereza la cabeza para parar.",
+"A face winking one eye":"Una cara guiñando un ojo","A face tilted toward one shoulder":"Una cara inclinada hacia un hombro","HAND":"MANO","SWAP":"CAMBIA",
 "NAVIGATE":"APUNTAR","Point with your index finger.":"Apunta con tu dedo índice.","The star follows your fingertip wherever you go.":"La estrella sigue la punta de tu dedo a donde vayas.",
 "OPEN":"PICAR","The click on anything. Make the victory sign, fingers clearly apart, and hold it a moment.":"El clic en cualquier cosa. Haz la V, con los dedos bien separados, y mantenla un momento.",
 "A tap, right under the centre of the star. Fingers held together, as with a cigarette, do nothing.":"Un toque, justo debajo del centro de la estrella. Los dedos juntos, como con un cigarro, no hacen nada.",
@@ -464,7 +506,7 @@ function drag(el,sp,fn){
 }
 document.querySelectorAll(".spread").forEach(function(sp){
   var tr=sp.querySelector(".track"), lev=sp.querySelector(".lever"), dial=sp.querySelector(".dial"), push=sp.querySelector(".push");
-  setP(sp,sp.id==="s1"?.5:0);
+  setP(sp,sp.id==="s1"||sp.id==="s16"?.5:0);
   if(tr){var y=tr.classList.contains("y"), knob=tr.querySelector(".knob");
     drag(knob,sp,function(e){var b=tr.getBoundingClientRect(); return y?1-(e.clientY-b.top-17)/(b.height-34):(e.clientX-b.left-29)/(b.width-58);});}
   if(lev) drag(lev,sp,function(e){var b=lev.getBoundingClientRect(); var a=Math.atan2(e.clientX-(b.left+b.width/2),(b.bottom-10)-e.clientY)*180/Math.PI; return (a+40)/80;});

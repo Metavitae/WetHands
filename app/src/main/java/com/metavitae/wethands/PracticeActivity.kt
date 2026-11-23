@@ -27,7 +27,7 @@ class PracticeActivity : ComponentActivity() {
         /** Lessons passed, by id. */
         fun done(c: Context): Set<String> = prefs(c).getStringSet("done", emptySet()) ?: emptySet()
         const val BASICS = 7
-        const val ALL = 13
+        const val ALL = 15
     }
 
     private lateinit var web: WebView
