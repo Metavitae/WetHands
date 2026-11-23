@@ -89,7 +89,7 @@ class FaceSigns(private val log: (kind: String, text: String) -> Unit) {
      * [pointing] = the hand in charge is pointing now (winks need it, at the start and when they fire), [handUp] = a hand
      * is up (tilts need it). [starAt] gives where the star was at a moment, for the wink's aim.
      */
-    fun frame(r: Reading, now: Long, pointing: Boolean, handUp: Boolean, starAt: (Long) -> P?): Ev? {
+    fun frame(r: Face.Reading, now: Long, pointing: Boolean, handUp: Boolean, starAt: (Long) -> P?): Ev? {
         readings++
         // the open eyes, learned while both look open (the model's blink scores low, the two lids alike)
         if (r.bL < 0.35f && r.bR < 0.35f) {
