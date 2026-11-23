@@ -5,6 +5,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.provider.Settings
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 
 /**
@@ -14,6 +16,7 @@ import android.util.Log
  */
 object SelfOn {
     private const val TAG = "SelfOn"
+    @Volatile private var busyUntil = 0L
 
     private fun meShort(c: Context) = ComponentName(c, HandService::class.java).flattenToShortString()
 
@@ -22,6 +25,8 @@ object SelfOn {
     /** true when Handloft was off and has just been switched back on (the service connects a moment later). */
     fun ensure(c: Context): Boolean {
         if (HandService.instance != null || !allowed(c)) return false
+        if (System.currentTimeMillis() < busyUntil) return true   // a switch-on is already under way (don't take it off again)
+        busyUntil = System.currentTimeMillis() + 3000
         return runCatching {
             val me = ComponentName(c, HandService::class.java).flattenToString()
             val cr = c.contentResolver
@@ -31,9 +36,18 @@ object SelfOn {
             // Nov 22: when Handloft's process dies while on, Android marks it "crashed" and never reconnects it, even though it is
             // still on the list (POCO showed Enabled + Crashed, Bound empty). Taking it off the list and putting it back clears that
             // mark — the same as switching it off and on in Settings. Proven by adb on the POCO before this change.
-            if (others.size != items.size) Settings.Secure.putString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, others.joinToString(":"))
-            Settings.Secure.putString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, (others + me).joinToString(":"))
-            Settings.Secure.putInt(cr, Settings.Secure.ACCESSIBILITY_ENABLED, 1)
+            // 0.79 on the POCO: off and on in the same instant did nothing (Android only saw the final list, same as before).
+            // A 0.3 s gap worked by adb, so wait 0.6 s before putting Handloft back.
+            val on = Runnable {
+                runCatching {
+                    Settings.Secure.putString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, (others + me).joinToString(":"))
+                    Settings.Secure.putInt(cr, Settings.Secure.ACCESSIBILITY_ENABLED, 1)
+                }.onFailure { Log.w(TAG, "could not switch accessibility on: $it") }
+            }
+            if (others.size != items.size) {
+                Settings.Secure.putString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, others.joinToString(":"))
+                Handler(Looper.getMainLooper()).postDelayed(on, 600)
+            } else on.run()
             Log.i(TAG, "accessibility switched back on")
             true
         }.getOrElse { Log.w(TAG, "could not switch accessibility on: $it"); false }
