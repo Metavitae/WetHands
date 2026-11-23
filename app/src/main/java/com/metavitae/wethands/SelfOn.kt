@@ -15,6 +15,8 @@ import android.util.Log
 object SelfOn {
     private const val TAG = "SelfOn"
 
+    private fun meShort(c: Context) = ComponentName(c, HandService::class.java).flattenToShortString()
+
     fun allowed(c: Context) = c.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
 
     /** true when Handloft was off and has just been switched back on (the service connects a moment later). */
@@ -25,7 +27,12 @@ object SelfOn {
             val cr = c.contentResolver
             val list = Settings.Secure.getString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
             val items = list.split(':').filter { it.isNotBlank() }
-            if (items.none { it.equals(me, ignoreCase = true) }) Settings.Secure.putString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, (items + me).joinToString(":"))
+            val others = items.filterNot { it.equals(me, ignoreCase = true) || it.equals(meShort(c), ignoreCase = true) }
+            // Nov 22: when Handloft's process dies while on, Android marks it "crashed" and never reconnects it, even though it is
+            // still on the list (POCO showed Enabled + Crashed, Bound empty). Taking it off the list and putting it back clears that
+            // mark — the same as switching it off and on in Settings. Proven by adb on the POCO before this change.
+            if (others.size != items.size) Settings.Secure.putString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, others.joinToString(":"))
+            Settings.Secure.putString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, (others + me).joinToString(":"))
             Settings.Secure.putInt(cr, Settings.Secure.ACCESSIBILITY_ENABLED, 1)
             Log.i(TAG, "accessibility switched back on")
             true
