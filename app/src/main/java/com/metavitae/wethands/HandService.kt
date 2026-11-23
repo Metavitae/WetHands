@@ -645,7 +645,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         return cm.coerceIn(5f, 500f)
     }
 
-    /** One face reading on the face thread; a wink or a tilt is done on the main thread like any hand sign. */
+    /** One face reading on the face thread; a wink is done on the main thread like any hand sign. */
     private fun readFace(img: Bitmap, ts: Long) {
         if (!running) return
         val f = face ?: Face(this).also { face = it; main.post { record("face reader", "", "", "ready (${it.engine})") } }
@@ -654,15 +654,9 @@ class HandService : AccessibilityService(), LifecycleOwner {
         val ev = faceSigns.frame(r, now, pointing = now - pointingAt < 300, handUp = now - handUpAt < 400, starAt = ::starAt) ?: return
         main.post {
             if (!running || pointer.asleep) return@post
-            val tapAt = (ev as? FaceSigns.Ev.Wink)?.at
-            // a tilt RIGHT moves the page on (like a finger swiping up), LEFT goes back (Eyes Lab build 15: right = down the list)
-            val dir = (ev as? FaceSigns.Ev.Tilt)?.dir
-            testSink?.let { sink ->
-                sink(TestPlan.Seen(now, starAt(now), if (tapAt != null) "WINK" else "TILT_$dir", tapAt))
-                return@post
-            }
-            if (tapAt != null) { dot?.show(Pointer.Out(tapAt.x, tapAt.y, Pointer.Look.TAPPED, tapAt)); tap(tapAt, "wink") }
-            else page(if (dir == "RIGHT") "UP" else "DOWN")
+            val tapAt = (ev as FaceSigns.Ev.Wink).at
+            testSink?.let { sink -> sink(TestPlan.Seen(now, starAt(now), "WINK", tapAt)); return@post }
+            dot?.show(Pointer.Out(tapAt.x, tapAt.y, Pointer.Look.TAPPED, tapAt)); tap(tapAt, "wink")
         }
     }
 
@@ -792,7 +786,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         lm?.let { main.post { meter(it[9], now) } } ?: if (now - followedAt > 3000 && meterAt != null) main.post { meter(null, now) } else Unit
         var out = pointer.frame(g, lm?.let { Gestures.toScreen(toDisp(it[8]), gain = gain) }, now, pin, lm?.get(9)?.y, lm?.let { Gestures.handSize(it) } ?: 0f, gain)
         if (out.action == "ZOOM") out = out.copy(action = if (zoomNextBig()) "ZOOM_BIG" else "ZOOM_SMALL")
-        // FACE SIGNS: a raised hand (arm up, any sign but a pinch drag) lets the face be read; pointing lets a wink tap
+        // FACE SIGN: a raised hand (arm up, any sign but a pinch drag) lets the face be read; pointing lets a wink tap
         if (lm != null && lastArm <= Gestures.ARM_MAX_DEG && !pointer.dragging) handUpAt = now
         if (g == "POINT") pointingAt = now
         if (out.look != Pointer.Look.HIDDEN && out.look != Pointer.Look.ASLEEP) synchronized(starHist) {

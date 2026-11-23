@@ -11,8 +11,8 @@ android {
         applicationId = "com.metavitae.wethands"
         minSdk = 30
         targetSdk = 34
-        versionCode = 82
-        versionName = "0.82"
+        versionCode = 83
+        versionName = "0.83"
         // Real phones only (Oct 30): the x86 copy of the hand tracker is for computer emulators and was 21 MB of the APK.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }

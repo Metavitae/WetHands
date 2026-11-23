@@ -75,7 +75,7 @@ svg.big{position:absolute;left:50%;top:6%;width:200px;height:200px;margin-left:-
   <p class="lead">Put the phone in its stand and sit about an arm's length away. The teacher shows each sign; make it and watch what happens. Nothing on your phone changes.</p>
   <div class="choice" id="cBasics" data-go="basics"><div><b>BASICS</b><span>Point, tap, pages, Back, Home, pause, rest. About 4 minutes.</span></div><div class="ck" id="kBasics"></div></div>
   <div class="choice" id="cMore" data-go="more"><div><b>MORE SIGNS</b><span>Volume, cast, big screen, maps, call, microphone.</span></div><div class="ck" id="kMore"></div></div>
-  <div class="choice" id="cFace" data-go="face"><div><b>FACE SIGNS</b><span>Wink to tap, tilt your head to scroll. Your hand stays up.</span></div><div class="ck" id="kFace"></div></div>
+  <div class="choice" id="cFace" data-go="face"><div><b>FACE SIGN</b><span>Wink to tap where you point. Your hand stays up.</span></div><div class="ck" id="kFace"></div></div>
   <p class="small" id="noSvc" hidden>First switch on Handloft in Accessibility (see Home).</p>
 </div>
 
@@ -105,8 +105,8 @@ window.ES={
 "Put the phone in its stand and sit about an arm's length away. The teacher shows each sign; make it and watch what happens. Nothing on your phone changes.":"Pon el teléfono en su soporte y siéntate a un brazo de distancia. La maestra te muestra cada gesto; hazlo y mira lo que pasa. En tu teléfono no cambia nada.",
 "BASICS":"LO BÁSICO","Point, tap, pages, Back, Home, pause, rest. About 4 minutes.":"Apuntar, picar, páginas, Atrás, Inicio, pausa, descanso. Unos 4 minutos.",
 "MORE SIGNS":"MÁS GESTOS","Volume, cast, big screen, maps, call, microphone.":"Volumen, transmitir, pantalla grande, mapa, llamar, micrófono.",
-"FACE SIGNS":"GESTOS DE LA CARA","Wink to tap, tilt your head to scroll. Your hand stays up.":"Guiña para picar, inclina la cabeza para mover la pantalla. Tu mano sigue arriba.",
-"Face signs done!":"¡Gestos de la cara, listos!","You can wink and tilt whenever your hand is up. Practice again any time from Home.":"Puedes guiñar e inclinar cuando tu mano está arriba. Practica cuando quieras desde Inicio.",
+"FACE SIGN":"GESTO DE LA CARA","Wink to tap where you point. Your hand stays up.":"Guiña para picar donde apuntas. Tu mano sigue arriba.",
+"Face sign done!":"¡Gesto de la cara, listo!","You can wink whenever you point. Practice again any time from Home.":"Puedes guiñar cuando apuntas. Practica cuando quieras desde Inicio.",
 "First switch on Handloft in Accessibility (see Home).":"Primero activa Handloft en Accesibilidad (mira Inicio).",
 "Get in place. Tap with your finger to cancel.":"Ponte en tu lugar. Toca con el dedo para cancelar.",
 "Basics done!":"¡Lo básico, listo!","KEEP GOING: MORE SIGNS":"SEGUIR: MÁS GESTOS","DONE FOR TODAY":"LISTO POR HOY",
@@ -159,19 +159,16 @@ var LESSONS=[
  {id:"mic",img:"mic",name:t("MICROPHONE","MICRÓFONO"),need:2,fx:"mic",act:["MIC"],
   say:t("Hold your fist upright, like holding a microphone, thumb resting on your index. Hold it a second and a half.","Pon el puño derecho, como si sostuvieras un micrófono, con el pulgar sobre el índice. Mantenlo un segundo y medio."),
   hint:t("Fist upright, knuckles one above the other, nothing sticking out.","El puño derecho, los nudillos uno sobre otro, nada afuera.")},
- // FACE SIGNS (Nov 23): they work only while the hand is up, so every face lesson starts with the hand
+ // FACE SIGN (Nov 23): the wink works only while pointing (head TILT was tried and removed the same day)
  {id:"wink",img:"wink",name:t("WINK","GUIÑO"),need:3,fx:"balloons",act:["WINK"],face:true,
   say:t("Point so the star sits on a balloon, then wink one eye. The wink taps right where the star is.","Apunta para que la estrella quede sobre un globo y guiña un ojo. El guiño pica justo donde está la estrella."),
-  hint:t("Keep pointing while you wink. Close one eye firmly, the other one open.","Sigue apuntando mientras guiñas. Cierra bien un ojo y deja el otro abierto.")},
- {id:"tilt",img:"tilt",name:t("TILT","INCLINAR"),need:3,fx:"list",act:["TILT_LEFT","TILT_RIGHT"],face:true,
-  say:t("Keep your hand up. Tip your head quickly toward your right shoulder and straight back up, like a sideways nod: the list goes down. Toward your left shoulder and back: it goes up.","Mantén la mano arriba. Inclina la cabeza rápido hacia tu hombro derecho y regresa derecho, como un sí de lado: la lista baja. Hacia tu hombro izquierdo y de regreso: sube."),
-  hint:t("Quick out and straight back, within a second. Just leaning your head does nothing.","Rápido de ida y de regreso, en menos de un segundo. Solo inclinar la cabeza no hace nada.")}
+  hint:t("Keep pointing while you wink. Close one eye firmly, the other one open.","Sigue apuntando mientras guiñas. Cierra bien un ojo y deja el otro abierto.")}
 ];
 var BASICS=LESSONS.slice(0,7), MORE=LESSONS.slice(7,13), FACE=LESSONS.slice(13);
 var NAMES={TAP:t("a tap","un toque"),UP:t("a page","una página"),DOWN:t("a page","una página"),LEFT:t("a page","una página"),RIGHT:t("a page","una página"),
  BACK:t("Back","Atrás"),HOME:t("Home","Inicio"),SLEEP:t("pause","pausa"),WAKE:t("wake","despertar"),VOL_UP:t("volume","volumen"),VOL_DOWN:t("volume","volumen"),
  CAST:t("cast","transmitir"),ZOOM:t("big screen","pantalla grande"),MAPS:t("maps","mapa"),"APP:LOOSE":t("call","llamar"),MIC:t("microphone","micrófono"),
- WINK:t("a wink","un guiño"),TILT_LEFT:t("a head tilt","una inclinación"),TILT_RIGHT:t("a head tilt","una inclinación")};
+ WINK:t("a wink","un guiño")};
 
 function $(i){return document.getElementById(i);}
 function has(){return typeof PR!=="undefined";}
@@ -238,8 +235,8 @@ function end(){
   if(has()) PR.stop();
   readProgress();
   var all=chapterDone(BASICS)&&chapterDone(MORE)&&chapterDone(FACE);
-  $("eTitle").textContent=T(chapter==="face"?"Face signs done!":all?"All signs done!":"Basics done!");
-  $("eSay").textContent=T(chapter==="face"?"You can wink and tilt whenever your hand is up. Practice again any time from Home.":all?"You know every sign. Practice again any time from Home.":"You know the everyday signs. Want to keep going with the rest, or stop here for today?");
+  $("eTitle").textContent=T(chapter==="face"?"Face sign done!":all?"All signs done!":"Basics done!");
+  $("eSay").textContent=T(chapter==="face"?"You can wink whenever you point. Practice again any time from Home.":all?"You know every sign. Practice again any time from Home.":"You know the everyday signs. Want to keep going with the rest, or stop here for today?");
   $("eMore").hidden=chapter!=="basics"; $("eDone").textContent=T(chapter!=="basics"?"CLOSE":"DONE FOR TODAY");
   say($("eTitle").textContent+" "+$("eSay").textContent);
   show("sEnd");

@@ -34,36 +34,10 @@ class FaceSignsTest {
         assertTrue(run(signs(), listOf(open to 10, wink to 3, open to 4), pointing = false).isEmpty())
     }
 
-    private fun roll(deg: Float) = Face.Reading(0.28f, 0.28f, 0.05f, 0.05f, deg)
-
-    @Test fun heldLeanDoesNothing() {
-        // the founder's complaint (8T, Nov 23): leaning the head and staying there scrolled
-        assertTrue(run(signs(), listOf(open to 10, roll(-16f) to 24, open to 4)).isEmpty())
-        assertTrue(run(signs(), listOf(open to 10, roll(20f) to 12)).isEmpty())
-    }
-
-    @Test fun tiltAndBackScrollsOnce() {
-        // out to the right shoulder for ~0.4 s and back: one scroll, RIGHT
-        val ev = run(signs(), listOf(open to 10, roll(-8f) to 1, roll(-18f) to 3, roll(-2f) to 1, open to 6))
-        assertEquals(listOf<FaceSigns.Ev>(FaceSigns.Ev.Tilt("RIGHT")), ev)
-        val ev2 = run(signs(), listOf(open to 10, roll(17f) to 2, open to 6))
-        assertEquals(listOf<FaceSigns.Ev>(FaceSigns.Ev.Tilt("LEFT")), ev2)
-    }
-
-    @Test fun slowLeanAndBackDoesNothing() {
-        // drifting over a second and a half to 16 degrees and back is a lean, not a tilt
-        val drift = (1..12).map { roll(-1.4f * it) to 1 } + listOf(roll(-17f) to 2) + (12 downTo 0).map { roll(-1.3f * it) to 1 }
-        assertTrue(run(signs(), listOf(open to 10) + drift).isEmpty())
-    }
-
-    @Test fun restingLeanBecomesStraight() {
-        // leaned at 14 degrees for a while, then a quick tilt-and-back from THERE still counts
-        val ev = run(signs(), listOf(open to 10, roll(14f) to 20, roll(32f) to 2, roll(15f) to 4))
-        assertEquals(listOf<FaceSigns.Ev>(FaceSigns.Ev.Tilt("LEFT")), ev)
-    }
-
-    @Test fun tiltNeedsAHandUp() {
-        assertTrue(run(signs(), listOf(open to 10, roll(17f) to 2, open to 6), handUp = false).isEmpty())
+    @Test fun heldLeanNeverWinks() {
+        // POCO, Nov 23 (0.82): a head leaning and staying there makes one eye look smaller; that must never be a wink
+        val leanSmallEye = Face.Reading(0.30f, 0.14f, 0.05f, 0.35f, 18f)
+        assertTrue(run(signs(), listOf(open to 10, leanSmallEye to 24, open to 4)).isEmpty())
     }
 
     @Test fun leaningEyeIsNotAWink() {
