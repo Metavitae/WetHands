@@ -164,7 +164,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
     private var followed: P? = null
     private var followedAt = 0L
     private val pointer = Pointer()
-    // FACE SIGNS (Nov 23): the face is read on its own thread, only while the hand in charge is up; never a picture queue
+    // FACE SIGNS (Nov 23, Nov 30): the face is read on its own thread, only while the hand in charge points; never a picture queue
     private val faceExec = Executors.newSingleThreadExecutor()
     private var face: Face? = null
     @Volatile private var faceBusy = false
@@ -503,8 +503,9 @@ class HandService : AccessibilityService(), LifecycleOwner {
                 if (crop != null) crops[ts] = floatArrayOf(crop[0].toFloat() / upW, crop[1].toFloat() / upH,
                     crop[2].toFloat() / upW, crop[2].toFloat() / upH)
                 try { lmk.detectAsync(BitmapImageBuilder(input).build(), ts) } catch (e: Exception) { crops.remove(ts); error("tracker: ${e.message}") }
-                // FACE SIGNS: only while the hand in charge is up and the star awake (no hand = no face reading at all)
-                if (!faceBusy && t - handUpAt < 400 && !pointer.asleep) {
+                // FACE SIGNS (founder, Nov 30, every version): the face is read ONLY while the hand in charge POINTS and the
+                // star is awake. Any other sign, a resting hand or no hand = no face reading at all (it slowed the POCO).
+                if (!faceBusy && t - pointingAt < 400 && !pointer.asleep) {
                     val full = if (crop == null) input else if (bmp.width > 800) Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height,
                         Matrix().apply { postScale(0.5f, 0.5f); postRotate(rot.toFloat()) }, true) else Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, turn, false)
                     faceBusy = true
@@ -786,7 +787,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         lm?.let { main.post { meter(it[9], now) } } ?: if (now - followedAt > 3000 && meterAt != null) main.post { meter(null, now) } else Unit
         var out = pointer.frame(g, lm?.let { Gestures.toScreen(toDisp(it[8]), gain = gain) }, now, pin, lm?.get(9)?.y, lm?.let { Gestures.handSize(it) } ?: 0f, gain)
         if (out.action == "ZOOM") out = out.copy(action = if (zoomNextBig()) "ZOOM_BIG" else "ZOOM_SMALL")
-        // FACE SIGN: a raised hand (arm up, any sign but a pinch drag) lets the face be read; pointing lets a wink tap
+        // FACE SIGN: only pointing lets the face be read and a wink tap (handUpAt is kept for the log only)
         if (lm != null && lastArm <= Gestures.ARM_MAX_DEG && !pointer.dragging) handUpAt = now
         if (g == "POINT") pointingAt = now
         if (out.look != Pointer.Look.HIDDEN && out.look != Pointer.Look.ASLEEP) synchronized(starHist) {
