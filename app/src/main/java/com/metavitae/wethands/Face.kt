@@ -96,13 +96,13 @@ class FaceSigns(private val log: (kind: String, text: String) -> Unit) {
         // Nov 30 (POCO after a restart, 0.84): the first picture set a lopsided "open" (left eye too big), and the old rule only
         // learned when both eyes already looked alike, so it never corrected: every point read as a LEFT wink, ~10 taps a minute.
         // Now each eye learns on its own whenever the model says both are open, fast for the first pictures, and no wink
-        // counts until 20 open-eye pictures were learned.
+        // counts until 8 open-eye pictures were learned.
         if (r.bL < 0.35f && r.bR < 0.35f) {
             if (baseL == 0f) { baseL = r.openL; baseR = r.openR }
-            else { val k = if (learned < 20) 0.3f else 0.05f; baseL += (r.openL - baseL) * k; baseR += (r.openR - baseR) * k }
+            else { val k = if (learned < 8) 0.3f else 0.05f; baseL += (r.openL - baseL) * k; baseR += (r.openR - baseR) * k }
             learned++
         }
-        if (baseL == 0f || learned < 20) return null
+        if (baseL == 0f || learned < 8) return null
         val rl = r.openL / baseL; val rr = r.openR / baseR
         val shutL = rl < SHUT || (r.bL > 0.6f && rl < 0.75f); val shutR = rr < SHUT || (r.bR > 0.6f && rr < 0.75f)
         val openL = rl > OPEN && !shutL; val openR = rr > OPEN && !shutR

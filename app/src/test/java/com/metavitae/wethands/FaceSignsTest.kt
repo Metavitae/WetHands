@@ -34,6 +34,13 @@ class FaceSignsTest {
         assertTrue(run(signs(), listOf(open to 10, wink to 3, open to 4), pointing = false).isEmpty())
     }
 
+    @Test fun lopsidedFirstPictureNeverWinks() {
+        // POCO, Nov 30 (0.84 after a restart): the first picture had the left eye looking bigger; the old rule never
+        // corrected it and every point became a left wink. Both eyes open (blink scores low) must never wink.
+        val lopsided = Face.Reading(0.60f, 0.30f, 0.05f, 0.05f, 0f)
+        assertTrue(run(signs(), listOf(lopsided to 1, open to 40)).isEmpty())
+    }
+
     @Test fun heldLeanNeverWinks() {
         // POCO, Nov 23 (0.82): a head leaning and staying there makes one eye look smaller; that must never be a wink
         val leanSmallEye = Face.Reading(0.30f, 0.14f, 0.05f, 0.35f, 18f)
