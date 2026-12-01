@@ -73,7 +73,7 @@ class FaceSigns(private val log: (kind: String, text: String) -> Unit) {
         const val AIM_BEFORE_MS = 100L
     }
 
-    private var baseL = 0f; private var baseR = 0f
+    private var baseL = 0f; private var baseR = 0f; private var learned = 0
     /** the straight head (roll, degrees): learned slowly from small rolls only and kept within 10° of level, so a LEAN is
      *  always seen as a lean (0.82 let a held lean become "straight", and leaning heads then winked by mistake: POCO, Nov 23) */
     private var roll0 = 0f
@@ -93,11 +93,16 @@ class FaceSigns(private val log: (kind: String, text: String) -> Unit) {
     fun frame(r: Face.Reading, now: Long, pointing: Boolean, handUp: Boolean, starAt: (Long) -> P?): Ev? {
         readings++
         // the open eyes, learned while both look open (the model's blink scores low, the two lids alike)
+        // Nov 30 (POCO after a restart, 0.84): the first picture set a lopsided "open" (left eye too big), and the old rule only
+        // learned when both eyes already looked alike, so it never corrected: every point read as a LEFT wink, ~10 taps a minute.
+        // Now each eye learns on its own whenever the model says both are open, fast for the first pictures, and no wink
+        // counts until 20 open-eye pictures were learned.
         if (r.bL < 0.35f && r.bR < 0.35f) {
             if (baseL == 0f) { baseL = r.openL; baseR = r.openR }
-            else if (abs(r.openL / baseL - r.openR / baseR) < 0.2f) { baseL += (r.openL - baseL) * 0.05f; baseR += (r.openR - baseR) * 0.05f }
+            else { val k = if (learned < 20) 0.3f else 0.05f; baseL += (r.openL - baseL) * k; baseR += (r.openR - baseR) * k }
+            learned++
         }
-        if (baseL == 0f) return null
+        if (baseL == 0f || learned < 20) return null
         val rl = r.openL / baseL; val rr = r.openR / baseR
         val shutL = rl < SHUT || (r.bL > 0.6f && rl < 0.75f); val shutR = rr < SHUT || (r.bR > 0.6f && rr < 0.75f)
         val openL = rl > OPEN && !shutL; val openR = rr > OPEN && !shutR
