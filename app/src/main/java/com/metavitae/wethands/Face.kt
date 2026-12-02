@@ -63,6 +63,28 @@ class Face(ctx: Context) {
 class FaceSigns(private val log: (kind: String, text: String) -> Unit) {
     sealed class Ev { data class Wink(val at: P) : Ev() }
 
+    /**
+     * Dec 1 (POCO 0.85: 14 winks in 3 minutes the founder never made, 13 "left", most taps low on the screen): looking DOWN
+     * at the phone lowers both lids, the left more, and that read as a left wink. His real winks (Nov 23) and these false
+     * ones overlap in lid sizes, so no fixed rule can tell them apart. Founder's choice: TEACH IT ONCE. The teach step
+     * measures his open eyes while he points at the top and at the bottom of the screen, and each eye's wink (and how
+     * open the other eye stays meanwhile). Raw lid openness values (lid gap / eye width). No teaching = no winks.
+     */
+    data class Calib(val topL: Float, val topR: Float, val botL: Float, val botR: Float,
+                     /** eye A shut in its wink, and eye B meanwhile; then the other way round */
+                     val winkLL: Float, val winkLR: Float, val winkRR: Float, val winkRL: Float) {
+        fun save() = listOf(topL, topR, botL, botR, winkLL, winkLR, winkRR, winkRL).joinToString(",")
+        /** the open eye at this height on the screen (0 top .. 1 bottom): the eyes look down more toward the bottom */
+        fun openL(y: Float) = topL + (botL - topL) * ((y - 0.2f) / 0.6f).coerceIn(0f, 1f)
+        fun openR(y: Float) = topR + (botR - topR) * ((y - 0.2f) / 0.6f).coerceIn(0f, 1f)
+        companion object {
+            fun load(s: String?): Calib? = s?.split(",")?.mapNotNull { it.toFloatOrNull() }?.takeIf { it.size == 8 && it.all { v -> v > 0f } }
+                ?.let { Calib(it[0], it[1], it[2], it[3], it[4], it[5], it[6], it[7]) }
+        }
+    }
+    /** null = not taught: no winks at all */
+    @Volatile var calib: Calib? = null
+
     companion object {
         const val SHUT = 0.55f; const val OPEN = 0.65f
         const val WINK_MS = 150L; const val SQUINT_MS = 300L; const val LATE_MS = 120L; const val LONGEST_MS = 1500L
@@ -73,7 +95,8 @@ class FaceSigns(private val log: (kind: String, text: String) -> Unit) {
         const val AIM_BEFORE_MS = 100L
     }
 
-    private var baseL = 0f; private var baseR = 0f; private var learned = 0
+    /** the slow light/distance correction per eye (1 = as taught) */
+    private var gL = 1f; private var gR = 1f; private var learned = 0
     /** the straight head (roll, degrees): learned slowly from small rolls only and kept within 10° of level, so a LEAN is
      *  always seen as a lean (0.82 let a held lean become "straight", and leaning heads then winked by mistake: POCO, Nov 23) */
     private var roll0 = 0f
@@ -90,26 +113,31 @@ class FaceSigns(private val log: (kind: String, text: String) -> Unit) {
      * [pointing] = the hand in charge is pointing now (winks need it, at the start and when they fire), [handUp] = a hand
      * is up (kept for the caller; the wink only needs pointing). [starAt] gives where the star was at a moment, for the wink's aim.
      */
-    fun frame(r: Face.Reading, now: Long, pointing: Boolean, handUp: Boolean, starAt: (Long) -> P?): Ev? {
+    fun frame(r: Face.Reading, now: Long, pointing: Boolean, handUp: Boolean, starAt: (Long) -> P?, starY: Float = 0.5f): Ev? {
         readings++
-        // the open eyes, learned while both look open (the model's blink scores low, the two lids alike)
-        // Nov 30 (POCO after a restart, 0.84): the first picture set a lopsided "open" (left eye too big), and the old rule only
-        // learned when both eyes already looked alike, so it never corrected: every point read as a LEFT wink, ~10 taps a minute.
-        // Now each eye learns on its own whenever the model says both are open, fast for the first pictures, and no wink
-        // counts until 8 open-eye pictures were learned.
+        val c = calib ?: return null
+        // where the star is (0 top .. 1 bottom): the open eyes expected there, from the teach step
+        val y = starY.coerceIn(0f, 1f)
+        val eL = c.openL(y); val eR = c.openR(y)
+        // light and distance change the lid sizes a little over a session: a slow correction, learned while both look open
         if (r.bL < 0.35f && r.bR < 0.35f) {
-            if (baseL == 0f) { baseL = r.openL; baseR = r.openR }
-            else { val k = if (learned < 8) 0.3f else 0.05f; baseL += (r.openL - baseL) * k; baseR += (r.openR - baseR) * k }
-            learned++
+            val qL = r.openL / eL; val qR = r.openR / eR
+            if (qL in 0.6f..1.6f && qR in 0.6f..1.6f && abs(qL - qR) < 0.25f) {
+                val k = if (learned < 8) 0.3f else 0.04f
+                gL += (qL - gL) * k; gR += (qR - gR) * k; learned++
+            }
         }
-        if (baseL == 0f || learned < 8) return null
-        val rl = r.openL / baseL; val rr = r.openR / baseR
-        val shutL = rl < SHUT || (r.bL > 0.6f && rl < 0.75f); val shutR = rr < SHUT || (r.bR > 0.6f && rr < 0.75f)
-        val openL = rl > OPEN && !shutL; val openR = rr > OPEN && !shutR
-        val lo = minOf(rl, rr); val hi = maxOf(rl, rr)
+        val rl = r.openL / (eL * gL); val rr = r.openR / (eR * gR)
+        // each eye's own wink, from the teach step (as a share of its open size in the middle of the screen)
+        val midL = c.openL(0.5f); val midR = c.openR(0.5f)
+        val wL = c.winkLL / midL; val wR = c.winkRR / midR
+        val otherWhileL = c.winkLR / midR; val otherWhileR = c.winkRL / midL
+        val shutL = rl < minOf(0.6f, (wL + 1f) / 2f); val shutR = rr < minOf(0.6f, (wR + 1f) / 2f)
+        // the other eye stays about as open as it did in the teach step's wink (some people squint it a little)
+        val openForL = rr > maxOf(0.55f, minOf(0.85f, otherWhileL * 0.85f)); val openForR = rl > maxOf(0.55f, minOf(0.85f, otherWhileR * 0.85f))
         var st = when {
-            (shutL && openR) || (shutR && openL) -> "wink"
-            lo <= 0.35f && hi - lo >= 0.2f && hi >= 0.4f -> "squint"   // a wink where the other eye squints too (Eyes Lab build 10)
+            shutL && openForL -> "wink"
+            shutR && openForR -> "wink"
             shutL && shutR -> "shut"
             else -> "open"
         }
@@ -131,8 +159,8 @@ class FaceSigns(private val log: (kind: String, text: String) -> Unit) {
             if (!pointing) { log("wink refused", "hand stopped pointing"); return }
             if (now - lastWink < WINK_GAP_MS) return
             lastWink = now
-            log("wink", "%s eye, %d ms%s%s, lids L %.2f R %.2f".format(Locale.US, winkEye, now - winkT0, if (late) ", seen late" else "",
-                if (squint) ", other eye squinting" else "", minL, minR))
+            log("wink", "%s eye, %d ms%s, lids L %.2f R %.2f of taught open, star at %.2f height".format(Locale.US, winkEye, now - winkT0, if (late) ", seen late" else "",
+                minL, minR, y))
             out = Ev.Wink(aim)
         }
         if (st == "wink" || st == "squint") {
@@ -152,5 +180,61 @@ class FaceSigns(private val log: (kind: String, text: String) -> Unit) {
         }
 
         return out
+    }
+}
+
+
+/**
+ * The teach step's rules (Dec 1, founder: "teach it once"), with no Android in them. Feed every face reading with the star's
+ * height (0 top .. 1 bottom). Steps: eyes open pointing at the TOP, eyes open pointing at the BOTTOM, then one eye winks
+ * 3 times, then the other eye 3 times. Either eye may go first (the camera's left and the person's left can differ).
+ */
+class WinkTeach {
+    enum class Step { TOP, BOTTOM, EYE_A, EYE_B, DONE }
+    companion object { const val NEED_OPEN = 12; const val NEED_WINKS = 3 }
+    var step = Step.TOP; private set
+    private val top = ArrayList<Face.Reading>(); private val bot = ArrayList<Face.Reading>()
+    private val dipsA = ArrayList<FloatArray>(); private val dipsB = ArrayList<FloatArray>()   // eye (0 L, 1 R), shut eye's size, other eye's size
+    private var eyeA = -1
+    private var inDip = false; private var dipEye = -1; private var dipMin = 9f; private var dipOther = 0f
+    var result: FaceSigns.Calib? = null; private set
+    /** how far the current step is: open pictures (of NEED_OPEN) or winks (of NEED_WINKS) */
+    val count get() = when (step) { Step.TOP -> top.size; Step.BOTTOM -> bot.size; Step.EYE_A -> dipsA.size; Step.EYE_B -> dipsB.size; Step.DONE -> NEED_WINKS }
+
+    private fun med(v: List<Float>) = v.sorted()[v.size / 2]
+    private fun openL() = (med(top.map { it.openL }) + med(bot.map { it.openL })) / 2f
+    private fun openR() = (med(top.map { it.openR }) + med(bot.map { it.openR })) / 2f
+
+    /** true when the step's count went up (or the step changed) */
+    fun feed(r: Face.Reading, y: Float): Boolean {
+        val calm = r.bL < 0.35f && r.bR < 0.35f
+        when (step) {
+            Step.TOP -> if (y < 0.3f && calm) { top += r; if (top.size >= NEED_OPEN) step = Step.BOTTOM; return true }
+            Step.BOTTOM -> if (y > 0.7f && calm) { bot += r; if (bot.size >= NEED_OPEN) step = Step.EYE_A; return true }
+            Step.EYE_A, Step.EYE_B -> {
+                val oL = openL(); val oR = openR(); val rl = r.openL / oL; val rr = r.openR / oR
+                val shut = when { rl < 0.6f && rr > rl + 0.25f -> 0; rr < 0.6f && rl > rr + 0.25f -> 1; else -> -1 }
+                val wanted = if (step == Step.EYE_A) (eyeA < 0 || shut == eyeA) else shut != eyeA
+                if (shut >= 0 && wanted) {
+                    if (!inDip) { inDip = true; dipEye = shut; dipMin = 9f }
+                    val sz = if (shut == 0) r.openL else r.openR; val other = if (shut == 0) r.openR else r.openL
+                    if (sz < dipMin) { dipMin = sz; dipOther = other }
+                } else if (inDip && rl > 0.75f && rr > 0.75f) {
+                    // both eyes open again: one wink
+                    inDip = false
+                    if (step == Step.EYE_A) { dipsA += floatArrayOf(dipEye.toFloat(), dipMin, dipOther); eyeA = dipEye; if (dipsA.size >= NEED_WINKS) step = Step.EYE_B }
+                    else { dipsB += floatArrayOf(dipEye.toFloat(), dipMin, dipOther); if (dipsB.size >= NEED_WINKS) finish() }
+                    return true
+                }
+            }
+            Step.DONE -> {}
+        }
+        return false
+    }
+    private fun finish() {
+        val l = if (eyeA == 0) dipsA else dipsB; val rr = if (eyeA == 0) dipsB else dipsA
+        result = FaceSigns.Calib(med(top.map { it.openL }), med(top.map { it.openR }), med(bot.map { it.openL }), med(bot.map { it.openR }),
+            med(l.map { it[1] }), med(l.map { it[2] }), med(rr.map { it[1] }), med(rr.map { it[2] }))
+        step = Step.DONE
     }
 }

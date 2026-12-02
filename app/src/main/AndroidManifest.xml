@@ -109,6 +109,13 @@
             android:screenOrientation="portrait"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
 
+        <!-- TEACH YOUR WINK (Dec 1): upright like Home. -->
+        <activity
+            android:name=".TeachWinkActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
         <!-- The self-test: follows the phone's turn so it can run in landscape too. -->
         <activity
             android:name=".TestActivity"

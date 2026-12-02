@@ -1,0 +1,60 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teach your wink</title>
+<!-- Handloft: TEACH YOUR WINK (Dec 1 2026, founder: "teach it once"). One look (LOOK GUIDE): cream paper, ocean ink, one orange accent,
+     caps labels with wide spacing, a paper ticket with a dashed divider. The orange target shows where to point. -->
+<style>
+@font-face{font-family:"Jost";font-weight:400 600;src:url(jost.ttf)}
+:root{--ocean:#0B2A4A;--sky:#5BB4E5;--pale:#CFE8F7;--orange:#FF8A3D;--cream:#F1E6C9;--paper:#FBF6EA;--ink2:#2F5A80;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--cream);color:var(--ocean);font-family:"Jost",system-ui,sans-serif;overflow:hidden}
+.band{height:15px;background:linear-gradient(var(--ocean) 0 7px,var(--sky) 7px 11px,var(--orange) 11px 15px)}
+.top{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 0}
+.top b{font-weight:600;font-size:13px;letter-spacing:.26em}
+.pill{font:500 12px "Jost";letter-spacing:.2em;color:var(--ocean);background:transparent;border:1.5px solid var(--ocean);border-radius:99px;padding:8px 16px}
+.ticket{position:absolute;left:18px;right:18px;top:36%;transform:translateY(-50%);background:var(--paper);border-radius:12px;box-shadow:0 0 0 1.5px var(--ocean);padding:16px 18px 18px}
+.ticket::before,.ticket::after{content:"";position:absolute;top:50px;width:16px;height:16px;border-radius:50%;background:var(--cream);box-shadow:0 0 0 1.5px var(--ocean)}
+.ticket::before{left:-9px;clip-path:inset(0 0 0 50%)}.ticket::after{right:-9px;clip-path:inset(0 50% 0 0)}
+.step{font-size:11px;letter-spacing:.26em;color:var(--ink2);padding-bottom:12px;border-bottom:1.5px dashed rgba(11,42,74,.35)}
+.say{font-size:20px;font-weight:500;line-height:1.3;margin:14px 0 6px;text-wrap:balance}
+.hint{font-size:14px;line-height:1.45;color:var(--ink2);min-height:2.9em}
+.pips{display:flex;gap:8px;margin-top:12px}
+.pip{flex:1;height:6px;border-radius:3px;background:rgba(11,42,74,.14);transition:background .25s}
+.pip.on{background:var(--orange)}
+.target{position:absolute;left:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:var(--orange);
+  box-shadow:0 0 0 5px var(--paper),0 0 0 7px var(--ocean);transition:top .45s cubic-bezier(.2,.8,.2,1),opacity .3s}
+.target::after{content:"";position:absolute;inset:-18px;border-radius:50%;border:2px solid var(--orange);opacity:0;animation:ring 1.6s ease-out infinite}
+@keyframes ring{0%{transform:scale(.6);opacity:.7}100%{transform:scale(1.25);opacity:0}}
+.done .target{opacity:0}
+.go{display:none;margin-top:16px;font:600 13px "Jost";letter-spacing:.22em;color:#fff;background:var(--ocean);border:0;border-radius:99px;padding:12px 22px}
+.done .go{display:inline-block}
+@media (prefers-reduced-motion:reduce){.target::after{animation:none}.target{transition:none}}
+</style></head>
+<body>
+<div class="band"></div>
+<div class="top"><b id="title">TEACH YOUR WINK</b><button class="pill" id="cancel" onclick="TW.cancel()">CANCEL</button></div>
+<div class="target" id="target" style="top:12%"></div>
+<div class="ticket">
+  <div class="step" id="step">STEP 1 OF 4</div>
+  <div class="say" id="say"></div>
+  <div class="hint" id="hint"></div>
+  <div class="pips" id="pips"></div>
+  <button class="go" id="go" onclick="TW.done()">DONE</button>
+</div>
+<script>
+// the app sends: {step, of, say, hint, title, cancel, done, count, need, y (0..1 or null)}
+function show(s){
+  document.getElementById('title').textContent=s.title;
+  document.getElementById('cancel').textContent=s.cancel;
+  document.getElementById('go').textContent=s.doneLabel;
+  document.getElementById('step').textContent=s.step;
+  document.getElementById('say').textContent=s.say;
+  document.getElementById('hint').textContent=s.hint;
+  const p=document.getElementById('pips'); const n=s.need||0;
+  if(p.childElementCount!==n){p.innerHTML='';for(let i=0;i<n;i++){const d=document.createElement('div');d.className='pip';p.appendChild(d)}}
+  [...p.children].forEach((d,i)=>d.classList.toggle('on',i<s.count));
+  const t=document.getElementById('target'); if(s.y!=null) t.style.top=(s.y*100)+'%';
+  document.body.classList.toggle('done',!!s.done);
+}
+</script>
+</body></html>

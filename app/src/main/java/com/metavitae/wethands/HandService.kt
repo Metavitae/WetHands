@@ -169,6 +169,15 @@ class HandService : AccessibilityService(), LifecycleOwner {
     private var face: Face? = null
     @Volatile private var faceBusy = false
     private val faceSigns = FaceSigns { kind, text -> main.post { record(kind, "", topApp, text) } }
+    /** Dec 1 (founder): WINKS is a switch on Home, off until taught. Off = the face is not read at all. */
+    @Volatile var winksOn = false; private set
+    /** the teach screen, while it runs: it gets every face reading and the star's height; no wink taps meanwhile */
+    @Volatile var faceSink: ((Face.Reading, Float) -> Unit)? = null
+    fun loadWinks() {
+        val p = getSharedPreferences("app", Context.MODE_PRIVATE)
+        faceSigns.calib = FaceSigns.Calib.load(p.getString("winkCal", null))
+        winksOn = p.getBoolean("winks", false) && faceSigns.calib != null
+    }
     @Volatile private var handUpAt = 0L
     @Volatile private var pointingAt = 0L
     private val starHist = ArrayDeque<Triple<Long, Float, Float>>()
@@ -417,6 +426,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
     }
 
     fun startTracking() {
+        loadWinks()
         if (running || !Tester.allowed(this)) return
         running = true; frames = 0; rested = 0; anyHandAt = SystemClock.uptimeMillis(); handFrames = 0; taps = 0; buttons = 0; tooClose = 0; lastError = ""
         pointer.wake()
@@ -505,7 +515,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
                 try { lmk.detectAsync(BitmapImageBuilder(input).build(), ts) } catch (e: Exception) { crops.remove(ts); error("tracker: ${e.message}") }
                 // FACE SIGNS (founder, Nov 30, every version): the face is read ONLY while the hand in charge POINTS and the
                 // star is awake. Any other sign, a resting hand or no hand = no face reading at all (it slowed the POCO).
-                if (!faceBusy && t - pointingAt < 400 && !pointer.asleep) {
+                if (!faceBusy && t - pointingAt < 400 && !pointer.asleep && (winksOn || faceSink != null || (testSink != null && faceSigns.calib != null))) {
                     val full = if (crop == null) input else if (bmp.width > 800) Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height,
                         Matrix().apply { postScale(0.5f, 0.5f); postRotate(rot.toFloat()) }, true) else Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, turn, false)
                     faceBusy = true
@@ -652,7 +662,10 @@ class HandService : AccessibilityService(), LifecycleOwner {
         val f = face ?: Face(this).also { face = it; main.post { record("face reader", "", "", "ready (${it.engine})") } }
         val r = f.read(img, ts) ?: return
         val now = SystemClock.uptimeMillis()
-        val ev = faceSigns.frame(r, now, pointing = now - pointingAt < 300, handUp = now - handUpAt < 400, starAt = ::starAt) ?: return
+        val y = (starAt(now)?.y ?: (screenH / 2f)) / screenH.coerceAtLeast(1)
+        faceSink?.let { sink -> main.post { sink(r, y) }; return }
+        if (!winksOn && testSink == null) return
+        val ev = faceSigns.frame(r, now, pointing = now - pointingAt < 300, handUp = now - handUpAt < 400, starAt = ::starAt, starY = y) ?: return
         main.post {
             if (!running || pointer.asleep) return@post
             val tapAt = (ev as FaceSigns.Ev.Wink).at
@@ -1300,6 +1313,8 @@ class HandService : AccessibilityService(), LifecycleOwner {
     }
 
     /** One line per event in taps.csv on the phone (Android/data/com.metavitae.wethands/files); the phone's own log forgets fast. */
+    /** a line in taps.csv from another screen (the wink teach step) */
+    fun note(kind: String, text: String) = main.post { record(kind, "", "", text) }
     private fun record(kind: String, where: String, app: String, result: String) {
         // Last column: hand size (wrist to middle knuckle, share of the picture), to tune what "too close" is.
         // Then the picture's brightness (0-255), to see which light loses the hand.

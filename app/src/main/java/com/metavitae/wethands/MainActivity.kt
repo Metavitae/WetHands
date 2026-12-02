@@ -79,6 +79,8 @@ class MainActivity : ComponentActivity() {
                 .put("asleep", s?.asleep == true)
                 .put("calm", prefs.getBoolean("calm", false))
                 .put("sounds", prefs.getBoolean("sounds", true))
+                .put("winks", prefs.getBoolean("winks", false) && prefs.getString("winkCal", null) != null)
+                .put("winkTaught", prefs.getString("winkCal", null) != null)
                 .put("hand", prefs.getString("hand", "") ?: "")
                 .put("callName", callName())
                 .put("choosing", (s?.choosingUntil ?: 0L) > android.os.SystemClock.uptimeMillis())
@@ -131,6 +133,12 @@ class MainActivity : ComponentActivity() {
         }
         @JavascriptInterface fun setCalm(on: Boolean) { prefs.edit().putBoolean("calm", on).apply() }
         @JavascriptInterface fun setSounds(on: Boolean) { prefs.edit().putBoolean("sounds", on).apply() }
+        /** WINKS (Dec 1, founder): off until taught; turning it on the first time opens the teach step, which turns it on */
+        @JavascriptInterface fun setWinks(on: Boolean) {
+            if (on && prefs.getString("winkCal", null) == null) { teachWink(); return }
+            prefs.edit().putBoolean("winks", on).apply(); HandService.instance?.loadWinks()
+        }
+        @JavascriptInterface fun teachWink() = go(Intent(this@MainActivity, TeachWinkActivity::class.java))
         /** Your hand: watching starts if it was off, then the next hand held up alone becomes the chosen one (10 s to do it). */
         @JavascriptInterface fun chooseHand() = runOnUiThread { val s = HandService.instance ?: return@runOnUiThread; if (!s.running) s.startTracking(); s.chooseHand() }
         @JavascriptInterface fun swapHands() { HandService.instance?.swapHands() }

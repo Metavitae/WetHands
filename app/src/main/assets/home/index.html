@@ -156,6 +156,7 @@ html,body{margin:0;height:100%;background:#F1E6C9;-webkit-tap-highlight-color:tr
 <div style="margin-top:12px">
 <div class="row2" data-do="calm"><div><b>CALM MODE</b><span>The star keeps perfectly still.</span></div><div class="tg" id="calm"></div></div>
 <div class="row2" data-do="sounds"><div><b>SOUNDS</b><span>Soft notes for the star and your signs.</span></div><div class="tg" id="sounds"></div></div>
+<div class="row2" data-do="winks"><div><b>WINKS</b><span id="winksSub">Wink to tap where the star points. Taught once to your eyes.</span></div><div class="tg" id="winks"></div></div>
 <div class="row2" data-do="chooseHand"><div><b>YOUR HAND</b><span id="handTxt">Any hand. Tap, then hold up the hand you use.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <div class="row2" data-do="callApp" id="rowCall"><div><b>CALL APP</b><span id="callTxt">Hang loose opens: Phone</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <div class="row2" data-do="practice"><div><b>PRACTICE</b><span id="practiceTxt">Learn the signs with a teacher.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
@@ -205,6 +206,7 @@ window.ES={
 "FLIGHT DECK":"CABINA","IN FLIGHT":"EN VUELO","PAUSE":"PAUSA",
 "CALM MODE":"MODO CALMA","The star keeps perfectly still.":"La estrella se queda totalmente quieta.",
 "SOUNDS":"SONIDOS","Soft notes for the star and your signs.":"Notas suaves para la estrella y tus gestos.",
+"WINKS":"GUIÑOS","Wink to tap where the star points. Taught once to your eyes.":"Guiña para picar donde apunta la estrella. Se enseña una vez a tus ojos.","Taught. Tap here to teach it again.":"Ya aprendió. Toca aquí para enseñarle otra vez.",
 "YOUR HAND":"TU MANO","CALL APP":"APP DE LLAMADA","SAFETY CARD":"TARJETA DE SEGURIDAD","How each sign works.":"Cómo funciona cada gesto.",
 "MY SIGNS":"MIS GESTOS","Choose what your extra signs do.":"Elige qué hacen tus gestos extra.",
 "SELF-TEST":"AUTOPRUEBA","25 short steps, about 7 minutes.":"25 pasos cortos, unos 7 minutos.","25 short steps, about 5 minutes.":"25 pasos cortos, unos 5 minutos.",
@@ -239,6 +241,7 @@ document.addEventListener("click",function(e){
   if(d==="start"){ if(!ready()) return; HL.boarded(); if(!HL.firstFlight()) HL.toggle(); }
   else if(d==="calm") HL.setCalm(!S.calm);
   else if(d==="sounds") HL.setSounds(S.sounds===false);
+  else if(d==="winks"){ if(e&&e.target&&e.target.id==="winksSub"&&S.winkTaught) HL.teachWink(); else HL.setWinks(!S.winks); }
   else HL[d]();
   setTimeout(read,250);
 });
@@ -281,6 +284,8 @@ function render(){
   $("clouds").setAttribute("transform",watching?"translate(-10 0)":"");
   $("calm").classList.toggle("on",!!S.calm);
   $("sounds").classList.toggle("on",S.sounds!==false);
+  $("winks").classList.toggle("on",!!S.winks);
+  $("winksSub").textContent=T(S.winkTaught?"Taught. Tap here to teach it again.":"Wink to tap where the star points. Taught once to your eyes.");
   $("handTxt").textContent=T(S.choosing?"Now hold up the hand you use, alone, for a moment.":S.hand?"Set: only this hand steers. Tap to choose again.":"Any hand. Tap, then hold up the hand you use.");
   $("callTxt").textContent=T("Hang loose opens: ")+(S.callName||T("Phone"));
   $("tv").textContent=S.tv?(T("Three fingers send your screen to ")+S.tv+"."):T("Pick it once on the phone's Cast screen.");
