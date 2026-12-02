@@ -94,7 +94,7 @@ class FaceSignsTest {
         // Dec 1 founder: "barely adjusting my pointer when it goes onto the next point": the first moments on the circle don't count
         repeat(3) { f(top, 0.12f) }
         assertEquals(0, t.count); assertTrue(t.onTarget)
-        repeat(WinkTeach.NEED_OPEN) { f(top, 0.12f) }
+        repeat(WinkTeach.NEED_OPEN + 2) { f(top, 0.12f) }   // + the rest of the half-second hold
         assertEquals(WinkTeach.Step.BOTTOM, t.step)
         repeat(5) { f(bot, 0.88f) }                 // still the "Good." pause: nothing counts
         assertEquals(0, t.count)
