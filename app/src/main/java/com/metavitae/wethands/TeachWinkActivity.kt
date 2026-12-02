@@ -48,7 +48,8 @@ class TeachWinkActivity : ComponentActivity() {
         val s = HandService.instance
         if (s != null) {
             if (!s.running) s.startTracking()
-            s.faceSink = { r, y -> lastReadAt = SystemClock.uptimeMillis(); if (teach.feed(r, y)) { push(); if (teach.step == WinkTeach.Step.DONE) save() } }
+            s.faceSink = { r, x, y -> val now = SystemClock.uptimeMillis(); lastReadAt = now; val was = teach.onTarget
+                if (teach.feed(r, y, x, now)) { push(); if (teach.step == WinkTeach.Step.DONE) save() } else if (was != teach.onTarget) push() }
         }
         ui.post(tick)
     }
@@ -85,15 +86,20 @@ class TeachWinkActivity : ComponentActivity() {
             st == WinkTeach.Step.DONE -> Lang.t("Point, then wink: it taps where the star is. Switch WINKS off on Home any time.", "Apunta y guiña: pica donde está la estrella. Apaga GUIÑOS en Inicio cuando quieras.")
             s == null -> Lang.t("Handloft isn't running. Turn it on in Accessibility first.", "Handloft no está activo. Actívalo primero en Accesibilidad.")
             noFace -> Lang.t("Point with your hand so the star shows. Your face is only read while you point.", "Apunta con la mano para que salga la estrella. Tu cara solo se lee mientras apuntas.")
+            st == WinkTeach.Step.EYE_B && SystemClock.uptimeMillis() < teach.pauseUntil -> Lang.t("Good. Now the other eye.", "Bien. Ahora el otro ojo.")
             st == WinkTeach.Step.EYE_A || st == WinkTeach.Step.EYE_B -> Lang.t("Close one eye firmly, then open it. Keep the other eye open.", "Cierra bien un ojo y ábrelo. El otro, abierto.")
-            else -> Lang.t("Hold still a moment, looking at the circle.", "Quédate quieto un momento, mirando el círculo.")
+            SystemClock.uptimeMillis() < teach.pauseUntil -> Lang.t("Good.", "Bien.")
+            teach.onTarget -> Lang.t("That's it. Hold the star there, looking at the circle.", "Eso es. Deja la estrella ahí, mirando el círculo.")
+            else -> Lang.t("Move the star onto the circle and hold it there.", "Lleva la estrella al círculo y déjala ahí.")
         }
         val need = if (st == WinkTeach.Step.TOP || st == WinkTeach.Step.BOTTOM) 4 else WinkTeach.NEED_WINKS
         val count = if (st == WinkTeach.Step.TOP || st == WinkTeach.Step.BOTTOM) teach.count * 4 / WinkTeach.NEED_OPEN else teach.count
-        val y = when (st) { WinkTeach.Step.TOP -> 0.12; WinkTeach.Step.BOTTOM -> 0.88; WinkTeach.Step.DONE -> JSONObject.NULL; else -> 0.62 }
+        // during the "Good." pause the circle stays where it was a moment longer
+        val paused = SystemClock.uptimeMillis() < teach.pauseUntil
+        val y = when (st) { WinkTeach.Step.TOP -> 0.12; WinkTeach.Step.BOTTOM -> if (paused) 0.12 else 0.88; WinkTeach.Step.DONE -> JSONObject.NULL; WinkTeach.Step.EYE_A -> if (paused) 0.88 else 0.62; else -> 0.62 }
         val j = JSONObject().put("title", Lang.t("TEACH YOUR WINK", "ENSEÑA TU GUIÑO")).put("cancel", Lang.t("CANCEL", "CANCELAR")).put("doneLabel", Lang.t("DONE", "LISTO"))
             .put("step", if (st == WinkTeach.Step.DONE) Lang.t("ALL SET", "LISTO") else Lang.t("STEP $n OF 4", "PASO $n DE 4"))
-            .put("say", say).put("hint", hint).put("count", count).put("need", need).put("y", y).put("done", st == WinkTeach.Step.DONE)
+            .put("say", say).put("hint", hint).put("count", count).put("need", need).put("y", y).put("done", st == WinkTeach.Step.DONE).put("hit", teach.onTarget || paused)
         web.evaluateJavascript("show($j)", null)
     }
 

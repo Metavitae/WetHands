@@ -83,23 +83,33 @@ class FaceSignsTest {
     }
 
     @Test fun teachStepLearnsBothEyesAndTheLookDown() {
-        val t = WinkTeach()
+        val t = WinkTeach(); var now = 1_000L
+        fun f(r: Face.Reading, y: Float, x: Float = 0.5f) { now += 150; t.feed(r, y, x, now) }
         val top = Face.Reading(0.30f, 0.31f, 0.05f, 0.05f, 0f); val bot = Face.Reading(0.16f, 0.25f, 0.05f, 0.05f, 0f)
         val mid = Face.Reading(0.23f, 0.28f, 0.05f, 0.05f, 0f)
-        repeat(5) { t.feed(bot, 0.9f) }            // pointing low too early: not counted for the top
+        repeat(5) { f(bot, 0.9f) }                  // pointing low too early: not counted for the top
+        repeat(10) { f(top, 0.25f) }                // near the top but not on the circle: not counted
+        repeat(10) { f(top, 0.12f, 0.9f) }          // top right corner, off the circle: not counted
         assertEquals(WinkTeach.Step.TOP, t.step); assertEquals(0, t.count)
-        repeat(WinkTeach.NEED_OPEN) { t.feed(top, 0.1f) }
+        // Dec 1 founder: "barely adjusting my pointer when it goes onto the next point": the first moments on the circle don't count
+        repeat(3) { f(top, 0.12f) }
+        assertEquals(0, t.count); assertTrue(t.onTarget)
+        repeat(WinkTeach.NEED_OPEN) { f(top, 0.12f) }
         assertEquals(WinkTeach.Step.BOTTOM, t.step)
-        repeat(WinkTeach.NEED_OPEN) { t.feed(bot, 0.9f) }
+        repeat(5) { f(bot, 0.88f) }                 // still the "Good." pause: nothing counts
+        assertEquals(0, t.count)
+        repeat(4 + WinkTeach.NEED_OPEN) { f(bot, 0.88f) }
         assertEquals(WinkTeach.Step.EYE_A, t.step)
+        repeat(8) { f(mid, 0.6f) }                  // the pause
         // the right eye first (either eye may go first), with a blink in between that must not count
         val wR = Face.Reading(0.22f, 0.04f, 0.05f, 0.9f, 0f); val blink = Face.Reading(0.03f, 0.03f, 0.9f, 0.9f, 0f)
-        repeat(3) { t.feed(mid, 0.6f); t.feed(wR, 0.6f); t.feed(wR, 0.6f); t.feed(mid, 0.6f); t.feed(blink, 0.6f); t.feed(mid, 0.6f) }
+        repeat(3) { f(mid, 0.6f); f(wR, 0.6f); f(wR, 0.6f); f(mid, 0.6f); f(blink, 0.6f); f(mid, 0.6f) }
         assertEquals(WinkTeach.Step.EYE_B, t.step)
+        repeat(8) { f(mid, 0.6f) }
         val wL = Face.Reading(0.03f, 0.27f, 0.9f, 0.05f, 0f)
-        repeat(3) { t.feed(mid, 0.6f); t.feed(wR, 0.6f); t.feed(mid, 0.6f) }   // the same eye again: not the other eye
+        repeat(3) { f(mid, 0.6f); f(wR, 0.6f); f(mid, 0.6f) }   // the same eye again: not the other eye
         assertEquals(0, t.count)
-        repeat(3) { t.feed(mid, 0.6f); t.feed(wL, 0.6f); t.feed(mid, 0.6f) }
+        repeat(3) { f(mid, 0.6f); f(wL, 0.6f); f(mid, 0.6f) }
         assertEquals(WinkTeach.Step.DONE, t.step)
         val c = t.result!!
         assertEquals(0.30f, c.topL, 1e-4f); assertEquals(0.16f, c.botL, 1e-4f); assertEquals(0.03f, c.winkLL, 1e-4f); assertEquals(0.04f, c.winkRR, 1e-4f)

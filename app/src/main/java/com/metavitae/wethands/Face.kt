@@ -191,7 +191,18 @@ class FaceSigns(private val log: (kind: String, text: String) -> Unit) {
  */
 class WinkTeach {
     enum class Step { TOP, BOTTOM, EYE_A, EYE_B, DONE }
-    companion object { const val NEED_OPEN = 12; const val NEED_WINKS = 3 }
+    companion object {
+        const val NEED_OPEN = 12; const val NEED_WINKS = 3
+        /** Dec 1 (founder: "I'm barely adjusting my pointer when it goes onto the next point"): a picture counts only once the
+         *  star is ON the circle and has stayed there SETTLE_MS; after each step a short pause before the circle moves */
+        const val SETTLE_MS = 500L; const val PAUSE_MS = 900L
+        const val TOP_Y = 0.12f; const val BOTTOM_Y = 0.88f
+    }
+    /** the star is on the circle now (the page lights it) */
+    var onTarget = false; private set
+    private var onSince = 0L
+    /** a step just finished: nothing counts until then ("Good") */
+    var pauseUntil = 0L; private set
     var step = Step.TOP; private set
     private val top = ArrayList<Face.Reading>(); private val bot = ArrayList<Face.Reading>()
     private val dipsA = ArrayList<FloatArray>(); private val dipsB = ArrayList<FloatArray>()   // eye (0 L, 1 R), shut eye's size, other eye's size
@@ -206,11 +217,19 @@ class WinkTeach {
     private fun openR() = (med(top.map { it.openR }) + med(bot.map { it.openR })) / 2f
 
     /** true when the step's count went up (or the step changed) */
-    fun feed(r: Face.Reading, y: Float): Boolean {
+    fun feed(r: Face.Reading, y: Float, x: Float = 0.5f, now: Long = 0L): Boolean {
         val calm = r.bL < 0.35f && r.bR < 0.35f
+        if (now < pauseUntil) return false
+        if (step == Step.TOP || step == Step.BOTTOM) {
+            val ty = if (step == Step.TOP) TOP_Y else BOTTOM_Y
+            val on = kotlin.math.abs(x - 0.5f) < 0.16f && kotlin.math.abs(y - ty) < 0.08f
+            if (on && !onTarget) onSince = now
+            onTarget = on
+            if (!on || now - onSince < SETTLE_MS) return false
+        } else onTarget = false
         when (step) {
-            Step.TOP -> if (y < 0.3f && calm) { top += r; if (top.size >= NEED_OPEN) step = Step.BOTTOM; return true }
-            Step.BOTTOM -> if (y > 0.7f && calm) { bot += r; if (bot.size >= NEED_OPEN) step = Step.EYE_A; return true }
+            Step.TOP -> if (calm) { top += r; if (top.size >= NEED_OPEN) { step = Step.BOTTOM; onTarget = false; pauseUntil = now + PAUSE_MS }; return true }
+            Step.BOTTOM -> if (calm) { bot += r; if (bot.size >= NEED_OPEN) { step = Step.EYE_A; onTarget = false; pauseUntil = now + PAUSE_MS }; return true }
             Step.EYE_A, Step.EYE_B -> {
                 val oL = openL(); val oR = openR(); val rl = r.openL / oL; val rr = r.openR / oR
                 val shut = when { rl < 0.6f && rr > rl + 0.25f -> 0; rr < 0.6f && rl > rr + 0.25f -> 1; else -> -1 }
@@ -222,7 +241,7 @@ class WinkTeach {
                 } else if (inDip && rl > 0.75f && rr > 0.75f) {
                     // both eyes open again: one wink
                     inDip = false
-                    if (step == Step.EYE_A) { dipsA += floatArrayOf(dipEye.toFloat(), dipMin, dipOther); eyeA = dipEye; if (dipsA.size >= NEED_WINKS) step = Step.EYE_B }
+                    if (step == Step.EYE_A) { dipsA += floatArrayOf(dipEye.toFloat(), dipMin, dipOther); eyeA = dipEye; if (dipsA.size >= NEED_WINKS) { step = Step.EYE_B; pauseUntil = now + PAUSE_MS } }
                     else { dipsB += floatArrayOf(dipEye.toFloat(), dipMin, dipOther); if (dipsB.size >= NEED_WINKS) finish() }
                     return true
                 }

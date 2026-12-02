@@ -26,6 +26,9 @@ html,body{margin:0;height:100%;background:var(--cream);color:var(--ocean);font-f
 .target::after{content:"";position:absolute;inset:-18px;border-radius:50%;border:2px solid var(--orange);opacity:0;animation:ring 1.6s ease-out infinite}
 @keyframes ring{0%{transform:scale(.6);opacity:.7}100%{transform:scale(1.25);opacity:0}}
 .done .target{opacity:0}
+/* the star is on the circle: it lights (paper centre, thick orange ring) and stops pulsing */
+.target.hit{background:var(--paper);box-shadow:0 0 0 7px var(--orange),0 0 0 9px var(--ocean)}
+.target.hit::after{animation:none}
 .go{display:none;margin-top:16px;font:600 13px "Jost";letter-spacing:.22em;color:#fff;background:var(--ocean);border:0;border-radius:99px;padding:12px 22px}
 .done .go{display:inline-block}
 @media (prefers-reduced-motion:reduce){.target::after{animation:none}.target{transition:none}}
@@ -55,6 +58,7 @@ function show(s){
   [...p.children].forEach((d,i)=>d.classList.toggle('on',i<s.count));
   const t=document.getElementById('target'); if(s.y!=null) t.style.top=(s.y*100)+'%';
   document.body.classList.toggle('done',!!s.done);
+  t.classList.toggle('hit',!!s.hit);
 }
 </script>
 </body></html>

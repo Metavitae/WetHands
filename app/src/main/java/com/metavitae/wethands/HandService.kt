@@ -172,7 +172,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
     /** Dec 1 (founder): WINKS is a switch on Home, off until taught. Off = the face is not read at all. */
     @Volatile var winksOn = false; private set
     /** the teach screen, while it runs: it gets every face reading and the star's height; no wink taps meanwhile */
-    @Volatile var faceSink: ((Face.Reading, Float) -> Unit)? = null
+    @Volatile var faceSink: ((Face.Reading, Float, Float) -> Unit)? = null
     fun loadWinks() {
         val p = getSharedPreferences("app", Context.MODE_PRIVATE)
         faceSigns.calib = FaceSigns.Calib.load(p.getString("winkCal", null))
@@ -662,8 +662,9 @@ class HandService : AccessibilityService(), LifecycleOwner {
         val f = face ?: Face(this).also { face = it; main.post { record("face reader", "", "", "ready (${it.engine})") } }
         val r = f.read(img, ts) ?: return
         val now = SystemClock.uptimeMillis()
-        val y = (starAt(now)?.y ?: (screenH / 2f)) / screenH.coerceAtLeast(1)
-        faceSink?.let { sink -> main.post { sink(r, y) }; return }
+        val sp = starAt(now)
+        val y = (sp?.y ?: (screenH / 2f)) / screenH.coerceAtLeast(1); val x = (sp?.x ?: (screenW / 2f)) / screenW.coerceAtLeast(1)
+        faceSink?.let { sink -> main.post { sink(r, x, y) }; return }
         if (!winksOn && testSink == null) return
         val ev = faceSigns.frame(r, now, pointing = now - pointingAt < 300, handUp = now - handUpAt < 400, starAt = ::starAt, starY = y) ?: return
         main.post {
