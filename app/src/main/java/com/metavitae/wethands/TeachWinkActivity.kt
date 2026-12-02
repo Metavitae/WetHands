@@ -25,6 +25,14 @@ class TeachWinkActivity : ComponentActivity() {
     private val ui = Handler(Looper.getMainLooper())
     private var lastReadAt = 0L
     private var saved = false
+    // Dec 1 (POCO 23:00, 3 minutes stuck, nothing in the log): each step and every 10 s of trying go to taps.csv
+    private var lastMissAt = 0L; private var misses = 0; private var reads = 0; private var stepAt = SystemClock.uptimeMillis(); private var lastReport = SystemClock.uptimeMillis()
+    private fun note(t: String) = HandService.instance?.note("wink teach", t)
+    private fun logStep(was: WinkTeach.Step) {
+        val now = SystemClock.uptimeMillis()
+        note("step ${was.name.lowercase()} done in %.1f s, %d face pictures, %d with no face".format(java.util.Locale.US, (now - stepAt) / 1000f, reads, misses))
+        stepAt = now; reads = 0; misses = 0
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,10 +54,14 @@ class TeachWinkActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         val s = HandService.instance
+        note("opened on step ${teach.step.name.lowercase()}")
         if (s != null) {
             if (!s.running) s.startTracking()
-            s.faceSink = { r, x, y -> val now = SystemClock.uptimeMillis(); lastReadAt = now; val was = teach.onTarget
-                if (teach.feed(r, y, x, now)) { push(); if (teach.step == WinkTeach.Step.DONE) save() } else if (was != teach.onTarget) push() }
+            s.faceSink = { r, x, y -> val now = SystemClock.uptimeMillis()
+                if (r == null) { lastMissAt = now; misses++ }
+                else { lastReadAt = now; reads++; val was = teach.onTarget; val stepWas = teach.step
+                    if (teach.feed(r, y, x, now)) { push(); if (teach.step != stepWas) logStep(stepWas); if (teach.step == WinkTeach.Step.DONE) save() }
+                    else if (was != teach.onTarget) push() } }
         }
         ui.post(tick)
     }
@@ -59,7 +71,12 @@ class TeachWinkActivity : ComponentActivity() {
         ui.removeCallbacks(tick)
     }
 
-    private val tick = object : Runnable { override fun run() { push(); ui.postDelayed(this, 700) } }
+    private val tick = object : Runnable { override fun run() {
+        push()
+        val now = SystemClock.uptimeMillis()
+        if (!saved && now - lastReport > 10_000) { lastReport = now
+            note("still on step ${teach.step.name.lowercase()} after %.0f s: %d face pictures, %d with no face, star on the circle: %s".format(java.util.Locale.US, (now - stepAt) / 1000f, reads, misses, teach.onTarget)) }
+        ui.postDelayed(this, 700) } }
 
     private fun save() {
         if (saved) return
@@ -72,12 +89,15 @@ class TeachWinkActivity : ComponentActivity() {
 
     private fun push() {
         val s = HandService.instance
-        val noFace = SystemClock.uptimeMillis() - lastReadAt > 2500
+        val now0 = SystemClock.uptimeMillis()
+        val noFace = now0 - lastReadAt > 2500
+        // pointing (the face is being looked for) but the camera finds no face: the hand is probably in front of it
+        val faceHidden = now0 - lastMissAt < 1500 && now0 - lastReadAt > 1500
         val st = teach.step
         val n = when (st) { WinkTeach.Step.TOP -> 1; WinkTeach.Step.BOTTOM -> 2; WinkTeach.Step.EYE_A -> 3; WinkTeach.Step.EYE_B -> 4; WinkTeach.Step.DONE -> 4 }
         val say = when (st) {
-            WinkTeach.Step.TOP -> Lang.t("Point at the orange circle at the top. Eyes open.", "Apunta al círculo naranja de arriba. Ojos abiertos.")
-            WinkTeach.Step.BOTTOM -> Lang.t("Now point at the circle at the bottom. Eyes open.", "Ahora apunta al círculo de abajo. Ojos abiertos.")
+            WinkTeach.Step.TOP -> Lang.t("Point at the orange circle at the top and hold. Eyes open. No tapping.", "Apunta al círculo naranja de arriba y quédate. Ojos abiertos. Sin picar.")
+            WinkTeach.Step.BOTTOM -> Lang.t("Now point at the circle at the bottom and hold. Eyes open. No tapping.", "Ahora apunta al círculo de abajo y quédate. Ojos abiertos. Sin picar.")
             WinkTeach.Step.EYE_A -> Lang.t("Keep pointing. Wink one eye, 3 times.", "Sigue apuntando. Guiña un ojo, 3 veces.")
             WinkTeach.Step.EYE_B -> Lang.t("Now the other eye, 3 times.", "Ahora el otro ojo, 3 veces.")
             WinkTeach.Step.DONE -> Lang.t("Winks are on.", "Los guiños están activados.")
@@ -85,12 +105,13 @@ class TeachWinkActivity : ComponentActivity() {
         val hint = when {
             st == WinkTeach.Step.DONE -> Lang.t("Point, then wink: it taps where the star is. Switch WINKS off on Home any time.", "Apunta y guiña: pica donde está la estrella. Apaga GUIÑOS en Inicio cuando quieras.")
             s == null -> Lang.t("Handloft isn't running. Turn it on in Accessibility first.", "Handloft no está activo. Actívalo primero en Accesibilidad.")
+            faceHidden -> Lang.t("Hold your hand a bit further from the phone, so the camera sees your face.", "Aleja un poco la mano del teléfono, para que la cámara vea tu cara.")
             noFace -> Lang.t("Point with your hand so the star shows. Your face is only read while you point.", "Apunta con la mano para que salga la estrella. Tu cara solo se lee mientras apuntas.")
             st == WinkTeach.Step.EYE_B && SystemClock.uptimeMillis() < teach.pauseUntil -> Lang.t("Good. Now the other eye.", "Bien. Ahora el otro ojo.")
             st == WinkTeach.Step.EYE_A || st == WinkTeach.Step.EYE_B -> Lang.t("Close one eye firmly, then open it. Keep the other eye open.", "Cierra bien un ojo y ábrelo. El otro, abierto.")
             SystemClock.uptimeMillis() < teach.pauseUntil -> Lang.t("Good.", "Bien.")
             teach.onTarget -> Lang.t("That's it. Hold the star there, looking at the circle.", "Eso es. Deja la estrella ahí, mirando el círculo.")
-            else -> Lang.t("Move the star onto the circle and hold it there.", "Lleva la estrella al círculo y déjala ahí.")
+            else -> Lang.t("Don't tap. Point at the circle and hold still.", "No piques. Apunta al círculo y quédate quieto.")
         }
         val need = if (st == WinkTeach.Step.TOP || st == WinkTeach.Step.BOTTOM) 4 else WinkTeach.NEED_WINKS
         val count = if (st == WinkTeach.Step.TOP || st == WinkTeach.Step.BOTTOM) teach.count * 4 / WinkTeach.NEED_OPEN else teach.count
@@ -104,7 +125,7 @@ class TeachWinkActivity : ComponentActivity() {
     }
 
     inner class Bridge {
-        @JavascriptInterface fun cancel() = runOnUiThread { finish() }
+        @JavascriptInterface fun cancel() = runOnUiThread { note("cancelled on step ${teach.step.name.lowercase()}"); finish() }
         @JavascriptInterface fun done() = runOnUiThread { finish() }
     }
 }
