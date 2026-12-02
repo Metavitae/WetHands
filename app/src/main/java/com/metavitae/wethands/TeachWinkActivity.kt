@@ -117,7 +117,11 @@ class TeachWinkActivity : ComponentActivity() {
         val count = if (st == WinkTeach.Step.TOP || st == WinkTeach.Step.BOTTOM) teach.count * 4 / WinkTeach.NEED_OPEN else teach.count
         // during the "Good." pause the circle stays where it was a moment longer
         val paused = SystemClock.uptimeMillis() < teach.pauseUntil
-        val y = when (st) { WinkTeach.Step.TOP -> 0.12; WinkTeach.Step.BOTTOM -> if (paused) 0.12 else 0.88; WinkTeach.Step.DONE -> JSONObject.NULL; WinkTeach.Step.EYE_A -> if (paused) 0.88 else 0.62; else -> 0.62 }
+        val sy = when (st) { WinkTeach.Step.TOP -> WinkTeach.TOP_Y; WinkTeach.Step.BOTTOM -> if (paused) WinkTeach.TOP_Y else WinkTeach.BOTTOM_Y; WinkTeach.Step.EYE_A -> if (paused) WinkTeach.BOTTOM_Y else 0.62f; else -> 0.62f }
+        // the circle is drawn exactly where the step looks for the star: a share of the whole SCREEN, turned into the page's own height
+        val loc = IntArray(2); web.getLocationOnScreen(loc)
+        val scrH = (s?.screenH ?: 0).takeIf { it > 1 } ?: resources.displayMetrics.heightPixels
+        val y: Any = if (st == WinkTeach.Step.DONE) JSONObject.NULL else ((sy * scrH - loc[1]) / web.height.coerceAtLeast(1)).toDouble().coerceIn(0.03, 0.97)
         val j = JSONObject().put("title", Lang.t("TEACH YOUR WINK", "ENSEÑA TU GUIÑO")).put("cancel", Lang.t("CANCEL", "CANCELAR")).put("doneLabel", Lang.t("DONE", "LISTO"))
             .put("step", if (st == WinkTeach.Step.DONE) Lang.t("ALL SET", "LISTO") else Lang.t("STEP $n OF 4", "PASO $n DE 4"))
             .put("say", say).put("hint", hint).put("count", count).put("need", need).put("y", y).put("done", st == WinkTeach.Step.DONE).put("hit", teach.onTarget || paused)

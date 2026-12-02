@@ -665,7 +665,9 @@ class HandService : AccessibilityService(), LifecycleOwner {
         if (r == null) { faceSink?.let { sink -> main.post { sink(null, 0f, 0f) } }; return }
         val now = SystemClock.uptimeMillis()
         val sp = starAt(now)
-        val y = (sp?.y ?: (screenH / 2f)) / screenH.coerceAtLeast(1); val x = (sp?.x ?: (screenW / 2f)) / screenW.coerceAtLeast(1)
+        // the star's place is already a share of the screen (0..1); 0.86/0.87 divided it by the screen size again, so it was
+        // always ~0: the teach step never saw the star on its circle (POCO, Dec 2: 95 s on the top step, "nothing happens")
+        val y = sp?.y ?: 0.5f; val x = sp?.x ?: 0.5f
         faceSink?.let { sink -> main.post { sink(r, x, y) }; return }
         if (!winksOn && testSink == null) return
         val ev = faceSigns.frame(r, now, pointing = now - pointingAt < 300, handUp = now - handUpAt < 400, starAt = ::starAt, starY = y) ?: return
