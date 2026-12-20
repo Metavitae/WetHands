@@ -153,7 +153,7 @@ html,body{margin:0;height:100%;background:#F1E6C9;-webkit-tap-highlight-color:tr
 <div class="help" id="qb" hidden>
 <b>SET UP THE QUICK WAY BACK</b>
 <div class="gd" data-guide="quick"></div>
-<div class="gn">Some phones say just "Shortcut", or "Volume key shortcut". If you see "Quick Settings" too, tick it: a Handloft tile joins the pull-down panel.</div>
+<div class="gn">Some phones say just "Shortcut", or "Volume key shortcut". If you see "Quick Settings" too, tick it: a Handloft tile joins the pull-down panel. Leave "Accessibility button" off: it puts an icon on your screen instead.</div>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pill" data-do="quickBack">OPEN SETTINGS</button><button class="pill" data-do="appInfo" style="background:#2F5A80">APP INFO</button></div>
 </div>
 <div class="tk" id="g6" hidden><div class="gate">GATE<b>7</b></div><div class="st"><b>REPORTS</b><span>What this test version sends</span><div class="stamp"></div></div></div>
@@ -217,7 +217,7 @@ html,body{margin:0;height:100%;background:#F1E6C9;-webkit-tap-highlight-color:tr
 <div class="help" id="qb2" hidden>
 <b>SET UP THE QUICK WAY BACK</b>
 <div class="gd" data-guide="quick"></div>
-<div class="gn">Some phones say just "Shortcut", or "Volume key shortcut". If you see "Quick Settings" too, tick it: a Handloft tile joins the pull-down panel.</div>
+<div class="gn">Some phones say just "Shortcut", or "Volume key shortcut". If you see "Quick Settings" too, tick it: a Handloft tile joins the pull-down panel. Leave "Accessibility button" off: it puts an icon on your screen instead.</div>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pill" data-do="quickBack">OPEN SETTINGS</button><button class="pill" data-do="appInfo" style="background:#2F5A80">APP INFO</button></div>
 </div>
 <div class="row2" data-do="safetyCard"><div><b>SAFETY CARD</b><span>How each sign works.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
@@ -251,7 +251,7 @@ window.ES={
 "If Handloft ever switches off: hold both volume keys for 3 seconds.":"Si Handloft llega a apagarse: mantén las dos teclas de volumen 3 segundos.",
 "AFTER OPEN SETTINGS":"DESPUÉS DE ABRIR AJUSTES",
 "The words differ a little by phone. Samsung: Installed apps. Pixel: Handloft may be in the first list. If it says Restricted setting, see Trouble at Gate 2 below.":"Las palabras cambian un poco según el teléfono. Samsung: Apps instaladas. Pixel: Handloft puede estar en la primera lista. Si dice Ajuste restringido, mira Problemas en la puerta 2 abajo.",
-"Some phones say just \"Shortcut\", or \"Volume key shortcut\". If you see \"Quick Settings\" too, tick it: a Handloft tile joins the pull-down panel.":"Algunos teléfonos dicen solo \"Acceso directo\" o \"Acceso directo con teclas de volumen\". Si también ves \"Configuración rápida\", márcala: un mosaico de Handloft aparece en el panel que bajas desde arriba.",
+"Some phones say just \"Shortcut\", or \"Volume key shortcut\". If you see \"Quick Settings\" too, tick it: a Handloft tile joins the pull-down panel. Leave \"Accessibility button\" off: it puts an icon on your screen instead.":"Algunos teléfonos dicen solo \"Acceso directo\" o \"Acceso directo con teclas de volumen\". Si también ves \"Configuración rápida\", márcala: un mosaico de Handloft aparece en el panel que bajas desde arriba. Deja \"Botón de accesibilidad\" apagado: pone un ícono en tu pantalla.",
 "Accessibility":"Accesibilidad",
 "Text and display":"Texto y pantalla",
 "Downloaded apps":"Apps descargadas",
@@ -445,7 +445,7 @@ var GUIDES={
        {t:"Handloft",r:[{w:"Use Handloft",x:1,sw:1},{w:"Handloft shortcut",sw:1}],c:"Turn on Use Handloft."},
        {t:"Handloft",r:[{w:"Use Handloft",sw:1}],dl:"Allow Handloft to have full control of your phone?",no:"Deny",yes:"Allow",c:"Tap Allow. Gate 2 is done."}],
   quick:[{t:"Handloft",r:[{w:"Use Handloft",sw:1},{w:"Handloft shortcut",x:1,sw:1}],c:"Turn on Handloft shortcut."},
-         {t:"Shortcut",r:[{w:"Accessibility button",ck:1},{w:"Hold volume keys",x:1,ck:1},{w:"Quick Settings",x:1,ck:1}],c:"Tick Hold volume keys, then Save."},
+         {t:"Shortcut",r:[{w:"Accessibility button",ck:1,no:1},{w:"Hold volume keys",x:1,ck:1},{w:"Quick Settings",x:1,ck:1}],c:"Tick Hold volume keys, then Save."},
          {keys:"Hold both volume keys",c:"From now on: hold both keys 3 seconds to switch Handloft on or off."}]
 };
 document.querySelectorAll("[data-guide]").forEach(function(el){ guide(el,GUIDES[el.dataset.guide]); });

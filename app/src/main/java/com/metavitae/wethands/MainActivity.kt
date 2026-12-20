@@ -75,7 +75,7 @@ class MainActivity : ComponentActivity() {
                 .put("keep", getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName))
                 .put("callSeen", setup.getBoolean("callSeen", false))
                 // QUICK WAY BACK (Dec 20): set up = Handloft named in a shortcut setting Android lets us read, or its OPEN SETTINGS tapped
-                .put("quickBack", setup.getBoolean("quickBack", false) || shortcutSet())
+                .put("quickBack", shortcutSet())   // only the real volume-key shortcut clears Gate 6 (Dec 20: the on-screen icon had cleared it)
                 .put("widget", AppWidgetManager.getInstance(this@MainActivity).getAppWidgetIds(ComponentName(this@MainActivity, StarWidget::class.java)).isNotEmpty())
                 .put("consented", Tester.consented(this@MainActivity))
                 .put("appName", getString(R.string.app_name))
@@ -169,7 +169,8 @@ class MainActivity : ComponentActivity() {
 
     /** Handloft named in the volume-key shortcut, the Accessibility button or the Quick Settings shortcuts. Some phones
      *  refuse to let apps read these settings: then only the tapped OPEN SETTINGS counts. */
-    private fun shortcutSet(): Boolean = listOf("accessibility_shortcut_target_service", "accessibility_button_targets", "accessibility_qs_targets")
+    // the volume-key shortcut only: the "Accessibility button" puts an icon on screen instead (founder, POCO, Dec 20)
+    private fun shortcutSet(): Boolean = listOf("accessibility_shortcut_target_service")
         .any { k -> runCatching { Settings.Secure.getString(contentResolver, k) ?: "" }.getOrDefault("").contains("$packageName/") }
 
     private fun callName(): String = when (val c = Signs.of(this).call()) {
