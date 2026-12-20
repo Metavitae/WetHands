@@ -229,7 +229,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         fun ok(i: Int) = chosen.isEmpty() || labels.getOrNull(i) == chosen
         val f = followed
         // Asleep: any hand's fist may wake it, even with the first hand still resting in view (founder, Oct 25: the swap
-        // only worked when the first hand had left the picture). The 3 s fist hold is the safety; the fist nearest the
+        // only worked when the first hand had left the picture). The 1.5 s fist hold is the safety; the fist nearest the
         // hand in charge wins if both make one.
         if (pointer.asleep) {
             // only the chosen hand wakes it (founder, Oct 30: "keep the right hand at all times"; a fist resting on the
@@ -1019,7 +1019,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
     /** The pause sign: asleep = nothing fires (two short buzzes), awake again = one. The camera keeps watching for the wake fist. */
     private fun sleep(asleep: Boolean) {
         sleepBadge(asleep)
-        record(if (asleep) "sleep" else "wake", "", topApp, "fist held 3 s; $lastThumbNums")
+        record(if (asleep) "sleep" else "wake", "", topApp, "fist held 1.5 s; $lastThumbNums")
         getSystemService(NotificationManager::class.java).notify(1, notification())
         sounds.play(if (asleep) Sounds.S.SLEEP else Sounds.S.WAKE)
         if (asleep) runCatching {
@@ -1386,8 +1386,8 @@ class HandService : AccessibilityService(), LifecycleOwner {
         return Notification.Builder(this, "hand")
             .setSmallIcon(R.drawable.ic_tile_star)
             .setContentTitle(if (pointer.asleep) Lang.t("Handloft is asleep", "Handloft está dormido") else Lang.t("Handloft is watching your hand", "Handloft está viendo tu mano"))
-            .setContentText(if (pointer.asleep) Lang.t("Hold a fist for 3 seconds to wake it.", "Mantén el puño 3 segundos para despertarlo.")
-                else Lang.t("Point to move the star, victory sign to tap, fist held 3 s to pause.", "Apunta para mover la estrella, haz la V para picar, puño 3 s para pausar."))
+            .setContentText(if (pointer.asleep) Lang.t("Hold a fist for 1.5 seconds to wake it.", "Mantén el puño 1.5 segundos para despertarlo.")
+                else Lang.t("Point to move the star, victory sign to tap, fist held 1.5 s to pause.", "Apunta para mover la estrella, haz la V para picar, puño 1.5 s para pausar."))
             .setContentIntent(open)
             .addAction(Notification.Action.Builder(null, Lang.t("Stop", "Detener"), stop).build())
             .setOngoing(true)

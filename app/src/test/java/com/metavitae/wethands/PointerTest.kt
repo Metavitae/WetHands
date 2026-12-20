@@ -192,7 +192,7 @@ class PointerTest {
         assertNull(p.frame("FIST", tip, 33, pin(0.3f, 0.6f, reach = 0.8f)).flick)
         val q = Pointer()
         q.frame("POINT", tip, 0)
-        for (t in 33L..1500L step 33) assertNull(q.frame("FIST", tip, t, pin(0.3f, 0.6f)).action)
+        for (t in 33L..3000L step 33) assertNull(q.frame("FIST", tip, t, pin(0.3f, 0.6f)).action)
     }
 
 
@@ -285,13 +285,13 @@ class PointerTest {
         assertEquals(listOf("LEFT"), pinchMove(Pointer().also { it.frame("POINT", tip, 0) }, 33, P(0.02f, 0.5f), -0.15f, 0f))
     }
 
-    @Test fun fistHeldThreeSecondsSleepsAndAgainWakes() {
+    @Test fun fistHeldOneAndAHalfSecondsSleepsAndAgainWakes() {
         val p = Pointer()
         p.frame("POINT", tip, 0)
         val acts = (1..100).mapNotNull { i -> p.frame("FIST", tip, i * 33L).action }
         assertEquals(listOf("SLEEP"), acts)
         // Asleep: nothing fires, the star stays put.
-        var t = 3400L
+        var t = 3400L  // well after the sleep
         for (g in listOf("PEACE", "OPEN", "THUMB", "THREE")) for (i in 0..80) {
             val o = p.frame(g, P(0.9f, 0.1f), t); t += 33
             assertNull(o.tap); assertNull(o.action); assertEquals(Pointer.Look.ASLEEP, o.look); assertEquals(0.3f, o.x, 1e-4f)
@@ -303,8 +303,8 @@ class PointerTest {
     @Test fun shortFistDoesNothing() {
         val p = Pointer()
         p.frame("POINT", tip, 0)
-        assertEquals(emptyList<String>(), (1..80).mapNotNull { i -> p.frame("FIST", tip, i * 33L).action })   // 2.64 s: under the 3 s pause
-        assertEquals(emptyList<String>(), (1..50).mapNotNull { i -> p.frame("FIST", tip, 3200 + i * 33L).action }) // hand away, fist again
+        assertEquals(emptyList<String>(), (1..40).mapNotNull { i -> p.frame("FIST", tip, i * 33L).action })   // 1.32 s: under the 1.5 s pause
+        assertEquals(emptyList<String>(), (1..40).mapNotNull { i -> p.frame("FIST", tip, 3200 + i * 33L).action }) // hand away, fist again
     }
 
     @Test fun fingersTogetherAreNotAVictorySign() {

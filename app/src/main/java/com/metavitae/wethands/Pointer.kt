@@ -363,7 +363,7 @@ class OneEuro(private val minCutoff: Float = 0.6f, private val beta: Float = 4f,
  * - OPEN hand held for [backMs] = Back (1.5 s: at 0.5 s a relaxing hand closed full-screen videos), THUMB (thumbs-up)
  *   held for [signMs] = Home. THREE fingers (index, middle, ring) held for [castMs] = cast to the TV, or stop casting. Once each; change sign to repeat.
  *   A quick fist does nothing: it is what a resting hand does (it fired Home by accident in v0.2).
- * - FIST held for [sleepMs] = PAUSE (founder, Oct 24): Handloft sleeps, nothing fires and the star stays put; the same fist
+ * - FIST held for [sleepMs] = PAUSE (founder, Oct 24; 3 s -> 1.5 s Dec 20): Handloft sleeps, nothing fires and the star stays put; the same fist
  *   held again wakes it. Once per fist: open the hand (or take it away) before the next.
  * - For [quietMs] after any tap, Back, Home or drag, no tap, Back, Home or new pinch fires (the hand relaxing after
  *   a sign: in v0.3 a victory sign closing into a pinch made extra taps).
@@ -377,7 +377,7 @@ class Pointer(
     private val holdMs: Long = 200, private val rearmMs: Long = 200, private val hideMs: Long = 600,
     private val lookBackMs: Long = 150, private val signMs: Long = 500, private val backMs: Long = 1500, private val castMs: Long = 1500, private val deadZone: Float = 0.004f,
     private val dragLostMs: Long = 250, private val quietMs: Long = 1500,
-    private val pinchHoldMs: Long = 150, private val zoomMs: Long = 1500, private val pinchGapMs: Long = 400, private val sleepMs: Long = 3000, private val personalMs: Long = 2000,
+    private val pinchHoldMs: Long = 150, private val zoomMs: Long = 1500, private val pinchGapMs: Long = 400, private val sleepMs: Long = 1500, private val personalMs: Long = 2000,
 ) {
     /** Founder's personal signs (his phones only; HandService passes them only when switched on). Held [personalMs] (2 s, founder): action APP:<sign>. */
     private val personal = setOf("HORNS", "BIRD", "VULCAN", "LOOSE")   // held 2 s; LOOSE (Call) is public since Oct 26, the 2 s hold stays
