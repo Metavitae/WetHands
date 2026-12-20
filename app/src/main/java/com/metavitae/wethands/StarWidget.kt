@@ -11,12 +11,19 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.os.Bundle
+import android.provider.Settings
+import android.view.View
+import android.view.accessibility.AccessibilityManager
 import android.widget.RemoteViews
 
 /**
  * Home-screen widget (founder's pick, Oct 24): the star; one tap starts or pauses watching. Glows while watching, dim when paused.
  * Drawn as one square picture shown "fit centre", so it is a perfect circle on every launcher, as big as the smaller side of the
  * box it gets (Oct 24: an oval on the 8T, icon-sized on the POCO).
+ *
+ * STOPPED (founder's pick, Dec 20): when the phone kills Handloft (clear all), Android keeps its Accessibility switch on but
+ * nothing runs. The widget then turns grey with "Stopped: hold volume keys twice", and a tap opens Accessibility settings.
+ * Nothing of Handloft runs at the kill itself, so StopCheck looks every 15 minutes, and a tap always looks right away.
  */
 class StarWidget : AppWidgetProvider() {
     companion object {
@@ -28,36 +35,64 @@ class StarWidget : AppWidgetProvider() {
             if (ids.isNotEmpty()) m.updateAppWidget(ids, views(c))
         }
 
-        /** The round button: ocean disc, a sky ring while watching (faint when paused), the compass star. */
-        private fun picture(c: Context, on: Boolean): Bitmap {
+        /** Switched on in Accessibility, yet not running: the phone killed it. Android lists only running (bound) services. */
+        fun stopped(c: Context): Boolean {
+            if (HandService.instance != null) return false
+            val listed = (Settings.Secure.getString(c.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: "").contains("${c.packageName}/")
+            if (!listed) return false
+            val am = c.getSystemService(AccessibilityManager::class.java) ?: return false
+            return am.getEnabledAccessibilityServiceList(-1).none { it.resolveInfo?.serviceInfo?.packageName == c.packageName }
+        }
+
+        /** The round button: ocean disc, a sky ring while watching (faint when paused), the compass star. Grey when stopped. */
+        private fun picture(c: Context, on: Boolean, dead: Boolean = false): Bitmap {
             val b = Bitmap.createBitmap(PX, PX, Bitmap.Config.ARGB_8888)
             val cv = Canvas(b)
             val p = Paint(Paint.ANTI_ALIAS_FLAG)
             val r = PX / 2f
-            p.color = Color.parseColor("#0B2A4A"); cv.drawCircle(r, r, r - 2, p)
+            p.color = Color.parseColor(if (dead) "#5E6B78" else "#0B2A4A"); cv.drawCircle(r, r, r - 2, p)
             p.style = Paint.Style.STROKE; p.strokeWidth = PX * (if (on) 0.035f else 0.022f)
             p.color = if (on) Color.parseColor("#5BB4E5") else Color.parseColor("#4D6A85")
             cv.drawCircle(r, r, r - 2 - p.strokeWidth / 2, p)
             c.getDrawable(R.drawable.ic_launcher_foreground)?.let { d ->
-                d.setBounds(0, 0, PX, PX); d.alpha = if (on) 255 else 110; d.draw(cv)
+                d.setBounds(0, 0, PX, PX); d.alpha = if (on) 255 else if (dead) 70 else 110; d.draw(cv)
             }
             return b
         }
 
         private fun views(c: Context): RemoteViews {
-            val on = HandService.instance?.running == true
+            val dead = stopped(c)
+            val on = !dead && HandService.instance?.running == true
+            if (dead) {
+                val key = ComponentName(c, HandService::class.java).flattenToString()
+                val open = PendingIntent.getActivity(c, 3, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    .putExtra(":settings:fragment_args_key", key)
+                    .putExtra(":settings:show_fragment_args", Bundle().apply { putString(":settings:fragment_args_key", key) }),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                val say = Lang.t("Stopped: hold volume keys twice", "Detenido: mantén las teclas de volumen dos veces")
+                return RemoteViews(c.packageName, R.layout.widget_star).apply {
+                    setOnClickPendingIntent(R.id.widget_root, open)
+                    setImageViewBitmap(R.id.widget_star, picture(c, false, true))
+                    setTextViewText(R.id.widget_note, say); setViewVisibility(R.id.widget_note, View.VISIBLE)
+                    setContentDescription(R.id.widget_root, Lang.t("Handloft stopped by the phone. Hold both volume keys 3 seconds, twice. Tap to open settings.",
+                        "El teléfono detuvo Handloft. Mantén las dos teclas de volumen 3 segundos, dos veces. Toca para abrir ajustes."))
+                }
+            }
             // Starting the camera needs Handloft on screen for an instant (Android's rule): the see-through screen toggles and closes.
             val tap = PendingIntent.getActivity(c, 2, Intent(c, StartActivity::class.java).putExtra(StartActivity.TOGGLE, true)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             return RemoteViews(c.packageName, R.layout.widget_star).apply {
                 setOnClickPendingIntent(R.id.widget_root, tap)
                 setImageViewBitmap(R.id.widget_star, picture(c, on))
+                setViewVisibility(R.id.widget_note, View.GONE)
                 setContentDescription(R.id.widget_root, if (on) "Handloft: watching. Tap to pause." else "Handloft: paused. Tap to start.")
             }
         }
     }
 
-    override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) = m.updateAppWidget(ids, views(c))
+    override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) { m.updateAppWidget(ids, views(c)); StopCheck.plan(c) }
+
+    override fun onDisabled(c: Context) { StopCheck.cancel(c) }
 
     override fun onAppWidgetOptionsChanged(c: Context, m: AppWidgetManager, id: Int, o: Bundle?) = m.updateAppWidget(id, views(c))
 }

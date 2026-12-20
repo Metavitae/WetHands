@@ -13,4 +13,20 @@
         android:adjustViewBounds="false"
         android:scaleType="fitCenter"
         android:src="@drawable/widget_preview" />
+    <!-- STOPPED note (Dec 20): only shown when the phone killed Handloft -->
+    <TextView
+        android:id="@+id/widget_note"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:background="@drawable/widget_note_bg"
+        android:gravity="center"
+        android:maxLines="3"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="5dp"
+        android:text=""
+        android:textColor="#F1E6C9"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
 </FrameLayout>

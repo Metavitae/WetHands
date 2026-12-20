@@ -377,6 +377,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
 
     override fun onServiceConnected() {
         instance = this
+        StarWidget.refresh(this); StopCheck.plan(this)   // widget leaves its STOPPED look (Dec 20)
         registry.currentState = Lifecycle.State.CREATED
         registerReceiver(stopReceiver, IntentFilter(STOP), Context.RECEIVER_NOT_EXPORTED)
         if (!BuildConfig.PLAY) registerReceiver(tryReceiver, IntentFilter(TRY), android.Manifest.permission.DUMP, null, Context.RECEIVER_EXPORTED)

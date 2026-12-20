@@ -23,6 +23,7 @@ class StartActivity : ComponentActivity() {
         if (intent.getBooleanExtra(TOGGLE, false) && s?.running == true) s.stopTracking()
         else if (s != null && checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) s.startTracking()
         else startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        if (s == null) StarWidget.refresh(this)   // a tap finds a stopped Handloft right away: the widget turns STOPPED (Dec 20)
         finishAndRemoveTask()
     }
 }
