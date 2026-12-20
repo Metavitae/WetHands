@@ -2,6 +2,9 @@
 <!-- Taps (gestures), knows which app is on screen (for the log), and reads the screen only to find the TV
      on the phone's Cast screen (three-finger sign), the full-screen button and the video player (L sign), and the
      keyboard's mic button (mic sign). View ids are read only to find a video player to tap. -->
+<!-- Dec 20: tileService = the Quick Settings tile (Android 13+), so the phone can offer it as a quick way back.
+     Dec 20 also: it reads the app in front and a few button words (Skip/Close near the star, the app search after Home);
+     see the Gate 2 words on Home, which must stay true to this. -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeWindowStateChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
@@ -9,4 +12,5 @@
     android:canRetrieveWindowContent="true"
     android:accessibilityFlags="flagRetrieveInteractiveWindows|flagReportViewIds"
     android:notificationTimeout="100"
-    android:description="@string/service_description" />
+    android:description="@string/service_description"
+    android:tileService="com.metavitae.wethands.AccTile" />

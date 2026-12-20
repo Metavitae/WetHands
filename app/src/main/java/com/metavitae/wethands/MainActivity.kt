@@ -74,6 +74,8 @@ class MainActivity : ComponentActivity() {
                 .put("accAgreed", setup.getBoolean("accAgreed", false) || s != null || listed)
                 .put("keep", getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName))
                 .put("callSeen", setup.getBoolean("callSeen", false))
+                // QUICK WAY BACK (Dec 20): set up = Handloft named in a shortcut setting Android lets us read, or its OPEN SETTINGS tapped
+                .put("quickBack", setup.getBoolean("quickBack", false) || shortcutSet())
                 .put("widget", AppWidgetManager.getInstance(this@MainActivity).getAppWidgetIds(ComponentName(this@MainActivity, StarWidget::class.java)).isNotEmpty())
                 .put("consented", Tester.consented(this@MainActivity))
                 .put("appName", getString(R.string.app_name))
@@ -115,6 +117,7 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface fun keepRunning() = go(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
         @JavascriptInterface fun boarded() { setup.edit().putBoolean("boarded", true).apply() }
         @JavascriptInterface fun accAgree() { setup.edit().putBoolean("accAgreed", true).apply() }
+        @JavascriptInterface fun quickBack() { setup.edit().putBoolean("quickBack", true).apply(); openAccessibility() }
         /** START WATCHING the first time: the safety card first (it marks itself seen), then the star waits on the flight deck. */
         @JavascriptInterface fun firstFlight(): Boolean {
             if (TutorialActivity.seen(this@MainActivity)) return false
@@ -163,6 +166,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun answer(ok: Boolean) { web?.evaluateJavascript("reportDone($ok)", null) }
+
+    /** Handloft named in the volume-key shortcut, the Accessibility button or the Quick Settings shortcuts. Some phones
+     *  refuse to let apps read these settings: then only the tapped OPEN SETTINGS counts. */
+    private fun shortcutSet(): Boolean = listOf("accessibility_shortcut_target_service", "accessibility_button_targets", "accessibility_qs_targets")
+        .any { k -> runCatching { Settings.Secure.getString(contentResolver, k) ?: "" }.getOrDefault("").contains("$packageName/") }
 
     private fun callName(): String = when (val c = Signs.of(this).call()) {
         Signs.CALL_PHONE -> Lang.t("Phone", "Teléfono"); Signs.CALL_CONTACTS -> Lang.t("Contacts", "Contactos"); Signs.CALL_RULE -> Lang.t("WhatsApp, or contacts", "WhatsApp, o contactos")

@@ -114,10 +114,21 @@ html,body{margin:0;height:100%;background:#F1E6C9;-webkit-tap-highlight-color:tr
 <div style="display:flex;gap:14px;align-items:center"><button class="pill" data-do="accAgree">I AGREE</button><span class="lnk" id="accNo">No thanks</span></div>
 <span id="accNoSaid" hidden>Without Gate 2, Handloft can see your hand but cannot act for you. Tap I AGREE whenever you are ready.</span>
 </div>
-<div class="tk" id="g3"><div class="gate">GATE<b>3</b></div><div class="st"><b>KEEP RUNNING</b><span>So your phone doesn't close Handloft while you're not looking. If it does, the phone also switches off Gate 2, and you'd have to set it again. On Xiaomi and POCO, choose No restrictions.</span><div class="stamp"></div><button class="pill" data-do="keepRunning">KEEP RUNNING</button></div></div>
+<div class="tk" id="g3"><div class="gate">GATE<b>3</b></div><div class="st"><b>KEEP RUNNING</b><span>So your phone doesn't close Handloft while you're not looking. If it does, the phone also switches off Gate 2, and you'd have to set it again. On Xiaomi and POCO, choose No restrictions, then lock Handloft in recent apps (hold its card, tap the padlock) and turn on Autostart in Handloft's App info.</span><div class="stamp"></div><button class="pill" data-do="keepRunning">KEEP RUNNING</button></div></div>
 <div class="tk" id="g4"><div class="gate">GATE<b>4</b></div><div class="st"><b>CALL APP</b><span id="callTxt2">Hang loose opens: Phone</span><div class="stamp"></div><button class="pill" data-do="callApp">CHOOSE</button></div></div>
 <div class="tk" id="g5"><div class="gate">GATE<b>5</b></div><div class="st"><b>PAUSE BUTTON</b><span>A star on your home screen. Tap it to start or pause Handloft without opening it.</span><div class="stamp"></div><button class="pill" data-do="addWidget">ADD THE BUTTON</button></div></div>
-<div class="tk" id="g6" hidden><div class="gate">GATE<b>6</b></div><div class="st"><b>REPORTS</b><span>What this test version sends</span><div class="stamp"></div></div></div>
+<div class="tk" id="g7"><div class="gate">GATE<b>6</b></div><div class="st"><b>QUICK WAY BACK</b><span>If the phone ever switches Handloft off, hold both volume keys for 3 seconds to switch it back on.</span><div class="stamp"></div><button class="pill" id="qbOpen">SET IT UP</button></div></div>
+<div class="help" id="qb" hidden>
+<b>SET UP THE QUICK WAY BACK</b>
+<ol>
+<li>Tap OPEN SETTINGS, then tap Handloft (it may be under "Downloaded apps" or "Installed apps").</li>
+<li>Turn on "Handloft shortcut" (on some phones just "Shortcut").</li>
+<li>Choose "Hold volume keys". If you also see "Quick Settings", choose it too: a Handloft tile joins the pull-down panel.</li>
+<li>Done. From now on, hold both volume keys for 3 seconds to switch Handloft on or off.</li>
+</ol>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pill" data-do="quickBack">OPEN SETTINGS</button><button class="pill" data-do="appInfo" style="background:#2F5A80">APP INFO</button></div>
+</div>
+<div class="tk" id="g6" hidden><div class="gate">GATE<b>7</b></div><div class="st"><b>REPORTS</b><span>What this test version sends</span><div class="stamp"></div></div></div>
 </div>
 <!-- tester build: the words of the old "what this test sends" screen, unchanged; testers only agree or not -->
 <div class="help" id="consent" hidden>
@@ -136,7 +147,7 @@ html,body{margin:0;height:100%;background:#F1E6C9;-webkit-tap-highlight-color:tr
 <span>Nothing was sent and Handloft Test will close now. You can uninstall it any time, and if you change your mind just open it again.</span>
 <div><button class="pill" data-do="noThanks">CLOSE</button></div>
 </div>
-<div class="warn" id="dropped" hidden style="margin-top:12px"><b>GATE 2 CLOSED BY THE PHONE</b>The phone closed Handloft in the background and switched it off. Open settings, turn Handloft off and on again.</div>
+<div class="warn" id="dropped" hidden style="margin-top:12px"><b>GATE 2 CLOSED BY THE PHONE</b>The phone closed Handloft in the background and switched it off. Hold both volume keys for 3 seconds (if you set up the quick way back), or open settings, turn Handloft off and on again.</div>
 <div class="help" id="help" hidden>
 <b>TROUBLE AT GATE 2</b>
 <ol>
@@ -174,6 +185,17 @@ html,body{margin:0;height:100%;background:#F1E6C9;-webkit-tap-highlight-color:tr
 <div class="row2" data-do="chooseHand"><div><b>YOUR HAND</b><span id="handTxt">Any hand. Tap, then hold up the hand you use.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <div class="row2" data-do="callApp" id="rowCall"><div><b>CALL APP</b><span id="callTxt">Hang loose opens: Phone</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <div class="row2" data-do="practice"><div><b>PRACTICE</b><span id="practiceTxt">Learn the signs with a teacher.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<div class="row2" id="qbDeck"><div><b>QUICK WAY BACK</b><span>Hold both volume keys for 3 seconds. Tap to set it up.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<div class="help" id="qb2" hidden>
+<b>SET UP THE QUICK WAY BACK</b>
+<ol>
+<li>Tap OPEN SETTINGS, then tap Handloft (it may be under "Downloaded apps" or "Installed apps").</li>
+<li>Turn on "Handloft shortcut" (on some phones just "Shortcut").</li>
+<li>Choose "Hold volume keys". If you also see "Quick Settings", choose it too: a Handloft tile joins the pull-down panel.</li>
+<li>Done. From now on, hold both volume keys for 3 seconds to switch Handloft on or off.</li>
+</ol>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pill" data-do="quickBack">OPEN SETTINGS</button><button class="pill" data-do="appInfo" style="background:#2F5A80">APP INFO</button></div>
+</div>
 <div class="row2" data-do="safetyCard"><div><b>SAFETY CARD</b><span>How each sign works.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <div class="row2" data-do="mySigns"><div><b>MY SIGNS</b><span>Choose what your extra signs do.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <div class="row2" data-do="selfTest" id="rowTest"><div><b>SELF-TEST</b><span>25 short steps, about 5 minutes.</span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
@@ -208,7 +230,7 @@ window.ES={
 
 "OPEN SETTINGS":"ABRIR AJUSTES",
 "ADD THE BUTTON":"AGREGAR EL BOTÓN",
-"So your phone doesn't close Handloft while you're not looking. If it does, the phone also switches off Gate 2, and you'd have to set it again. On Xiaomi and POCO, choose No restrictions.":"Para que tu teléfono no cierre Handloft cuando no lo estás viendo. Si lo cierra, también apaga la puerta 2 y tendrías que activarla otra vez. En Xiaomi y POCO, elige Sin restricciones.",
+"So your phone doesn't close Handloft while you're not looking. If it does, the phone also switches off Gate 2, and you'd have to set it again. On Xiaomi and POCO, choose No restrictions, then lock Handloft in recent apps (hold its card, tap the padlock) and turn on Autostart in Handloft's App info.":"Para que tu teléfono no cierre Handloft cuando no lo estás viendo. Si lo cierra, también apaga la puerta 2 y tendrías que activarla otra vez. En Xiaomi y POCO, elige Sin restricciones, luego fija Handloft en las apps recientes (mantén su tarjeta, toca el candado) y activa el Inicio automático en la Info de la app de Handloft.",
 "CHOOSE":"ELEGIR","PAUSE BUTTON":"BOTÓN DE PAUSA","A star on your home screen. Tap it to start or pause Handloft without opening it.":"Una estrella en tu pantalla de inicio. Tócala para iniciar o pausar Handloft sin abrirlo.",
 "OPTIONAL":"OPCIONAL","REPORTS":"REPORTES","What this test version sends":"Lo que envía esta versión de prueba","WHAT THIS TEST VERSION SENDS":"LO QUE ENVÍA ESTA VERSIÓN DE PRUEBA",
 "This test version uses the internet for":"Esta versión de prueba usa internet para","one thing only":"una sola cosa",
@@ -219,7 +241,14 @@ window.ES={
 "Questions? Write to the person who invited you.":"¿Preguntas? Escríbele a la persona que te invitó.",
 "I AGREE":"ACEPTO","No thanks":"No, gracias","NO PROBLEM":"NO HAY PROBLEMA","CLOSE":"CERRAR",
 "Nothing was sent and Handloft Test will close now. You can uninstall it any time, and if you change your mind just open it again.":"No se envió nada y Handloft Test se cerrará ahora. Puedes desinstalarla cuando quieras y, si cambias de opinión, solo ábrela de nuevo.","GATE 2 CLOSED BY THE PHONE":"EL TELÉFONO CERRÓ LA PUERTA 2",
-"The phone closed Handloft in the background and switched it off. Open settings, turn Handloft off and on again.":"El teléfono cerró Handloft en segundo plano y lo apagó. Abre ajustes, apaga Handloft y vuelve a encenderlo.",
+"The phone closed Handloft in the background and switched it off. Hold both volume keys for 3 seconds (if you set up the quick way back), or open settings, turn Handloft off and on again.":"El teléfono cerró Handloft en segundo plano y lo apagó. Mantén las dos teclas de volumen 3 segundos (si preparaste el regreso rápido), o abre ajustes, apaga Handloft y vuelve a encenderlo.",
+"QUICK WAY BACK":"REGRESO RÁPIDO","If the phone ever switches Handloft off, hold both volume keys for 3 seconds to switch it back on.":"Si el teléfono llega a apagar Handloft, mantén las dos teclas de volumen 3 segundos para encenderlo otra vez.",
+"SET IT UP":"PREPARARLO","SET UP THE QUICK WAY BACK":"PREPARA EL REGRESO RÁPIDO",
+"Tap OPEN SETTINGS, then tap Handloft (it may be under \"Downloaded apps\" or \"Installed apps\").":"Toca ABRIR AJUSTES y luego Handloft (puede estar en \"Apps descargadas\" o \"Apps instaladas\").",
+"Turn on \"Handloft shortcut\" (on some phones just \"Shortcut\").":"Activa \"Acceso directo a Handloft\" (en algunos teléfonos solo \"Acceso directo\").",
+"Choose \"Hold volume keys\". If you also see \"Quick Settings\", choose it too: a Handloft tile joins the pull-down panel.":"Elige \"Mantener presionadas las teclas de volumen\". Si también ves \"Configuración rápida\", elígela: un mosaico de Handloft aparece en el panel que bajas desde arriba.",
+"Done. From now on, hold both volume keys for 3 seconds to switch Handloft on or off.":"Listo. Desde ahora, mantén las dos teclas de volumen 3 segundos para encender o apagar Handloft.",
+"If Handloft switches off":"Si Handloft se apaga","Hold both volume keys for 3 seconds. Tap to set it up.":"Mantén las dos teclas de volumen 3 segundos. Toca para prepararlo.",
 "TROUBLE AT GATE 2":"PROBLEMAS EN LA PUERTA 2",
 "Tap OPEN SETTINGS. If a list opens, tap \"Downloaded apps\" (or \"Installed apps\"), then this app. Turn it on, then Allow.":"Toca ABRIR AJUSTES. Si se abre una lista, toca \"Apps descargadas\" (o \"Apps instaladas\") y luego esta app. Enciéndela y toca Permitir.",
 "If it says \"Restricted setting\" or \"App was denied access\": tap APP INFO below, scroll to the bottom (on some phones: the ⋮ menu at the top right), turn on \"Allow restricted settings\", and try again.":"Si dice \"Ajuste restringido\" o \"Se denegó el acceso a la app\": toca INFO DE LA APP abajo, baja hasta el final (en algunos teléfonos: el menú ⋮ arriba a la derecha), activa \"Permitir ajustes restringidos\" e inténtalo otra vez.",
@@ -268,6 +297,8 @@ document.addEventListener("click",function(e){
 });
 $("helpLink").addEventListener("click",function(){ $("help").hidden=!$("help").hidden; });
 $("accNo").addEventListener("click",function(){ $("accNoSaid").hidden=false; });
+$("qbOpen").addEventListener("click",function(){ $("qb").hidden=!$("qb").hidden; });
+$("qbDeck").addEventListener("click",function(){ $("qb2").hidden=!$("qb2").hidden; });
 // the old lab screen stays reachable on the test phones: long-press the brand
 document.querySelectorAll(".logo").forEach(function(l){ var t; l.addEventListener("touchstart",function(){t=setTimeout(function(){hl()&&HL.lab();},1200);}); l.addEventListener("touchend",function(){clearTimeout(t);}); });
 
@@ -289,7 +320,8 @@ function render(){
   var three=S.cam&&S.acc&&S.keep;
   stamp("g1",S.cam,!S.cam); stamp("g2",S.acc,S.cam&&!S.acc); if(!S.acc&&!S.accAgreed){ var p2=$("g2").querySelector(".pill"); if(p2) p2.hidden=true; }
   $("accDisc").hidden=!(S.cam&&!S.acc&&!S.accAgreed); stamp("g3",S.keep,S.cam&&S.acc&&!S.keep);
-  stamp("g4",S.callSeen,three,true); stamp("g5",S.widget,three,true);
+  stamp("g4",S.callSeen,three,true); stamp("g5",S.widget,three,true); stamp("g7",S.quickBack,three,true);
+  if(S.quickBack||!three) $("qb").hidden=true;
   $("g6").hidden=!S.tester; stamp("g6",S.consented,three&&!S.consented);
   $("consent").hidden=!(S.tester&&three&&!S.consented)||!$("bye").hidden;
   $("callTxt2").textContent=T("Hang loose opens: ")+(S.callName||T("Phone"));
