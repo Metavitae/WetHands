@@ -55,7 +55,8 @@ class TeachWinkActivity : ComponentActivity() {
         super.onResume()
         val s = HandService.instance
         note("opened on step ${teach.step.name.lowercase()}")
-        if (s != null) {
+        // once taught, the face goes back to Handloft: a wink then taps DONE like any button (founder, Dec 20: DONE took no wink)
+        if (s != null && teach.step != WinkTeach.Step.DONE) {
             if (!s.running) s.startTracking()
             s.faceSink = { r, x, y -> val now = SystemClock.uptimeMillis()
                 if (r == null) { lastMissAt = now; misses++ }
@@ -82,6 +83,7 @@ class TeachWinkActivity : ComponentActivity() {
         if (saved) return
         val c = teach.result ?: return
         saved = true
+        HandService.instance?.faceSink = null   // winks work right away, DONE included (Dec 20)
         getSharedPreferences("app", Context.MODE_PRIVATE).edit().putString("winkCal", c.save()).putBoolean("winks", true).apply()
         HandService.instance?.let { it.loadWinks(); it.note("wink taught", "open top L %.3f R %.3f, bottom L %.3f R %.3f; wink L %.3f (other %.3f), wink R %.3f (other %.3f)".format(
             java.util.Locale.US, c.topL, c.topR, c.botL, c.botR, c.winkLL, c.winkLR, c.winkRR, c.winkRL)) }
