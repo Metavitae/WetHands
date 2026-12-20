@@ -22,7 +22,9 @@ import android.widget.RemoteViews
  * box it gets (Oct 24: an oval on the 8T, icon-sized on the POCO).
  *
  * STOPPED (founder's pick, Dec 20): when the phone kills Handloft (clear all), Android keeps its Accessibility switch on but
- * nothing runs. The widget then turns grey with "Stopped: hold volume keys twice", and a tap opens Accessibility settings.
+ * nothing runs. The widget then turns grey with "Stopped: tap, then turn Handloft off and on", and a tap opens Accessibility
+ * settings. The volume keys can't help here: for a stopped-but-on service Android's shortcut only "switches on" (no change)
+ * (POCO log Dec 20: 6 holds, still stopped).
  * Nothing of Handloft runs at the kill itself, so a tap checks right away (founder: no timed check, Dec 20).
  */
 class StarWidget : AppWidgetProvider() {
@@ -69,13 +71,13 @@ class StarWidget : AppWidgetProvider() {
                     .putExtra(":settings:fragment_args_key", key)
                     .putExtra(":settings:show_fragment_args", Bundle().apply { putString(":settings:fragment_args_key", key) }),
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-                val say = Lang.t("Stopped: hold volume keys twice", "Detenido: mantén las teclas de volumen dos veces")
+                val say = Lang.t("Stopped: tap, then turn Handloft off and on", "Detenido: toca, luego apaga y enciende Handloft")
                 return RemoteViews(c.packageName, R.layout.widget_star).apply {
                     setOnClickPendingIntent(R.id.widget_root, open)
                     setImageViewBitmap(R.id.widget_star, picture(c, false, true))
                     setTextViewText(R.id.widget_note, say); setViewVisibility(R.id.widget_note, View.VISIBLE)
-                    setContentDescription(R.id.widget_root, Lang.t("Handloft stopped by the phone. Hold both volume keys 3 seconds, twice. Tap to open settings.",
-                        "El teléfono detuvo Handloft. Mantén las dos teclas de volumen 3 segundos, dos veces. Toca para abrir ajustes."))
+                    setContentDescription(R.id.widget_root, Lang.t("Handloft stopped by the phone. Tap to open settings, then turn Handloft off and on.",
+                        "El teléfono detuvo Handloft. Toca para abrir ajustes, luego apaga y enciende Handloft."))
                 }
             }
             // Starting the camera needs Handloft on screen for an instant (Android's rule): the see-through screen toggles and closes.
