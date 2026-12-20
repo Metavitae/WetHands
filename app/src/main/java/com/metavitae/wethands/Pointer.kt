@@ -207,6 +207,10 @@ object Gestures {
     /** Beyond this the arm is resting: its signs are nothing (pointing and the victory tap are not checked). First guess;
      *  every refusal is logged ("arm down") and every log line ends with the arm angle, to set it from real hands. */
     const val ARM_MAX_DEG = 60f
+    /** The pause fist must be UPRIGHT (founder, Dec 20: "upright, not downwards; a relaxed hand or a downward fist shouldn't
+     *  be able to pause anything"). His real pauses on the POCO, Dec 8-20: arm 13-35°. A fist tilted past this, lying sideways
+     *  or hanging down never pauses or wakes. */
+    const val PAUSE_ARM_MAX_DEG = 45f
     val ARM_SIGNS = setOf("OPEN", "THUMB", "HITCH", "LOOSE", "MIC", "HORNS", "BIRD", "VULCAN", "PINKY", "L", "FIST", "THREE")
     /** A small (far) hand, about 1.3 m and more: its thumbs-up and mic are read more loosely (Oct 30 self-tests at 1.5-2.3 m). */
     const val FAR_SIZE = 0.07f

@@ -290,6 +290,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
     private var looseMissSeen = false
     private var thumbMissSeen = false
     private var armDownSeen = false
+    private var fistTiltSeen = false
     /** The arm angle of the hand in charge (see [Gestures.armAngle]), -1 = no hand; the last column of every log line. */
     @Volatile private var lastArm = -1f
     private var lMissSeen = false
@@ -794,6 +795,11 @@ class HandService : AccessibilityService(), LifecycleOwner {
             if (!armDownSeen) { armDownSeen = true; val was = g; main.post { record("arm down", "", topApp, "read as $was; " + Gestures.fingerReport(lm)) } }
             g = "OTHER"
         } else if (g != "OTHER") armDownSeen = false
+        // The pause and wake fist only counts held upright: a tilted, relaxed or downward fist does nothing (written once per pose)
+        if (lm != null && (g == "FIST" || pointer.asleep && g == "MIC") && lastArm > Gestures.PAUSE_ARM_MAX_DEG) {
+            if (!fistTiltSeen) { fistTiltSeen = true; val was = g; main.post { record("pause refused", "", topApp, "fist not upright, read as $was; " + Gestures.fingerReport(lm)) } }
+            g = "OTHER"
+        } else if (g == "FIST" || g == "MIC") fistTiltSeen = false
         if (lm != null) handFrames++
         gesture = g ?: "-"
         // Not held to the screen's edges: a page started near an edge still measures the whole move.

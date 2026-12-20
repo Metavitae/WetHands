@@ -300,6 +300,21 @@ class PointerTest {
         assertEquals(listOf("WAKE"), wake)
     }
 
+    @Test fun onlyAnUprightFistIsThePause() {
+        // wrist at lm[0], middle knuckle at lm[9]: the line from one to the other is the arm's direction
+        fun arm(deg: Double): Float {
+            val lm = MutableList(21) { P(0.5f, 0.5f) }
+            val r = Math.toRadians(deg)
+            lm[9] = P((0.5 + 0.1 * kotlin.math.sin(r)).toFloat(), (0.5 - 0.1 * kotlin.math.cos(r)).toFloat())
+            return Gestures.armAngle(lm)
+        }
+        assert(arm(13.0) <= Gestures.PAUSE_ARM_MAX_DEG)    // his real pauses: 13-35°
+        assert(arm(35.0) <= Gestures.PAUSE_ARM_MAX_DEG)
+        assert(arm(55.0) > Gestures.PAUSE_ARM_MAX_DEG)     // tilted: the old rule let it pause
+        assert(arm(90.0) > Gestures.PAUSE_ARM_MAX_DEG)     // lying sideways
+        assert(arm(170.0) > Gestures.PAUSE_ARM_MAX_DEG)    // hanging down
+    }
+
     @Test fun shortFistDoesNothing() {
         val p = Pointer()
         p.frame("POINT", tip, 0)
