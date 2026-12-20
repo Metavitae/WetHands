@@ -18,7 +18,8 @@ class Signs(private val store: Store) {
     }
 
     /** The app an optional sign opens, or "" for nothing (also for any sign that is not optional).
-     *  HORNS opens YouTube Music in every version unless the person chose otherwise (founder, Dec 20); "none" = chose nothing. */
+     *  HORNS = music in every version (founder, Dec 20): YouTube Music to start, any music app the person picks in MY SIGNS
+     *  ("it could be any music app of choice"); without it on the phone, the phone's own music app. "none" = chose nothing. */
     fun app(sign: String): String = if (sign !in OPTIONAL) "" else when (val v = store.get("app_$sign")) {
         null -> DEFAULTS[sign] ?: ""
         NONE -> ""

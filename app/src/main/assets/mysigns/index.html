@@ -125,7 +125,7 @@ window.ES={
 "RESET ALL SIGNS":"REINICIAR TODOS LOS GESTOS","Back to Handloft":"Volver a Handloft","What should":"¿Qué debe","it do?":"hacer?",
 "Hold the sign for 2 seconds and Handloft will do this.":"Mantén el gesto 2 segundos y Handloft hará esto.",
 "OPEN AN APP":"ABRIR UNA APP","Choose the app":"Elige la app","DO NOTHING":"NO HACER NADA","The sign is ignored":"El gesto se ignora",
-"CHOOSE THE APP":"ELEGIR LA APP","CHANGE THE APP":"CAMBIAR LA APP","Back to my signs":"Volver a mis gestos","Which app?":"¿Qué app?",
+"CHOOSE THE APP":"ELEGIR LA APP","CHANGE THE APP":"CAMBIAR LA APP","Back to my signs":"Volver a mis gestos","Which app?":"¿Qué app?","Which music app?":"¿Qué app de música?",
 "Only apps already on this phone are listed. Nothing leaves it.":"Solo aparecen las apps que ya están en este teléfono. Nada sale de él.",
 "SAVE":"GUARDAR","Cancel":"Cancelar","CALL APP":"APP DE LLAMADA","Which app opens for calls?":"¿Qué app se abre para llamar?",
 "Phone":"Teléfono","Your phone's own Phone app":"La app de Teléfono de tu teléfono","Contacts":"Contactos","Pick who to call":"Elige a quién llamar",
@@ -190,7 +190,7 @@ $("optNone").addEventListener("click", function () {
   if (HLx) HLx.setApp(sign, ""); read(); toast("Does nothing now"); show("pList");
 });
 function chooseApp() {
-  var n = NAMES[sign]; $("whichBrand").textContent = T("MY SIGNS"); $("whichEb").textContent = T(n[1]) + " · " + T("OPEN AN APP"); $("whichH").textContent = T("Which app?"); $("whichImg").src = n[2];
+  var n = NAMES[sign]; $("whichBrand").textContent = T("MY SIGNS"); $("whichEb").textContent = T(n[1]) + " · " + T("OPEN AN APP"); $("whichH").textContent = T(sign === "HORNS" ? "Which music app?" : "Which app?"); $("whichImg").src = n[2];   // horns = your music app (Dec 20)
   fillApps(S[sign] || "__none", []); show("pWhich");
 }
 $("whatGo").addEventListener("click", chooseApp);

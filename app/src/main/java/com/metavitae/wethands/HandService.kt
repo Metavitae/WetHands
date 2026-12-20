@@ -1041,8 +1041,9 @@ class HandService : AccessibilityService(), LifecycleOwner {
         var how = ""
         val i = when (sign) {
             "HORNS", "VULCAN" -> signs.app(sign).let { how = " $it"; packageManager.getLaunchIntentForPackage(it)
-                // not on this phone: its Play Store page, so the sign still does something (Dec 20, horns for every version)
-                ?: Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=$it")).also { how += " (not installed: store page)" } }
+                // horns = the person's music app (founder, Dec 20: "any music app of choice"); if the chosen one isn't on this
+                // phone, the phone's own music app
+                ?: (if (sign == "HORNS") Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC).also { how += " (not installed: phone's music app)" } else null) }
             "BIRD" -> Intent(this, PickerActivity::class.java)
             // CALL (hang loose): the app chosen under CALL APP on Home. Default = the phone's own Phone app (no permission needed);
             // the founder's rule = WhatsApp's chats on wifi, the contacts without (only the network state is read).
