@@ -75,7 +75,7 @@ svg.big{position:absolute;left:50%;top:6%;width:200px;height:200px;margin-left:-
   <h1>Learn the signs</h1>
   <p class="lead">Put the phone in its stand and sit about an arm's length away. The teacher shows each sign; make it and watch what happens. Nothing on your phone changes.</p>
   <div class="choice" id="cBasics" data-go="basics"><div><b>BASICS</b><span>Point, tap, pages, Back, Home, pause, rest. About 4 minutes.</span></div><div class="ck" id="kBasics"></div></div>
-  <div class="choice" id="cMore" data-go="more"><div><b>MORE SIGNS</b><span>Volume, cast, big screen, maps, call, microphone.</span></div><div class="ck" id="kMore"></div></div>
+  <div class="choice" id="cMore" data-go="more"><div><b>MORE SIGNS</b><span>Volume, cast, big screen, maps, call, music, microphone.</span></div><div class="ck" id="kMore"></div></div>
   <div class="choice" id="cFace" data-go="face"><div><b>FACE SIGN</b><span>Wink to tap where you point. Your hand stays up.</span></div><div class="ck" id="kFace"></div></div>
   <p class="small" id="noSvc" hidden>First switch on Handloft in Accessibility (see Home).</p>
 </div>
@@ -105,7 +105,7 @@ window.ES={
 "PRACTICE":"PRÁCTICA","CLOSE":"CERRAR","Learn the signs":"Aprende los gestos",
 "Put the phone in its stand and sit about an arm's length away. The teacher shows each sign; make it and watch what happens. Nothing on your phone changes.":"Pon el teléfono en su soporte y siéntate a un brazo de distancia. La maestra te muestra cada gesto; hazlo y mira lo que pasa. En tu teléfono no cambia nada.",
 "BASICS":"LO BÁSICO","Point, tap, pages, Back, Home, pause, rest. About 4 minutes.":"Apuntar, picar, páginas, Atrás, Inicio, pausa, descanso. Unos 4 minutos.",
-"MORE SIGNS":"MÁS GESTOS","Volume, cast, big screen, maps, call, microphone.":"Volumen, transmitir, pantalla grande, mapa, llamar, micrófono.",
+"MORE SIGNS":"MÁS GESTOS","Volume, cast, big screen, maps, call, music, microphone.":"Volumen, transmitir, pantalla grande, mapa, llamar, música, micrófono.",
 "FACE SIGN":"GESTO DE LA CARA","Wink to tap where you point. Your hand stays up.":"Guiña para picar donde apuntas. Tu mano sigue arriba.",
 "Face sign done!":"¡Gesto de la cara, listo!","You can wink whenever you point. Practice again any time from Home.":"Puedes guiñar cuando apuntas. Practica cuando quieras desde Inicio.",
 "First switch on Handloft in Accessibility (see Home).":"Primero activa Handloft en Accesibilidad (mira Inicio).",
@@ -157,6 +157,9 @@ var LESSONS=[
  {id:"call",img:"loose",name:t("CALL","LLAMAR"),need:2,fx:"phone",act:["APP:LOOSE","CALL"],
   say:t("Thumb and little finger out, the others curled, like a phone. Hold it 2 seconds. The phone rings.","Pulgar y meñique afuera, los demás doblados, como un teléfono. Mantenlo 2 segundos. El teléfono suena."),
   hint:t("Little finger and thumb well out, the three middle fingers closed.","Meñique y pulgar bien afuera, los tres dedos de en medio cerrados.")},
+ {id:"music",img:"horns",name:t("MUSIC","MÚSICA"),need:2,fx:"music",act:["APP:HORNS"],
+  say:t("Index and little finger up, the thumb holding the two middle fingers down, like at a concert. Hold it 2 seconds. The music plays.","Índice y meñique arriba, el pulgar sujetando los dos dedos de en medio, como en un concierto. Mantenlo 2 segundos. Suena la música."),
+  hint:t("Thumb on the two middle fingers. Thumb and little finger out is Call.","El pulgar sobre los dos dedos de en medio. Pulgar y meñique afuera es Llamar.")},
  {id:"mic",img:"mic",name:t("MICROPHONE","MICRÓFONO"),need:2,fx:"mic",act:["MIC"],
   say:t("Hold your fist upright, like holding a microphone, thumb resting on your index. Hold it a second and a half.","Pon el puño derecho, como si sostuvieras un micrófono, con el pulgar sobre el índice. Mantenlo un segundo y medio."),
   hint:t("Fist upright, knuckles one above the other, nothing sticking out.","El puño derecho, los nudillos uno sobre otro, nada afuera.")},
@@ -165,7 +168,7 @@ var LESSONS=[
   say:t("Point so the star sits on a balloon, then wink one eye. The wink taps right where the star is.","Apunta para que la estrella quede sobre un globo y guiña un ojo. El guiño pica justo donde está la estrella."),
   hint:t("Keep pointing while you wink. Close one eye firmly, the other one open.","Sigue apuntando mientras guiñas. Cierra bien un ojo y deja el otro abierto.")}
 ];
-var BASICS=LESSONS.slice(0,7), MORE=LESSONS.slice(7,13), FACE=LESSONS.slice(13);
+var BASICS=LESSONS.slice(0,7), MORE=LESSONS.slice(7,14), FACE=LESSONS.slice(14);
 var NAMES={TAP:t("a tap","un toque"),UP:t("a page","una página"),DOWN:t("a page","una página"),LEFT:t("a page","una página"),RIGHT:t("a page","una página"),
  BACK:t("Back","Atrás"),HOME:t("Home","Inicio"),SLEEP:t("pause","pausa"),WAKE:t("wake","despertar"),VOL_UP:t("volume","volumen"),VOL_DOWN:t("volume","volumen"),
  CAST:t("cast","transmitir"),ZOOM:t("big screen","pantalla grande"),MAPS:t("maps","mapa"),"APP:LOOSE":t("call","llamar"),MIC:t("microphone","micrófono"),
@@ -298,6 +301,8 @@ function setup(fx){
   if(fx==="cast") st.innerHTML='<svg class="big" viewBox="0 0 200 200"><rect x="110" y="20" width="84" height="56" rx="6" fill="#0B2A4A"/><rect x="104" y="76" width="96" height="6" rx="3" fill="#0B2A4A"/><rect id="cpic" class="pic" x="20" y="120" width="60" height="44" rx="4" fill="#FF8A3D"/></svg>';
   if(fx==="zoom") st.innerHTML='<svg class="big" viewBox="0 0 200 200"><rect id="zpic" class="pic" x="70" y="70" width="60" height="44" rx="4" fill="#5BB4E5" stroke="#0B2A4A" stroke-width="3"/></svg>';
   if(fx==="map") st.innerHTML='<svg class="big" viewBox="0 0 200 200"><rect x="10" y="30" width="180" height="140" rx="10" fill="#CFE8F7" stroke="#0B2A4A" stroke-width="4"/><path d="M10 110 C60 80 120 140 190 90" stroke="#FBF6EA" stroke-width="12" fill="none"/><path d="M70 30 L90 170" stroke="#FBF6EA" stroke-width="10"/><g id="pins"></g></svg>';
+  // MUSIC (Dec 20): horns = YouTube Music; the bars jump and a short tune plays
+  if(fx==="music") st.innerHTML='<svg class="big" viewBox="0 0 200 200"><rect x="25" y="40" width="150" height="120" rx="14" fill="#0B2A4A"/><g id="eq" fill="#FF8A3D">'+[0,1,2,3,4].map(function(i){return '<rect x="'+(50+i*22)+'" y="120" width="14" height="20" rx="3"/>';}).join("")+'</g><text x="100" y="78" text-anchor="middle" font-size="30" fill="#5BB4E5">♪ ♫</text></svg>';
   if(fx==="phone") st.innerHTML='<svg class="big" viewBox="0 0 200 200"><g id="ph" style="transform-origin:100px 100px"><rect x="65" y="25" width="70" height="140" rx="12" fill="#0B2A4A"/><rect x="73" y="40" width="54" height="100" rx="4" fill="#5BB4E5"/><circle cx="100" cy="152" r="6" fill="#FBF6EA"/></g></svg>';
   if(fx==="mic") st.innerHTML='<svg class="big" viewBox="0 0 200 200"><rect id="mbody" x="78" y="20" width="44" height="80" rx="22" fill="#2F5A80" stroke="#0B2A4A" stroke-width="4" style="transition:fill .3s"/><path d="M62 70 Q62 125 100 125 Q138 125 138 70" fill="none" stroke="#0B2A4A" stroke-width="6"/><path d="M100 125 V160 M75 160 H125" stroke="#0B2A4A" stroke-width="6"/></svg><div class="typed" id="typed"></div>';
 }
@@ -321,6 +326,7 @@ function effect(a){
   if(cur.fx==="cast"){ var p=$("cpic"); p.setAttribute("x",good%2?"118":"20"); p.setAttribute("y",good%2?"26":"120"); p.setAttribute("width",good%2?"68":"60"); }
   if(cur.fx==="zoom"){ var big=good%2===0, z2=$("zpic"); z2.setAttribute("x",big?0:70); z2.setAttribute("y",big?30:70); z2.setAttribute("width",big?200:60); z2.setAttribute("height",big?140:44); }
   if(cur.fx==="map"){ var g=$("pins"), px=50+good*60; g.innerHTML+='<path d="M'+px+' 60 c-14 0 -20 10 -20 18 c0 14 20 30 20 30 c0 0 20 -16 20 -30 c0 -8 -6 -18 -20 -18z" fill="#FF8A3D" stroke="#0B2A4A" stroke-width="3"/>'; }
+  if(cur.fx==="music"){ [].forEach.call($("eq").children,function(r,i){ var h=30+((i*37+good*53)%60); r.setAttribute("y",140-h); r.setAttribute("height",h); }); [523,659,784].forEach(function(f,i){ setTimeout(function(){beep(f,.14);},i*160); }); }
   if(cur.fx==="phone"){ var ph=$("ph"); ph.classList.remove("shake"); void ph.getBBox(); ph.classList.add("shake"); beep(1200,.15); setTimeout(function(){beep(1200,.15);},250); }
   if(cur.fx==="mic"){ $("mbody").setAttribute("fill","#FF8A3D"); typeOut(good%2?t("Hello!","¡Hola!"):t("Thank you!","¡Gracias!")); }
 }

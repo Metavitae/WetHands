@@ -17,20 +17,26 @@ class Signs(private val store: Store) {
         fun remove(key: String)
     }
 
-    /** The app an optional sign opens, or "" for nothing (also for any sign that is not optional). */
-    fun app(sign: String): String = if (sign in OPTIONAL) store.get("app_$sign") ?: "" else ""
+    /** The app an optional sign opens, or "" for nothing (also for any sign that is not optional).
+     *  HORNS opens YouTube Music in every version unless the person chose otherwise (founder, Dec 20); "none" = chose nothing. */
+    fun app(sign: String): String = if (sign !in OPTIONAL) "" else when (val v = store.get("app_$sign")) {
+        null -> DEFAULTS[sign] ?: ""
+        NONE -> ""
+        else -> v
+    }
 
     /** Sets what an optional sign opens ("" = nothing). Fixed signs cannot be given a job: false. */
     fun setApp(sign: String, pkg: String): Boolean {
         if (sign !in OPTIONAL) return false
-        if (pkg.isEmpty()) store.remove("app_$sign") else store.put("app_$sign", pkg)
+        if (pkg.isEmpty()) { if (sign in DEFAULTS) store.put("app_$sign", NONE) else store.remove("app_$sign") } else store.put("app_$sign", pkg)
         return true
     }
 
     fun call(): String = store.get("call") ?: CALL_PHONE
     fun setCall(value: String) { if (value == CALL_PHONE) store.remove("call") else store.put("call", value) }
 
-    /** RESET ALL SIGNS: every optional sign does nothing again. The Call app lives in Settings now (founder, Oct 27), so it stays. */
+    /** RESET ALL SIGNS: every optional sign back to its start (horns = YouTube Music, the rest nothing). The Call app lives in
+     *  Settings now (founder, Oct 27), so it stays. */
     fun reset() { OPTIONAL.forEach { store.remove("app_$it") } }
 
     /** Once: the founder's phones (the old hidden "personal" switch on) keep what they did before MY SIGNS. */
@@ -46,6 +52,10 @@ class Signs(private val store: Store) {
 
     companion object {
         val OPTIONAL = listOf("HORNS", "VULCAN")
+        const val YT_MUSIC = "com.google.android.apps.youtube.music"
+        /** What an optional sign does before anyone changes it (founder, Dec 20: horns = YouTube Music in every version). */
+        val DEFAULTS = mapOf("HORNS" to YT_MUSIC)
+        private const val NONE = "none"
         const val CALL_PHONE = ""
         const val CALL_RULE = "rule"
         const val CALL_CONTACTS = "contacts"

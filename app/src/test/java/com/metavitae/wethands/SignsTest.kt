@@ -13,9 +13,9 @@ class SignsTest {
         override fun remove(key: String) { m.remove(key) }
     })
 
-    @Test fun aNewUserGetsNothingAndThePhoneApp() {
+    @Test fun aNewUserGetsYouTubeMusicOnHornsAndThePhoneApp() {
         val s = signs(); s.migrate(personal = false)
-        assertEquals("", s.app("HORNS")); assertEquals("", s.app("VULCAN"))
+        assertEquals(Signs.YT_MUSIC, s.app("HORNS")); assertEquals("", s.app("VULCAN"))
         assertEquals(Signs.CALL_PHONE, s.call())
     }
 
@@ -24,7 +24,12 @@ class SignsTest {
         s.setApp("HORNS", "com.example.music"); s.setCall("com.example.chat")
         assertEquals("com.example.music", s.app("HORNS")); assertEquals("com.example.chat", s.call())
         s.reset()
-        assertEquals("", s.app("HORNS")); assertEquals("com.example.chat", s.call())
+        assertEquals(Signs.YT_MUSIC, s.app("HORNS")); assertEquals("", s.app("VULCAN")); assertEquals("com.example.chat", s.call())
+    }
+
+    @Test fun choosingNothingForHornsSticks() {
+        val s = signs(); s.setApp("HORNS", "")
+        assertEquals("", s.app("HORNS"))
     }
 
     @Test fun fixedSignsCannotBeReassigned() {

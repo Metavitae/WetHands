@@ -155,6 +155,15 @@ h2::after{content:"";flex:1;height:1px;background:var(--navy);opacity:.35}
 #s12 .phone::before{content:"";position:absolute;left:5px;right:5px;top:7px;bottom:12px;border-radius:2px;background:var(--sky)}
 #s12 .phone::after{content:"";position:absolute;left:50%;bottom:4px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#fff}
 #s12 .cword{position:absolute;right:10px;top:132px;font-size:9px;letter-spacing:.2em}
+/* IN-FLIGHT MUSIC (Dec 20): horns opens YouTube Music; notes rise and the bars dance as the knob slides */
+#s16 .pop img{height:84%}
+#s16 .mover{transform:translateY(calc(var(--p) * -14px)) rotate(calc(var(--p) * -4deg))}
+#s16 .eq{position:absolute;right:16px;top:44px;display:flex;align-items:flex-end;gap:3px;height:54px;transform:translateZ(3px)}
+#s16 .eq i{width:6px;border-radius:2px;background:var(--orange);height:calc(14% + var(--p) * var(--h))}
+#s16 .eq i:nth-child(1){--h:60%}#s16 .eq i:nth-child(2){--h:84%}#s16 .eq i:nth-child(3){--h:40%}#s16 .eq i:nth-child(4){--h:76%}#s16 .eq i:nth-child(5){--h:52%}
+#s16 .mn{position:absolute;font-size:22px;font-weight:600;color:var(--orange);transform:translateZ(3px) translateY(calc(var(--p) * -46px));opacity:calc(var(--p) * 1.4)}
+#s16 .mn.n1{left:22px;top:84px}#s16 .mn.n2{left:52px;top:100px;transform:translateZ(3px) translateY(calc(var(--p) * -64px))}#s16 .mn.n3{left:36px;top:118px;transform:translateZ(3px) translateY(calc(var(--p) * -30px))}
+#s16 .mword{position:absolute;right:10px;top:132px;font-size:9px;letter-spacing:.2em}
 /* 13: your hand stays in charge, the star steady over its fingertip; the other hand slides in from the edge, faded, ignored */
 #s13 .pop img{height:84%}
 #s13 .pstar{top:-14px;margin-left:-25px}
@@ -351,13 +360,26 @@ footer{text-align:center;font-size:10.5px;letter-spacing:.24em;margin-top:26px;o
 <h2>THE FACE SIGN</h2>
 <div class="note"><b>HAND UP</b>The wink works only while you point. With no hand in view, blinking does nothing.</div>
 
+<section class="spread" id="s16">
+  <div class="scene"><div class="page">
+    <div class="port" style="background:#3B3F7A"><div class="blk" style="left:-6%;top:60%;width:112%;height:50%;background:var(--orange);opacity:.35"></div><div class="grid"></div></div>
+    <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div class="mword">MUSIC</div>
+    <span class="mn n1" aria-hidden="true">♪</span><span class="mn n2" aria-hidden="true">♫</span><span class="mn n3" aria-hidden="true">♪</span>
+    <div class="mover"><div class="shadow"></div><div class="pop"><img src="img/horns.webp" alt="Index and little finger up, the thumb holding the two middle fingers down"><div class="tab"></div></div></div>
+  </div></div>
+  <div class="mech"><span class="hint">PLAY</span><div class="track x"><button class="knob" role="slider" aria-label="Open your music" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">ROCK</button></div></div>
+  <div class="words"><div><div class="nick"><span class="num">13</span>IN-FLIGHT MUSIC</div>
+    <div class="what">Index and little finger up, the thumb holding the two middle fingers down, like at a concert. Hold it for two seconds. YouTube Music opens.</div>
+    <div class="does">Change what it opens under MY SIGNS on the Home screen. Thumb and little finger out is Call.</div></div><span class="pill">HOLD 2 S</span></div>
+</section>
+
 <section class="spread" id="s15">
   <div class="scene"><div class="page">
     <div class="port" style="background:#2F5A80"><div class="blk" style="left:18%;top:10%;width:64%;height:50%;border-radius:50%;background:var(--mustard)"></div><div class="grid"></div></div>
     <div class="mover"><div class="shadow"></div><div class="pop"><img src="img/wink.webp" alt="A face winking one eye"><svg class="pstar" viewBox="0 0 400 400" aria-hidden="true"></svg><span class="ripple"></span><div class="tab"></div></div></div>
   </div></div>
   <div class="mech"><button class="push" aria-label="Press to wink and tap">WINK</button></div>
-  <div class="words"><div><div class="nick"><span class="num">13</span>WINK</div>
+  <div class="words"><div><div class="nick"><span class="num">14</span>WINK</div>
     <div class="what">Point so the star sits on what you want, then wink one eye. It taps right under the star, like the V.</div>
     <div class="does">An ordinary blink with both eyes does nothing. Keep pointing while you wink.</div></div><span class="pill">WINK 0.2 S</span></div>
 </section>
@@ -372,7 +394,7 @@ footer{text-align:center;font-size:10.5px;letter-spacing:.24em;margin-top:26px;o
     <div class="mover"><div class="shadow"></div><div class="pop"><img src="img/point.webp" alt="Your raised hand, the star just above its fingertip"><svg class="pstar" viewBox="0 0 400 400" aria-hidden="true"></svg><div class="tab"></div></div></div>
   </div></div>
   <div class="mech"><span class="hint">PULL</span><div class="track x"><button class="knob" role="slider" aria-label="Bring another hand in" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">HAND</button></div></div>
-  <div class="words"><div><div class="nick"><span class="num">14</span>YOUR HAND</div>
+  <div class="words"><div><div class="nick"><span class="num">15</span>YOUR HAND</div>
     <div class="what">Hold up the hand you want to use. Handloft remembers it as the hand in charge. Other hands in view are ignored while yours is there.</div>
     <div class="does">If your hand leaves for a moment (about 1.5 seconds), a clear sign from another hand takes over. Find YOUR HAND on the Home screen.</div></div></div>
 </section>
@@ -387,7 +409,7 @@ footer{text-align:center;font-size:10.5px;letter-spacing:.24em;margin-top:26px;o
       <svg class="pstar" viewBox="0 0 400 400" aria-hidden="true"></svg><div class="tab"></div></div></div>
   </div></div>
   <div class="mech"><span class="hint">PULL</span><div class="track x"><button class="knob" role="slider" aria-label="Swap the star to the other hand" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">SWAP</button></div></div>
-  <div class="words"><div><div class="nick"><span class="num">15</span>SWAP HANDS</div>
+  <div class="words"><div><div class="nick"><span class="num">16</span>SWAP HANDS</div>
     <div class="sub">Left to right, or right to left</div>
     <div class="what">Want to use your other hand? Choose it on Home, under YOUR HAND. Only that hand steers; the other one can rest.</div></div></div>
 </section>
@@ -406,6 +428,12 @@ footer{text-align:center;font-size:10.5px;letter-spacing:.24em;margin-top:26px;o
 
 <script>
 window.ES={
+"IN-FLIGHT MUSIC":"MÚSICA A BORDO",
+"MUSIC":"MÚSICA",
+"PLAY":"TOCA",
+"ROCK":"ROCK",
+"Index and little finger up, the thumb holding the two middle fingers down, like at a concert. Hold it for two seconds. YouTube Music opens.":"Índice y meñique arriba, el pulgar sujetando los dos dedos de en medio, como en un concierto. Mantenlo dos segundos. Se abre YouTube Music.",
+"Change what it opens under MY SIGNS on the Home screen. Thumb and little finger out is Call.":"Cambia lo que abre en MIS GESTOS, en la pantalla de Inicio. Pulgar y meñique afuera es Llamar.",
 "SAFETY INFORMATION · PLEASE READ BEFORE DEPARTURE":"INFORMACIÓN DE SEGURIDAD · LÉASE ANTES DE DESPEGAR",
 "Welcome aboard. Stand your phone up, step back up to an arm's length, and let your hand do the flying. Each page below pops up: pull the tabs, press the button and turn the wheel to see how each sign moves.":"Te damos la bienvenida a bordo. Para tu teléfono, aléjate hasta la distancia de tu brazo y deja que tu mano vuele. Cada página se despliega: jala las pestañas, aprieta el botón y gira la rueda para ver cómo se mueve cada gesto.",
 "THE TWELVE SIGNS":"LOS DOCE GESTOS",
