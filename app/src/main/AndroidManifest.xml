@@ -81,11 +81,6 @@
             android:excludeFromRecents="true"
             android:screenOrientation="portrait"
             android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar" />
-        <!-- The old setup screen with live numbers, for the test phones (long-press the brand on Home). -->
-        <activity
-            android:name=".LabActivity"
-            android:exported="false"
-            android:screenOrientation="portrait" />
         <activity
             android:name=".MySignsActivity"
             android:exported="false"

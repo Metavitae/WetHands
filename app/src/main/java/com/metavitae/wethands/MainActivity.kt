@@ -23,7 +23,7 @@ import org.json.JSONObject
 /**
  * Home and setup (the Oct 24 makeover): Chat's board "Home and setup" drawn as it is on the board (assets/home/index.html,
  * the board's own layout and values, Jost bundled, offline) and wired to the app through "HL": the boarding pass with the
- * three gates, then the flight deck with the compass dial (resting, in flight, asleep). The old screen is LabActivity.
+ * three gates, then the flight deck with the compass dial (resting, in flight, asleep). The old Lab screen was removed Dec 20 (founder: no longer needed).
  */
 class MainActivity : ComponentActivity() {
     private val prefs by lazy { getSharedPreferences("app", MODE_PRIVATE) }
@@ -159,7 +159,6 @@ class MainActivity : ComponentActivity() {
             setup.edit().putBoolean("callSeen", true).apply()
             go(Intent(this@MainActivity, MySignsActivity::class.java).putExtra(MySignsActivity.CALL_ONLY, true))
         }
-        @JavascriptInterface fun lab() { if (!BuildConfig.TESTER && !BuildConfig.PLAY) go(Intent(this@MainActivity, LabActivity::class.java)) }
         /** TELL US WHAT YOU THINK (tester build): the page hears back through reportDone(true/false). */
         @JavascriptInterface fun feedback(text: String) = runOnUiThread { Tester.send(this@MainActivity, "feedback", text) { ok -> answer(ok) } }
         private fun go(i: Intent) = runOnUiThread { runCatching { startActivity(i) } }

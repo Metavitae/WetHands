@@ -358,7 +358,6 @@ $("accNo").addEventListener("click",function(){ $("accNoSaid").hidden=false; });
 $("qbOpen").addEventListener("click",function(){ $("qb").hidden=!$("qb").hidden; });
 $("qbDeck").addEventListener("click",function(){ $("qb2").hidden=!$("qb2").hidden; });
 // the old lab screen stays reachable on the test phones: long-press the brand
-document.querySelectorAll(".logo").forEach(function(l){ var t; l.addEventListener("touchstart",function(){t=setTimeout(function(){hl()&&HL.lab();},1200);}); l.addEventListener("touchend",function(){clearTimeout(t);}); });
 
 // opt: an optional gate (call app, pause button) shows OPTIONAL and its button once the required gates before it are done
 function stamp(g,done,next,opt){ var s=$(g).querySelector(".stamp"), p=$(g).querySelector(".pill");
