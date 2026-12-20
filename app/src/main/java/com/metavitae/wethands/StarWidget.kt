@@ -23,7 +23,7 @@ import android.widget.RemoteViews
  *
  * STOPPED (founder's pick, Dec 20): when the phone kills Handloft (clear all), Android keeps its Accessibility switch on but
  * nothing runs. The widget then turns grey with "Stopped: hold volume keys twice", and a tap opens Accessibility settings.
- * Nothing of Handloft runs at the kill itself, so StopCheck looks every 15 minutes, and a tap always looks right away.
+ * Nothing of Handloft runs at the kill itself, so a tap checks right away (founder: no timed check, Dec 20).
  */
 class StarWidget : AppWidgetProvider() {
     companion object {
@@ -90,9 +90,7 @@ class StarWidget : AppWidgetProvider() {
         }
     }
 
-    override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) { m.updateAppWidget(ids, views(c)); StopCheck.plan(c) }
-
-    override fun onDisabled(c: Context) { StopCheck.cancel(c) }
+    override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) = m.updateAppWidget(ids, views(c))
 
     override fun onAppWidgetOptionsChanged(c: Context, m: AppWidgetManager, id: Int, o: Bundle?) = m.updateAppWidget(id, views(c))
 }

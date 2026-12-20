@@ -146,12 +146,6 @@
                 android:resource="@xml/star_widget" />
         </receiver>
 
-        <!-- STOPPED check for the star widget (Dec 20): every 15 minutes -->
-        <service
-            android:name=".StopCheck"
-            android:exported="false"
-            android:permission="android.permission.BIND_JOB_SERVICE" />
-
         <!-- QUICK WAY BACK (Dec 20): the Handloft tile in the pull-down panel, tied to the Accessibility service. -->
         <service
             android:name=".AccTile"
