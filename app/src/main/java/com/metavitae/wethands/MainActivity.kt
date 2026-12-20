@@ -45,7 +45,7 @@ class MainActivity : ComponentActivity() {
             addJavascriptInterface(Bridge(), "HL")
             loadUrl("file:///android_asset/home/index.html")
         }
-        setContentView(web); clearOfBars(web)
+        setContentView(web); web?.let { clearOfBars(it) }
         // dark icons on the cream bars (only once the window has its view: before that it crashed, v0.17)
         window.insetsController?.setSystemBarsAppearance(
             WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,

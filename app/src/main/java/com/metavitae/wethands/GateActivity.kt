@@ -30,7 +30,7 @@ class GateActivity : ComponentActivity() {
             addJavascriptInterface(Bridge(), "HL")
             loadUrl("file:///android_asset/gate/index.html")
         }
-        setContentView(web); clearOfBars(web)
+        setContentView(web); web?.let { clearOfBars(it) }
         window.insetsController?.setSystemBarsAppearance(
             WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
             WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS)
