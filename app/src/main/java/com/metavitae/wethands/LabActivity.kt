@@ -106,7 +106,7 @@ class LabActivity : ComponentActivity() {
             "• YouTube may keep its buttons on the video while Handloft is on: in YouTube, profile picture > Settings (gear) > Accessibility > turn off Accessibility player.\n" +
             "• Handloft reads the screen only to find your TV on the Cast screen. The camera picture never leaves the phone.", 13f))
 
-        setContentView(ScrollView(this).apply { setBackgroundColor(Color.rgb(16, 20, 24)); addView(col) })
+        setContentView(ScrollView(this).apply { setBackgroundColor(Color.rgb(16, 20, 24)); addView(col) }.also { clearOfBars(it) })
     }
 
     override fun onResume() { super.onResume(); tick() }

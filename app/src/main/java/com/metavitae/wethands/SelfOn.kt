@@ -24,6 +24,7 @@ object SelfOn {
 
     /** true when Handloft was off and has just been switched back on (the service connects a moment later). */
     fun ensure(c: Context): Boolean {
+        if (BuildConfig.PLAY) return false   // the Play app never switches itself on (no WRITE_SECURE_SETTINGS there)
         if (HandService.instance != null || !allowed(c)) return false
         if (System.currentTimeMillis() < busyUntil) return true   // a switch-on is already under way (don't take it off again)
         busyUntil = System.currentTimeMillis() + 3000

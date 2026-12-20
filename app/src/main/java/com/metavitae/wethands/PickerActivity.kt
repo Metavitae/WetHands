@@ -30,7 +30,7 @@ class PickerActivity : ComponentActivity() {
             }, "HL")
             loadUrl("file:///android_asset/picker/index.html")
         }
-        setContentView(web)
+        setContentView(web); clearOfBars(web)
         window.insetsController?.setSystemBarsAppearance(
             WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
             WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS)

@@ -24,7 +24,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.7"
+          gradle-version: "8.11.1"   # 8.11.1+ for Android Gradle plugin 8.9.1 (API 36, Dec 20)
 
       - name: Checks (sign rules and self-test judge, computer only)
         run: gradle testFounderDebugUnitTest --no-daemon
@@ -40,4 +40,6 @@ jobs:
         run: |
           cp app/build/outputs/apk/founder/debug/app-founder-debug.apk Handloft-${{ github.run_number }}.apk
           cp app/build/outputs/apk/circle/debug/app-circle-debug.apk Handloft-Test-${{ github.run_number }}.apk
-          gh release create build-${{ github.run_number }} Handloft-${{ github.run_number }}.apk Handloft-Test-${{ github.run_number }}.apk --title "Build ${{ github.run_number }}" --notes "${{ github.sha }}"
+          # Dec 20: the Play app (com.kithe.handloft) as a test-key APK, for a try on the phones before any upload to Play
+          cp app/build/outputs/apk/play/debug/app-play-debug.apk Handloft-Play-${{ github.run_number }}.apk
+          gh release create build-${{ github.run_number }} Handloft-${{ github.run_number }}.apk Handloft-Test-${{ github.run_number }}.apk Handloft-Play-${{ github.run_number }}.apk --title "Build ${{ github.run_number }}" --notes "${{ github.sha }}"

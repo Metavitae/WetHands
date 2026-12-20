@@ -5,7 +5,8 @@ plugins {
 
 android {
     namespace = "com.metavitae.wethands"
-    compileSdk = 34
+    // 36 since Dec 20 (Google Play needs apps to target Android 16); the founder and tester builds still target 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.metavitae.wethands"
@@ -27,12 +28,25 @@ android {
             dimension = "who"
             resValue("string", "app_name", "Handloft")
             buildConfigField("boolean", "TESTER", "false")
+            buildConfigField("boolean", "PLAY", "false")
         }
         create("circle") {
             dimension = "who"
             applicationIdSuffix = ".tester"
             resValue("string", "app_name", "Handloft Test")
             buildConfigField("boolean", "TESTER", "true")
+            buildConfigField("boolean", "PLAY", "false")
+        }
+        // PLAY (Dec 20, founder: package com.kithe.handloft): the Google Play app. No internet, no UPDATE button, no self
+        // switch-on, no lab, no adb test door; targets Android 16 (API 36) as Play requires. Its own app id, so it can sit
+        // beside the founder's Handloft on a test phone.
+        create("play") {
+            dimension = "who"
+            applicationId = "com.kithe.handloft"
+            targetSdk = 36
+            resValue("string", "app_name", "Handloft")
+            buildConfigField("boolean", "TESTER", "false")
+            buildConfigField("boolean", "PLAY", "true")
         }
     }
 

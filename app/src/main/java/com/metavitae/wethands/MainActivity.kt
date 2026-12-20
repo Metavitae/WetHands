@@ -45,7 +45,7 @@ class MainActivity : ComponentActivity() {
             addJavascriptInterface(Bridge(), "HL")
             loadUrl("file:///android_asset/home/index.html")
         }
-        setContentView(web)
+        setContentView(web); clearOfBars(web)
         // dark icons on the cream bars (only once the window has its view: before that it crashed, v0.17)
         window.insetsController?.setSystemBarsAppearance(
             WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
@@ -70,6 +70,8 @@ class MainActivity : ComponentActivity() {
                 .put("acc", s != null)
                 .put("accListed", listed)
                 .put("boarded", setup.getBoolean("boarded", false))
+                // Gate 2 disclosure (Dec 20, Play): I AGREE before OPEN SETTINGS; anyone with Accessibility already on is past it
+                .put("accAgreed", setup.getBoolean("accAgreed", false) || s != null || listed)
                 .put("keep", getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName))
                 .put("callSeen", setup.getBoolean("callSeen", false))
                 .put("widget", AppWidgetManager.getInstance(this@MainActivity).getAppWidgetIds(ComponentName(this@MainActivity, StarWidget::class.java)).isNotEmpty())
@@ -112,6 +114,7 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface fun appInfo() = go(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
         @JavascriptInterface fun keepRunning() = go(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
         @JavascriptInterface fun boarded() { setup.edit().putBoolean("boarded", true).apply() }
+        @JavascriptInterface fun accAgree() { setup.edit().putBoolean("accAgreed", true).apply() }
         /** START WATCHING the first time: the safety card first (it marks itself seen), then the star waits on the flight deck. */
         @JavascriptInterface fun firstFlight(): Boolean {
             if (TutorialActivity.seen(this@MainActivity)) return false
@@ -153,7 +156,7 @@ class MainActivity : ComponentActivity() {
             setup.edit().putBoolean("callSeen", true).apply()
             go(Intent(this@MainActivity, MySignsActivity::class.java).putExtra(MySignsActivity.CALL_ONLY, true))
         }
-        @JavascriptInterface fun lab() { if (!BuildConfig.TESTER) go(Intent(this@MainActivity, LabActivity::class.java)) }
+        @JavascriptInterface fun lab() { if (!BuildConfig.TESTER && !BuildConfig.PLAY) go(Intent(this@MainActivity, LabActivity::class.java)) }
         /** TELL US WHAT YOU THINK (tester build): the page hears back through reportDone(true/false). */
         @JavascriptInterface fun feedback(text: String) = runOnUiThread { Tester.send(this@MainActivity, "feedback", text) { ok -> answer(ok) } }
         private fun go(i: Intent) = runOnUiThread { runCatching { startActivity(i) } }

@@ -99,7 +99,21 @@ html,body{margin:0;height:100%;background:#F1E6C9;-webkit-tap-highlight-color:tr
 <p class="p">Handloft watches your hand through the front camera, so you can fly your phone without touching it. The picture stays on your phone.</p>
 <div style="display:flex;flex-direction:column;gap:10px;margin-top:16px">
 <div class="tk" id="g1"><div class="gate">GATE<b>1</b></div><div class="st"><b>CAMERA</b><span>So Handloft can see your hand. The picture is never saved and never leaves your phone. Android also asks to show a small notice while it watches.</span><div class="stamp"></div><button class="pill" data-do="allowCamera">ALLOW CAMERA</button></div></div>
-<div class="tk" id="g2"><div class="gate">GATE<b>2</b></div><div class="st"><b>ACCESSIBILITY</b><span>Lets the star tap, scroll, go Back and Home in any app for you. Handloft reads the screen only to find your TV on the Cast screen.</span><div class="stamp"></div><button class="pill" data-do="openAccessibility">OPEN SETTINGS</button></div></div>
+<div class="tk" id="g2"><div class="gate">GATE<b>2</b></div><div class="st"><b>ACCESSIBILITY</b><span>Lets the star tap, scroll, go Back and Home in any app for you. Read what it sees on your screen below, then agree.</span><div class="stamp"></div><button class="pill" data-do="openAccessibility">OPEN SETTINGS</button></div></div>
+<!-- GATE 2 DISCLOSURE (Dec 20, for Google Play's Accessibility rules, in every build): what Accessibility is used for,
+     then I AGREE before OPEN SETTINGS. Must stay true to HandService (readers: the app in front, button words near the star,
+     the Cast screen, the full-screen button and video frame, the keyboard mic, the app search after Home). -->
+<div class="help" id="accDisc" hidden>
+<b>WHAT ACCESSIBILITY LETS HANDLOFT DO</b>
+<ol>
+<li>Act for you: when you make a sign, it taps, scrolls, goes Back or Home in any app.</li>
+<li>Look at the screen only to find what your sign is for: which app is open, and the words on a few buttons (Close or Skip next to the star, your TV on the Cast screen, a video's full-screen button, the keyboard's microphone, the phone's app search).</li>
+<li>It never saves what is on your screen and never sends it off your phone. It does not read your messages or passwords.</li>
+<li>You can switch it off any time in Settings, Accessibility.</li>
+</ol>
+<div style="display:flex;gap:14px;align-items:center"><button class="pill" data-do="accAgree">I AGREE</button><span class="lnk" id="accNo">No thanks</span></div>
+<span id="accNoSaid" hidden>Without Gate 2, Handloft can see your hand but cannot act for you. Tap I AGREE whenever you are ready.</span>
+</div>
 <div class="tk" id="g3"><div class="gate">GATE<b>3</b></div><div class="st"><b>KEEP RUNNING</b><span>So your phone doesn't close Handloft while you're not looking. If it does, the phone also switches off Gate 2, and you'd have to set it again. On Xiaomi and POCO, choose No restrictions.</span><div class="stamp"></div><button class="pill" data-do="keepRunning">KEEP RUNNING</button></div></div>
 <div class="tk" id="g4"><div class="gate">GATE<b>4</b></div><div class="st"><b>CALL APP</b><span id="callTxt2">Hang loose opens: Phone</span><div class="stamp"></div><button class="pill" data-do="callApp">CHOOSE</button></div></div>
 <div class="tk" id="g5"><div class="gate">GATE<b>5</b></div><div class="st"><b>PAUSE BUTTON</b><span>A star on your home screen. Tap it to start or pause Handloft without opening it.</span><div class="stamp"></div><button class="pill" data-do="addWidget">ADD THE BUTTON</button></div></div>
@@ -184,7 +198,14 @@ window.ES={
 "Handloft watches your hand through the front camera, so you can fly your phone without touching it. The picture stays on your phone.":"Handloft ve tu mano con la cámara frontal, para que manejes tu teléfono sin tocarlo. La imagen se queda en tu teléfono.",
 "GATE":"PUERTA","CAMERA":"CÁMARA","So Handloft can see your hand. The picture is never saved and never leaves your phone. Android also asks to show a small notice while it watches.":"Para que Handloft vea tu mano. La imagen nunca se guarda y nunca sale de tu teléfono. Android también pide mostrar un pequeño aviso mientras ve.",
 "ALLOW CAMERA":"PERMITIR CÁMARA","ACCESSIBILITY":"ACCESIBILIDAD",
-"Lets the star tap, scroll, go Back and Home in any app for you. Handloft reads the screen only to find your TV on the Cast screen.":"Deja que la estrella pique, mueva la pantalla, vaya Atrás y al Inicio en cualquier app por ti. Handloft lee la pantalla solo para encontrar tu tele en la pantalla de Transmitir.",
+"Lets the star tap, scroll, go Back and Home in any app for you. Read what it sees on your screen below, then agree.":"Deja que la estrella pique, mueva la pantalla, vaya Atrás y al Inicio en cualquier app por ti. Lee abajo lo que ve en tu pantalla y luego acepta.",
+"WHAT ACCESSIBILITY LETS HANDLOFT DO":"LO QUE ACCESIBILIDAD LE PERMITE A HANDLOFT",
+"Act for you: when you make a sign, it taps, scrolls, goes Back or Home in any app.":"Actuar por ti: cuando haces una seña, pica, mueve la pantalla, va Atrás o al Inicio en cualquier app.",
+"Look at the screen only to find what your sign is for: which app is open, and the words on a few buttons (Close or Skip next to the star, your TV on the Cast screen, a video's full-screen button, the keyboard's microphone, the phone's app search).":"Mirar la pantalla solo para encontrar a qué va tu seña: qué app está abierta y las palabras de algunos botones (Cerrar u Omitir junto a la estrella, tu tele en la pantalla de Transmitir, el botón de pantalla completa de un video, el micrófono del teclado, la búsqueda de apps del teléfono).",
+"It never saves what is on your screen and never sends it off your phone. It does not read your messages or passwords.":"Nunca guarda lo que hay en tu pantalla y nunca lo envía fuera de tu teléfono. No lee tus mensajes ni tus contraseñas.",
+"You can switch it off any time in Settings, Accessibility.":"Puedes apagarlo cuando quieras en Ajustes, Accesibilidad.",
+"Without Gate 2, Handloft can see your hand but cannot act for you. Tap I AGREE whenever you are ready.":"Sin la Puerta 2, Handloft ve tu mano pero no puede actuar por ti. Toca ACEPTO cuando quieras.",
+
 "OPEN SETTINGS":"ABRIR AJUSTES",
 "ADD THE BUTTON":"AGREGAR EL BOTÓN",
 "So your phone doesn't close Handloft while you're not looking. If it does, the phone also switches off Gate 2, and you'd have to set it again. On Xiaomi and POCO, choose No restrictions.":"Para que tu teléfono no cierre Handloft cuando no lo estás viendo. Si lo cierra, también apaga la puerta 2 y tendrías que activarla otra vez. En Xiaomi y POCO, elige Sin restricciones.",
@@ -246,6 +267,7 @@ document.addEventListener("click",function(e){
   setTimeout(read,250);
 });
 $("helpLink").addEventListener("click",function(){ $("help").hidden=!$("help").hidden; });
+$("accNo").addEventListener("click",function(){ $("accNoSaid").hidden=false; });
 // the old lab screen stays reachable on the test phones: long-press the brand
 document.querySelectorAll(".logo").forEach(function(l){ var t; l.addEventListener("touchstart",function(){t=setTimeout(function(){hl()&&HL.lab();},1200);}); l.addEventListener("touchend",function(){clearTimeout(t);}); });
 
@@ -265,7 +287,8 @@ function render(){
   var settling=S.cam&&!S.acc&&S.accListed&&Date.now()-opened<2500;
   $("pass").hidden=deck||settling; $("deck").hidden=!deck;
   var three=S.cam&&S.acc&&S.keep;
-  stamp("g1",S.cam,!S.cam); stamp("g2",S.acc,S.cam&&!S.acc); stamp("g3",S.keep,S.cam&&S.acc&&!S.keep);
+  stamp("g1",S.cam,!S.cam); stamp("g2",S.acc,S.cam&&!S.acc); if(!S.acc&&!S.accAgreed){ var p2=$("g2").querySelector(".pill"); if(p2) p2.hidden=true; }
+  $("accDisc").hidden=!(S.cam&&!S.acc&&!S.accAgreed); stamp("g3",S.keep,S.cam&&S.acc&&!S.keep);
   stamp("g4",S.callSeen,three,true); stamp("g5",S.widget,three,true);
   $("g6").hidden=!S.tester; stamp("g6",S.consented,three&&!S.consented);
   $("consent").hidden=!(S.tester&&three&&!S.consented)||!$("bye").hidden;

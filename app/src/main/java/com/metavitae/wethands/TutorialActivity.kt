@@ -29,7 +29,7 @@ class TutorialActivity : ComponentActivity() {
             }, "WH")
             loadUrl("file:///android_asset/tutorial/index.html")
         }
-        setContentView(web)
+        setContentView(web); clearOfBars(web)
         getSharedPreferences("setup", Context.MODE_PRIVATE).edit().putBoolean("tutorial", true).apply()
     }
 }

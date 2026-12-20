@@ -379,7 +379,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         instance = this
         registry.currentState = Lifecycle.State.CREATED
         registerReceiver(stopReceiver, IntentFilter(STOP), Context.RECEIVER_NOT_EXPORTED)
-        registerReceiver(tryReceiver, IntentFilter(TRY), android.Manifest.permission.DUMP, null, Context.RECEIVER_EXPORTED)
+        if (!BuildConfig.PLAY) registerReceiver(tryReceiver, IntentFilter(TRY), android.Manifest.permission.DUMP, null, Context.RECEIVER_EXPORTED)
         caster.start()
         sounds.prepare()
         Log.i(TAG, "service connected")

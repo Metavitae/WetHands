@@ -34,7 +34,7 @@ class MySignsActivity : ComponentActivity() {
             // from Home's CALL APP row: straight to "Which app opens for calls?", and back to Home after
             loadUrl("file:///android_asset/mysigns/index.html" + if (intent.getBooleanExtra(CALL_ONLY, false)) "#call" else "")
         }
-        setContentView(web)
+        setContentView(web); clearOfBars(web)
         window.insetsController?.setSystemBarsAppearance(
             WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
             WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS)

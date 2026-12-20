@@ -48,7 +48,7 @@ class TeachWinkActivity : ComponentActivity() {
             addJavascriptInterface(Bridge(), "TW")
             loadUrl("file:///android_asset/teach/index.html")
         }
-        setContentView(web)
+        setContentView(web); clearOfBars(web)
     }
 
     override fun onResume() {

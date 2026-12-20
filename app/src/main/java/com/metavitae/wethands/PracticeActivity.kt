@@ -63,7 +63,7 @@ class PracticeActivity : ComponentActivity() {
             addJavascriptInterface(Bridge(), "PR")
             loadUrl("file:///android_asset/practice/index.html")
         }
-        setContentView(web)
+        setContentView(web); clearOfBars(web)
     }
 
     inner class Bridge {
