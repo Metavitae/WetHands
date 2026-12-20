@@ -132,6 +132,7 @@ html,body{margin:0;height:100%;background:#F1E6C9;-webkit-tap-highlight-color:tr
 <!-- GATE 2 DISCLOSURE (Dec 20, for Google Play's Accessibility rules, in every build): what Accessibility is used for,
      then I AGREE before OPEN SETTINGS. Must stay true to HandService (readers: the app in front, button words near the star,
      the Cast screen, the full-screen button and video frame, the keyboard mic, the app search after Home). -->
+<div class="warn" id="dropped" hidden style="margin-top:10px"><b>GATE 2 CLOSED BY THE PHONE</b>Your phone stopped Handloft, though its switch still shows on. Hold both volume keys for 3 seconds, let go, then hold them 3 seconds again: the first time switches it off, the second back on. Or in settings, turn Handloft off and on.</div>
 <div class="help" id="accDisc" hidden>
 <b>WHAT ACCESSIBILITY LETS HANDLOFT DO</b>
 <ol>
@@ -175,7 +176,6 @@ html,body{margin:0;height:100%;background:#F1E6C9;-webkit-tap-highlight-color:tr
 <span>Nothing was sent and Handloft Test will close now. You can uninstall it any time, and if you change your mind just open it again.</span>
 <div><button class="pill" data-do="noThanks">CLOSE</button></div>
 </div>
-<div class="warn" id="dropped" hidden style="margin-top:12px"><b>GATE 2 CLOSED BY THE PHONE</b>The phone closed Handloft in the background and switched it off. Hold both volume keys for 3 seconds (if you set up the quick way back), or open settings, turn Handloft off and on again.</div>
 <div class="help" id="help" hidden>
 <b>TROUBLE AT GATE 2</b>
 <ol>
@@ -299,7 +299,7 @@ window.ES={
 "Questions? Write to the person who invited you.":"¿Preguntas? Escríbele a la persona que te invitó.",
 "I AGREE":"ACEPTO","No thanks":"No, gracias","NO PROBLEM":"NO HAY PROBLEMA","CLOSE":"CERRAR",
 "Nothing was sent and Handloft Test will close now. You can uninstall it any time, and if you change your mind just open it again.":"No se envió nada y Handloft Test se cerrará ahora. Puedes desinstalarla cuando quieras y, si cambias de opinión, solo ábrela de nuevo.","GATE 2 CLOSED BY THE PHONE":"EL TELÉFONO CERRÓ LA PUERTA 2",
-"The phone closed Handloft in the background and switched it off. Hold both volume keys for 3 seconds (if you set up the quick way back), or open settings, turn Handloft off and on again.":"El teléfono cerró Handloft en segundo plano y lo apagó. Mantén las dos teclas de volumen 3 segundos (si preparaste el regreso rápido), o abre ajustes, apaga Handloft y vuelve a encenderlo.",
+"Your phone stopped Handloft, though its switch still shows on. Hold both volume keys for 3 seconds, let go, then hold them 3 seconds again: the first time switches it off, the second back on. Or in settings, turn Handloft off and on.":"Tu teléfono detuvo Handloft, aunque su interruptor sigue encendido. Mantén las dos teclas de volumen 3 segundos, suelta, y vuelve a mantenerlas 3 segundos: la primera vez lo apaga, la segunda lo enciende. O en ajustes, apaga y enciende Handloft.",
 "QUICK WAY BACK":"REGRESO RÁPIDO","If the phone ever switches Handloft off, hold both volume keys for 3 seconds to switch it back on.":"Si el teléfono llega a apagar Handloft, mantén las dos teclas de volumen 3 segundos para encenderlo otra vez.",
 "SET IT UP":"PREPARARLO","SET UP THE QUICK WAY BACK":"PREPARA EL REGRESO RÁPIDO",
 "Tap OPEN SETTINGS, then tap Handloft (it may be under \"Downloaded apps\" or \"Installed apps\").":"Toca ABRIR AJUSTES y luego Handloft (puede estar en \"Apps descargadas\" o \"Apps instaladas\").",
@@ -378,7 +378,7 @@ function render(){
   var three=S.cam&&S.acc&&S.keep;
   stamp("g1",S.cam,!S.cam); stamp("g2",S.acc,S.cam&&!S.acc); if(!S.acc&&!S.accAgreed){ var p2=$("g2").querySelector(".pill"); if(p2) p2.hidden=true; }
   $("accDisc").hidden=!(S.cam&&!S.acc&&!S.accAgreed);
-  $("accGuide").hidden=!(S.cam&&!S.acc&&S.accAgreed); stamp("g3",S.keep,S.cam&&S.acc&&!S.keep);
+  $("accGuide").hidden=!(S.cam&&!S.acc&&S.accAgreed&&!S.accListed); stamp("g3",S.keep,S.cam&&S.acc&&!S.keep);
   stamp("g4",S.callSeen,three,true); stamp("g5",S.widget,three,true); stamp("g7",S.quickBack,three,true);
   if(S.quickBack||!three) $("qb").hidden=true;
   $("g6").hidden=!S.tester; stamp("g6",S.consented,three&&!S.consented);
