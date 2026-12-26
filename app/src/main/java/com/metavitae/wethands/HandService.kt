@@ -105,6 +105,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         /** Rest after this long with no hand at all, then look at one picture every IDLE_GAP_MS. */
         const val IDLE_AFTER_MS = 3000L
         const val IDLE_GAP_MS = 100L
+        const val CAMERA_GONE_MS = 1000L
         @Volatile var instance: HandService? = null
         /** set by [SelfOn] when it switched Accessibility back on from the widget/quick button: start watching once connected */
         @Volatile var startWhenConnected = false
@@ -342,6 +343,18 @@ class HandService : AccessibilityService(), LifecycleOwner {
         }
     }
 
+    /** Runs on its own clock, not on camera pictures: none for [CAMERA_GONE_MS] = another app has the camera. */
+    private var cameraAway = false
+    private val cameraWatch: Runnable = object : Runnable {
+        override fun run() {
+            if (!running) return
+            val gone = lastLookAt > 0 && SystemClock.uptimeMillis() - lastLookAt > CAMERA_GONE_MS
+            if (gone) dot?.cameraGone()
+            if (gone != cameraAway) { cameraAway = gone; record(if (gone) "camera away" else "camera back", "", "", "") }
+            main.postDelayed(this, 250)
+        }
+    }
+
     private val stopReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) = stopTracking()
     }
@@ -471,6 +484,8 @@ class HandService : AccessibilityService(), LifecycleOwner {
         dot = v
         showHandView(testSink != null || handViewPref())
         main.postDelayed(starStats, 30_000)
+        lastLookAt = 0L; cameraAway = false      // starting up isn't "away": counts from the first picture
+        main.removeCallbacks(cameraWatch); main.postDelayed(cameraWatch, 250)
 
         registry.currentState = Lifecycle.State.RESUMED
         exec.execute { landmarker?.close(); landmarker = makeLandmarker() }
@@ -542,7 +557,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         exec.execute { landmarker?.close(); landmarker = null }
         faceExec.execute { face?.close(); face = null; faceSigns.reset() }
         synchronized(starHist) { starHist.clear() }
-        main.removeCallbacks(starStats)
+        main.removeCallbacks(starStats); main.removeCallbacks(cameraWatch)
         Tester.maybeDaily(this)
         if (ownSum[3] > 0) flushShape("hand in charge left", ownSum)
         if (otherSum[3] > 0) flushShape("other hand ignored", otherSum)

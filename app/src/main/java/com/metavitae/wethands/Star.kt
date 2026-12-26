@@ -157,6 +157,17 @@ class StarView(c: Context) : View(c) {
 
     fun hide() { visible = false; invalidate() }
 
+    /**
+     * Another app took the camera, so no picture will come to say the hand is gone: fade out now (founder, Dec 26: the star
+     * stayed over the Camera app when a wink had opened it). It comes back from the middle with the next hand, as always.
+     */
+    fun cameraGone() {
+        if (!visible) return
+        locked = false; sign = null
+        seenAt = SystemClock.uptimeMillis() - awayMs - 1   // an empty first picture afterwards doesn't bring it back
+        goAway(true)
+    }
+
     override fun onDraw(canvas: Canvas) {
         if (!visible || x < 0) return
         val now = SystemClock.uptimeMillis()
