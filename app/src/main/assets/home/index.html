@@ -138,7 +138,8 @@ html,body{margin:0;height:100%;background:#F1E6C9;-webkit-tap-highlight-color:tr
 <ol>
 <li>Act for you: when you make a sign, it taps, scrolls, goes Back or Home in any app.</li>
 <li>Look at the screen only to find what your sign is for: which app is open, and the words on a few buttons (Close or Skip next to the star, your TV on the Cast screen, a video's full-screen button, the keyboard's microphone, the phone's app search).</li>
-<li>It never saves what is on your screen and never sends it off your phone. It does not read your messages or passwords.</li>
+<li>It checks the words on your screen only for that moment. It never keeps your messages or passwords, and nothing on your screen is sent off your phone.</li>
+<li>A small log stays on this phone: your signs, the app that was open and the button tapped. Uninstalling Handloft deletes it.</li>
 <li>You can switch it off any time in Settings, Accessibility.</li>
 </ol>
 <div style="display:flex;gap:14px;align-items:center"><button class="pill" data-do="accAgree">I AGREE</button><span class="lnk" id="accNo">No thanks</span></div>
@@ -147,7 +148,7 @@ html,body{margin:0;height:100%;background:#F1E6C9;-webkit-tap-highlight-color:tr
 <!-- GATE 2 PICTURE GUIDE (Dec 20): shown after I AGREE until Handloft is switched on; drawn by guide() below -->
 <div class="help gdw" id="accGuide" hidden><b>AFTER OPEN SETTINGS</b><div class="gd" data-guide="acc"></div>
 <div class="gn">The words differ a little by phone. Samsung: Installed apps. Pixel: Handloft may be in the first list. If it says Restricted setting, see Trouble at Gate 2 below.</div></div>
-<div class="tk" id="g3"><div class="gate">GATE<b>3</b></div><div class="st"><b>KEEP RUNNING</b><span>Stops the phone from closing Handloft. Choose No restrictions. Xiaomi, Redmi, POCO: also turn on Autostart.</span><span class="mlk" data-more="m3">More</span><span class="more" id="m3" hidden>If the phone closes Handloft, it also switches off Gate 2. On Xiaomi, Redmi and POCO, also lock Handloft in recent apps (hold its card, tap the padlock) and turn on Autostart in Handloft's App info.</span><div class="stamp"></div><button class="pill" data-do="keepRunning">KEEP RUNNING</button></div></div>
+<div class="tk" id="g3"><div class="gate">GATE<b>3</b></div><div class="st"><b>KEEP RUNNING</b><span id="keepA">Stops the phone from closing Handloft. Choose No restrictions. Xiaomi, Redmi, POCO: also turn on Autostart.</span><span id="keepP" hidden>Stops the phone from closing Handloft. In App info, tap Battery, then Unrestricted (or No restrictions). Xiaomi, Redmi, POCO: also turn on Autostart.</span><span class="mlk" data-more="m3">More</span><span class="more" id="m3" hidden>If the phone closes Handloft, it also switches off Gate 2. On Xiaomi, Redmi and POCO, also lock Handloft in recent apps (hold its card, tap the padlock) and turn on Autostart in Handloft's App info.</span><div class="stamp"></div><button class="pill" data-do="keepRunning">KEEP RUNNING</button></div></div>
 <div class="tk" id="g4"><div class="gate">GATE<b>4</b></div><div class="st"><b>CALL APP</b><span id="callTxt2">Hang loose opens: Phone</span><div class="stamp"></div><button class="pill" data-do="callApp">CHOOSE</button></div></div>
 <div class="tk" id="g5"><div class="gate">GATE<b>5</b></div><div class="st"><b>PAUSE BUTTON</b><span>A star on your home screen: tap it to start or pause.</span><div class="stamp"></div><button class="pill" data-do="addWidget">ADD THE BUTTON</button></div></div>
 <div class="tk" id="g7"><div class="gate">GATE<b>6</b></div><div class="st"><b>QUICK WAY BACK</b><span>If Handloft ever switches off: hold both volume keys for 3 seconds.</span><div class="stamp"></div><button class="pill" id="qbOpen">SET IT UP</button></div></div>
@@ -245,6 +246,7 @@ window.ES={
 "Less":"Menos",
 "The picture is never saved. Android also asks to show a small notice while Handloft watches.":"La imagen nunca se guarda. Android también pide mostrar un pequeño aviso mientras Handloft observa.",
 "Lets Handloft tap, scroll, go Back and Home for you, in any app.":"Deja que Handloft pique, mueva la pantalla, vaya Atrás y al Inicio por ti, en cualquier app.",
+"Stops the phone from closing Handloft. In App info, tap Battery, then Unrestricted (or No restrictions). Xiaomi, Redmi, POCO: also turn on Autostart.":"Evita que el teléfono cierre Handloft. En Info de la app, toca Batería y luego Sin restricciones. Xiaomi, Redmi, POCO: activa también el Inicio automático.",
 "Stops the phone from closing Handloft. Choose No restrictions. Xiaomi, Redmi, POCO: also turn on Autostart.":"Evita que el teléfono cierre Handloft. Elige Sin restricciones. Xiaomi, Redmi, POCO: activa también el Inicio automático.",
 "If the phone closes Handloft, it also switches off Gate 2. On Xiaomi, Redmi and POCO, also lock Handloft in recent apps (hold its card, tap the padlock) and turn on Autostart in Handloft's App info.":"Si el teléfono cierra Handloft, también apaga la puerta 2. En Xiaomi, Redmi y POCO, además fija Handloft en las apps recientes (mantén su tarjeta, toca el candado) y activa el Inicio automático en la Info de la app de Handloft.",
 "A star on your home screen: tap it to start or pause.":"Una estrella en tu pantalla de inicio: tócala para empezar o pausar.",
@@ -282,7 +284,8 @@ window.ES={
 "WHAT ACCESSIBILITY LETS HANDLOFT DO":"LO QUE ACCESIBILIDAD LE PERMITE A HANDLOFT",
 "Act for you: when you make a sign, it taps, scrolls, goes Back or Home in any app.":"Actuar por ti: cuando haces una seña, pica, mueve la pantalla, va Atrás o al Inicio en cualquier app.",
 "Look at the screen only to find what your sign is for: which app is open, and the words on a few buttons (Close or Skip next to the star, your TV on the Cast screen, a video's full-screen button, the keyboard's microphone, the phone's app search).":"Mirar la pantalla solo para encontrar a qué va tu seña: qué app está abierta y las palabras de algunos botones (Cerrar u Omitir junto a la estrella, tu tele en la pantalla de Transmitir, el botón de pantalla completa de un video, el micrófono del teclado, la búsqueda de apps del teléfono).",
-"It never saves what is on your screen and never sends it off your phone. It does not read your messages or passwords.":"Nunca guarda lo que hay en tu pantalla y nunca lo envía fuera de tu teléfono. No lee tus mensajes ni tus contraseñas.",
+"It checks the words on your screen only for that moment. It never keeps your messages or passwords, and nothing on your screen is sent off your phone.":"Revisa las palabras de tu pantalla solo en ese momento. Nunca guarda tus mensajes ni contraseñas, y nada de tu pantalla se envía fuera de tu teléfono.",
+"A small log stays on this phone: your signs, the app that was open and the button tapped. Uninstalling Handloft deletes it.":"Un pequeño registro se queda en este teléfono: tus gestos, la app que estaba abierta y el botón tocado. Al desinstalar Handloft se borra.",
 "You can switch it off any time in Settings, Accessibility.":"Puedes apagarlo cuando quieras en Ajustes, Accesibilidad.",
 "Without Gate 2, Handloft can see your hand but cannot act for you. Tap I AGREE whenever you are ready.":"Sin la Puerta 2, Handloft ve tu mano pero no puede actuar por ti. Toca ACEPTO cuando quieras.",
 
@@ -376,6 +379,7 @@ function render(){
   $("pass").hidden=deck||settling; $("deck").hidden=!deck;
   var three=S.cam&&S.acc&&S.keep;
   stamp("g1",S.cam,!S.cam); stamp("g2",S.acc,S.cam&&!S.acc); if(!S.acc&&!S.accAgreed){ var p2=$("g2").querySelector(".pill"); if(p2) p2.hidden=true; }
+  $("keepA").hidden=!!S.play; $("keepP").hidden=!S.play; // the Play app opens App info, not the phone's own question
   $("accDisc").hidden=!(S.cam&&!S.acc&&!S.accAgreed);
   $("accGuide").hidden=!(S.cam&&!S.acc&&S.accAgreed&&!S.accListed); stamp("g3",S.keep,S.cam&&S.acc&&!S.keep);
   stamp("g4",S.callSeen,three,true); stamp("g5",S.widget,three,true); stamp("g7",S.quickBack,three,true);

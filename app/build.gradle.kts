@@ -12,8 +12,8 @@ android {
         applicationId = "com.metavitae.wethands"
         minSdk = 30
         targetSdk = 34
-        versionCode = 95
-        versionName = "0.95"
+        versionCode = 96
+        versionName = "0.96"
         // Real phones only (Oct 30): the x86 copy of the hand tracker is for computer emulators and was 21 MB of the APK.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
@@ -60,8 +60,17 @@ android {
             keyPassword = "android"
         }
     }
+    // The Play upload key (Dec 25): never in this repo. CI writes it from the repo's secrets; without it the .aab stays unsigned.
+    val uploadKey = System.getenv("UPLOAD_KEY_FILE")
+    if (uploadKey != null) signingConfigs.create("upload") {
+        storeFile = file(uploadKey)
+        storePassword = System.getenv("UPLOAD_KEY_PASSWORD")
+        keyAlias = "handloft"
+        keyPassword = System.getenv("UPLOAD_KEY_PASSWORD")
+    }
     buildTypes {
         getByName("debug") { signingConfig = signingConfigs.getByName("debug") }
+        getByName("release") { isMinifyEnabled = false; signingConfig = signingConfigs.findByName("upload") }
     }
     // The hand model is read straight from the APK, so it must stay uncompressed.
     androidResources { noCompress += "task" }
@@ -80,6 +89,13 @@ dependencies {
     implementation("androidx.camera:camera-camera2:$camerax")
     implementation("androidx.camera:camera-lifecycle:$camerax")
     implementation("androidx.activity:activity-ktx:1.9.0")
+    // Play app only (Dec 25): Google refuses native files not made for 16 KB memory pages; these are the first versions
+    // that are (0.10.26.1 also keeps 32-bit phones). The founder's build stays on the hand tracker his signs were tuned on.
+    "playImplementation"("com.google.mediapipe:tasks-vision:0.10.26.1")
+    val playCamerax = "1.4.2"
+    "playImplementation"("androidx.camera:camera-core:$playCamerax")
+    "playImplementation"("androidx.camera:camera-camera2:$playCamerax")
+    "playImplementation"("androidx.camera:camera-lifecycle:$playCamerax")
     testImplementation("junit:junit:4.13.2")
 }
 

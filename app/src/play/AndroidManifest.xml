@@ -5,4 +5,7 @@
          self switch-on (WRITE_SECURE_SETTINGS is only for the founder's adb-granted phones). -->
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:node="remove" />
+    <!-- Dec 25: Google allows this one only for a few kinds of app; Gate 3 opens App info instead. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" tools:node="remove" />
+    <application android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/no_backup" />
 </manifest>

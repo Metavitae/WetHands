@@ -72,7 +72,9 @@ class MainActivity : ComponentActivity() {
                 .put("boarded", setup.getBoolean("boarded", false))
                 // Gate 2 disclosure (Dec 20, Play): I AGREE before OPEN SETTINGS; anyone with Accessibility already on is past it
                 .put("accAgreed", setup.getBoolean("accAgreed", false) || s != null || listed)
-                .put("keep", getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName))
+                .put("play", BuildConfig.PLAY)
+                // Play app: phones differ in what they report here, so having opened App info counts too (never a dead end)
+                .put("keep", getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName) || BuildConfig.PLAY && setup.getBoolean("keepOpened", false))
                 .put("callSeen", setup.getBoolean("callSeen", false))
                 // QUICK WAY BACK (Dec 20): set up = Handloft named in a shortcut setting Android lets us read, or its OPEN SETTINGS tapped
                 .put("quickBack", shortcutSet())   // only the real volume-key shortcut clears Gate 6 (Dec 20: the on-screen icon had cleared it)
@@ -114,7 +116,8 @@ class MainActivity : ComponentActivity() {
                 .putExtra(":settings:show_fragment_args", Bundle().apply { putString(":settings:fragment_args_key", key) })) }
         }
         @JavascriptInterface fun appInfo() = go(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
-        @JavascriptInterface fun keepRunning() = go(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+        @JavascriptInterface fun keepRunning() = if (BuildConfig.PLAY) { setup.edit().putBoolean("keepOpened", true).apply(); appInfo() }
+            else go(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
         @JavascriptInterface fun boarded() { setup.edit().putBoolean("boarded", true).apply() }
         @JavascriptInterface fun accAgree() { setup.edit().putBoolean("accAgreed", true).apply() }
         @JavascriptInterface fun quickBack() { setup.edit().putBoolean("quickBack", true).apply(); openAccessibility() }

@@ -1337,7 +1337,12 @@ class HandService : AccessibilityService(), LifecycleOwner {
         // last column (Oct 30): the arm angle, 0 = up, 90 = lying sideways (see [Gestures.armAngle])
         val line = "${SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(Date())},$kind,\"$where\",$app,$result,${"%.2f".format(Locale.US, lastSize)},${light.toInt()},${lastCm.toInt()},${lastArm.toInt()}"
         Log.i(TAG, line)
-        runCatching { File(getExternalFilesDir(null), "taps.csv").appendText(line + "\n") }
+        runCatching {
+            val f = File(getExternalFilesDir(null), "taps.csv")
+            // Play app: the log never grows past about 2 MB (the newest part and one older part)
+            if (BuildConfig.PLAY && f.length() > 1_000_000) f.renameTo(File(f.parentFile, "taps-old.csv").also { it.delete() })
+            f.appendText(line + "\n")
+        }
     }
 
     /** Choosing the hand: one hand alone, the same label for 12 pictures in a row. */

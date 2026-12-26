@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Play app (Dec 25): nothing leaves the phone, so Android's own backup must not copy the usage log or settings to the user's Google account. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" /><exclude domain="file" /><exclude domain="database" /><exclude domain="sharedpref" /><exclude domain="external" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="external" />
+    </device-transfer>
+</data-extraction-rules>

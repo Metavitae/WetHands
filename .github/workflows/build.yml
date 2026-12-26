@@ -32,6 +32,35 @@ jobs:
       - name: Build APK
         run: gradle assembleDebug --no-daemon
 
+      # Dec 25: the store file for Google Play, signed with the upload key from the repo's secrets, then checked:
+      # signed, no internet permission, and every 64-bit native file made for 16 KB pages.
+      - name: Play store file (.aab)
+        env:
+          KEY_B64: ${{ secrets.HANDLOFT_UPLOAD_KEY_B64 }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.HANDLOFT_UPLOAD_KEY_PASSWORD }}
+          UPLOAD_KEY_FILE: ${{ runner.temp }}/upload.jks
+        run: |
+          echo "$KEY_B64" | base64 -d > "$UPLOAD_KEY_FILE"
+          gradle bundlePlayRelease --no-daemon
+          rm -f "$UPLOAD_KEY_FILE"
+          AAB=app/build/outputs/bundle/playRelease/app-play-release.aab
+          jarsigner -verify "$AAB" | grep -q "jar verified" && echo "signed: ok"
+          M=$(find app/build/intermediates/merged_manifests/playRelease app/build/intermediates/packaged_manifests/playRelease -name AndroidManifest.xml 2>/dev/null | head -1)
+          grep -o 'uses-permission android:name="[^"]*"' "$M"; grep -o 'android:allowBackup="[^"]*"' "$M"; grep -o 'targetSdkVersion="[^"]*"' "$M"
+          if grep -qE 'permission.(INTERNET|WRITE_SECURE_SETTINGS|REQUEST_IGNORE_BATTERY|REQUEST_INSTALL)' "$M"; then echo "a forbidden permission is in the Play app"; exit 1; fi
+          mkdir -p "$RUNNER_TEMP/so" && unzip -qo "$AAB" 'base/lib/arm64-v8a/*' -d "$RUNNER_TEMP/so"
+          for f in $(find "$RUNNER_TEMP/so" -name '*.so'); do
+            A=$(readelf -lW "$f" | awk '/LOAD/{print $NF}' | sort -u | tr '\n' ' '); echo "$(basename $f) $A"
+            case "$A" in *0x1000*|"") echo "not ready for 16 KB pages"; exit 1;; esac
+          done
+          cp "$AAB" Handloft-Play-${{ github.run_number }}.aab
+      - name: Keep the store file
+        uses: actions/upload-artifact@v4
+        with:
+          name: handloft-play-aab
+          path: Handloft-Play-${{ github.run_number }}.aab
+          retention-days: 7
+
       # two apps (Oct 28): the founder's own Handloft, and Handloft Test for the VIP Circle testers.
       # Nov 20: the account's artifact storage is full, so both APKs go out as a release on this private repo (like Eyes Lab).
       - name: Publish APKs as a release
