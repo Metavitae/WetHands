@@ -7,5 +7,9 @@
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:node="remove" />
     <!-- Dec 25: Google allows this one only for a few kinds of app; Gate 3 opens App info instead. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" tools:node="remove" />
-    <application android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/no_backup" />
+    <application android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/no_backup">
+        <!-- Google's libraries carry a sender for their own statistics. Without this entry it finds nowhere to send, so nothing
+             is queued or tried (the app has no internet anyway). -->
+        <service android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery" tools:node="remove" />
+    </application>
 </manifest>

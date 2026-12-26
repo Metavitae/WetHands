@@ -41,6 +41,9 @@ class Caster(private val svc: HandService, private val record: (where: String, r
 
     private fun isCast(d: Display) = d.displayId != Display.DEFAULT_DISPLAY && (d.flags and Display.FLAG_PRESENTATION) != 0
 
+    /** On the TV right now. */
+    fun casting() = dm.displays.any { isCast(it) }
+
     fun toggle() {
         val on = dm.displays.firstOrNull { isCast(it) }
         // Every name the TV might go by on the Cast screen; a generic one ("Cast Receiver", from YouTube's own

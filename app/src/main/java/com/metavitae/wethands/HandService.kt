@@ -443,6 +443,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
     fun startTracking() {
         loadWinks()
         if (running || !Tester.allowed(this)) return
+        Full.begin(this)   // Play app: the 7 free days count from the first watching
         running = true; frames = 0; rested = 0; anyHandAt = SystemClock.uptimeMillis(); handFrames = 0; taps = 0; buttons = 0; tooClose = 0; lastError = ""
         pointer.wake()
         // The victory angle can be changed on the test phones without a new build (app setting "vmin").
@@ -838,7 +839,9 @@ class HandService : AccessibilityService(), LifecycleOwner {
         val shapeNow = if (testSink != null && lm != null && (out.action != null || out.tap != null || out.flick != null)) "$g ${Gestures.fingerReport(lm)}" else ""
         main.post {
             // no maps app on the phone: the star doesn't depart (Chat, Oct 25)
-            dot?.show(if (out.action == "MAPS" && mapsIntent() == null) out.copy(action = null) else out)
+            // a sign of the paid part after the free days: the star doesn't depart either
+            val closed = testSink == null && out.action?.let { shut(it) } == true
+            dot?.show(if (closed || out.action == "MAPS" && mapsIntent() == null) out.copy(action = null) else out)
             // Self-test running: only report what was understood; nothing is really tapped, paged or pressed.
             testSink?.let { sink ->
                 val action = when { out.tap != null -> "TAP"; out.flick != null -> out.flick; out.action?.startsWith("ZOOM") == true -> "ZOOM"; else -> out.action }
@@ -963,8 +966,15 @@ class HandService : AccessibilityService(), LifecycleOwner {
         buzz()
     }
 
+    private fun shut(action: String) = !Full.open(this) && Full.paid(action, caster.casting())
+
     /** BACK or HOME, as if the phone's own button was pressed; CAST = to the TV or stop. */
     private fun button(which: String) {
+        if (shut(which)) {   // Play app, free days over: a soft note, and once a day the screen that says what the payment opens
+            sounds.play(Sounds.S.LOST)
+            if (Full.askNow(this)) runCatching { startActivity(Intent(this, FullActivity::class.java).putExtra(FullActivity.SIGN, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            return
+        }
         if (which == "CAST") { caster.toggle(); sounds.play(Sounds.S.CAST); buzz(); return }
         if (which.startsWith("APP:")) { personalApp(which.removePrefix("APP:")); return }
         if (which == "MAPS") { maps(); return }

@@ -12,8 +12,8 @@ android {
         applicationId = "com.metavitae.wethands"
         minSdk = 30
         targetSdk = 34
-        versionCode = 98
-        versionName = "0.98"
+        versionCode = 99
+        versionName = "0.99"
         // Real phones only (Oct 30): the x86 copy of the hand tracker is for computer emulators and was 21 MB of the APK.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
@@ -96,6 +96,8 @@ dependencies {
     "playImplementation"("androidx.camera:camera-core:$playCamerax")
     "playImplementation"("androidx.camera:camera-camera2:$playCamerax")
     "playImplementation"("androidx.camera:camera-lifecycle:$playCamerax")
+    // The one payment (Dec 26). Google takes only version 8 or newer; it talks to the Play Store app, not the internet.
+    "playImplementation"("com.android.billingclient:billing:8.3.0")
     testImplementation("junit:junit:4.13.2")
 }
 

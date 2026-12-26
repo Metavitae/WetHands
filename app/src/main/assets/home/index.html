@@ -209,6 +209,8 @@ html[lang=es] .gate{letter-spacing:.06em} /* PUERTA touched the dotted line */
 <!-- tester build: today's self-test not done yet (founder, Oct 30: a test once a day; only self-test days count) -->
 <div class="warn" id="today" data-do="selfTest" hidden style="margin-top:12px"><b>TODAY'S TEST</b><span>Not done yet today. About 5 minutes. Tap here to start.</span></div>
 <div style="margin-top:12px">
+<!-- Play app: the free days and the one payment -->
+<div class="row2" data-do="full" id="rowFull" hidden><div><b>FULL HANDLOFT</b><span id="fullTxt"></span></div><svg width="10" height="16" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="#0B2A4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <div class="row2" data-do="calm"><div><b>CALM MODE</b><span>The star keeps perfectly still.</span></div><div class="tg" id="calm"></div></div>
 <div class="row2" data-do="sounds"><div><b>SOUNDS</b><span>Soft notes for the star and your signs.</span></div><div class="tg" id="sounds"></div></div>
 <div class="row2" data-do="winks"><div><b>WINKS</b><span id="winksSub">Wink to tap where the star points. Taught once to your eyes.</span></div><div class="tg" id="winks"></div></div>
@@ -320,6 +322,7 @@ window.ES={
 "SOUNDS":"SONIDOS","Soft notes for the star and your signs.":"Notas suaves para la estrella y tus gestos.",
 "WINKS":"GUIÑOS","Wink to tap where the star points. Taught once to your eyes.":"Guiña para hacer clic donde apunta la estrella. Se enseña una vez a tus ojos.","Taught. Tap here to teach it again.":"Ya aprendió. Toca aquí para enseñarle otra vez.",
 "YOUR HAND":"TU MANO","CALL APP":"APP DE LLAMADA","SAFETY CARD":"TARJETA DE SEGURIDAD","How each sign works.":"Cómo funciona cada gesto.",
+"FULL HANDLOFT":"HANDLOFT COMPLETO","Yours. Thank you!":"Es tuyo. ¡Gracias!","Every sign is open. Free days left: ":"Todos los gestos están abiertos. Días gratis que quedan: ","Every sign is open. Last free day.":"Todos los gestos están abiertos. Último día gratis.","One payment opens every sign.":"Un solo pago abre todos los gestos.",
 "MY SIGNS":"MIS GESTOS","Choose what your extra signs do.":"Elige qué hacen tus gestos extra.",
 "SELF-TEST":"AUTOPRUEBA","25 short steps, about 7 minutes.":"25 pasos cortos, unos 7 minutos.","25 short steps, about 5 minutes.":"25 pasos cortos, unos 5 minutos.",
 "YOUR TV":"TU TELE","Pick it once on the phone's Cast screen.":"Elígela una vez en la pantalla de Transmitir del teléfono.",
@@ -413,6 +416,9 @@ function render(){
   $("today").hidden=!(S.tester&&!S.off&&!S.testedToday&&(S.days||0)<(S.dealDays||15));
   $("newer").hidden=!S.newer; $("off").hidden=!S.off;
   $("rowDeal").hidden=!S.tester;
+  $("rowFull").hidden=!S.play;
+  $("fullTxt").textContent=S.full?T("Yours. Thank you!"):S.fullDays>1?T("Every sign is open. Free days left: ")+S.fullDays+".":S.fullDays===1?T("Every sign is open. Last free day."):
+    (S.price?S.price+". ":"")+T("One payment opens every sign.");
   // PRACTICE: offered on top until the basics are learned (the 7 basics lessons; 13 in all)
   var pr=S.practiced||0, pb=S.practiceBasics||7, pa=S.practiceAll||13;
   $("learn").hidden=!!S.off||pr>=pb;

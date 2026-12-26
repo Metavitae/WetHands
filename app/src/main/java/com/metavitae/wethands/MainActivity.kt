@@ -73,6 +73,7 @@ class MainActivity : ComponentActivity() {
                 // Gate 2 disclosure (Dec 20, Play): I AGREE before OPEN SETTINGS; anyone with Accessibility already on is past it
                 .put("accAgreed", setup.getBoolean("accAgreed", false) || s != null || listed)
                 .put("play", BuildConfig.PLAY)
+                .put("full", Full.bought(this@MainActivity)).put("fullDays", Full.days(this@MainActivity)).put("price", Shop.price ?: "")
                 // Play app: phones differ in what they report here, so having opened App info counts too (never a dead end)
                 .put("keep", getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName) || BuildConfig.PLAY && setup.getBoolean("keepOpened", false))
                 .put("callSeen", setup.getBoolean("callSeen", false))
@@ -156,7 +157,9 @@ class MainActivity : ComponentActivity() {
         // since v0.74 testers have it too: their daily test (founder, Oct 30)
         @JavascriptInterface fun selfTest() = go(Intent(this@MainActivity, TestActivity::class.java))
         @JavascriptInterface fun practice() = go(Intent(this@MainActivity, PracticeActivity::class.java))
-        @JavascriptInterface fun mySigns() = go(Intent(this@MainActivity, MySignsActivity::class.java))
+        /** MY SIGNS is in the paid part: after the free days it opens FULL HANDLOFT instead. */
+        @JavascriptInterface fun mySigns() = go(Intent(this@MainActivity, if (Full.open(this@MainActivity)) MySignsActivity::class.java else FullActivity::class.java))
+        @JavascriptInterface fun full() = go(Intent(this@MainActivity, FullActivity::class.java))
         /** CALL APP (founder, Oct 27: chosen in Settings, not MY SIGNS): the same "Which app?" list, opened on its own. */
         @JavascriptInterface fun callApp() {
             setup.edit().putBoolean("callSeen", true).apply()
@@ -188,6 +191,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         SelfOn.ensure(this)   // Nov 20: opening Handloft puts its Accessibility back on (only after the one-time adb grant)
         web?.let { w -> w.onResume(); w.visibility = View.INVISIBLE; w.post { w.visibility = View.VISIBLE; w.invalidate() } }
+        Shop.refresh(this)    // Play app: the price, and a purchase made on another phone
         Tester.maybeDaily(this)
         Tester.checkLatest(this)
         Tester.countDays(this)

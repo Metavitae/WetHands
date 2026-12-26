@@ -81,6 +81,12 @@
             android:excludeFromRecents="true"
             android:screenOrientation="portrait"
             android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar" />
+        <!-- FULL HANDLOFT (Play app): what the one payment opens. -->
+        <activity
+            android:name=".FullActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar" />
         <activity
             android:name=".MySignsActivity"
             android:exported="false"

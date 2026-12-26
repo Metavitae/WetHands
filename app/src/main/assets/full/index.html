@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Handloft</title>
+<!-- FULL HANDLOFT (Play app, founder Dec 26): what stays free, what one payment opens. Big buttons so the star can tap them. -->
+<style>
+@font-face{font-family:'Jost';src:url(../home/jost.ttf);font-weight:100 900}
+html,body{margin:0;height:100%;background:#F1E6C9;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.pl{fill:#FFFFFF}.pd{fill:#5BB4E5}
+.k1 .pl,.k1 .pd{fill:#FFFFFF;stroke:#FFFFFF;stroke-width:68;stroke-linejoin:round}
+.k2 .pl,.k2 .pd{fill:#0B2A4A;stroke:#0B2A4A;stroke-width:38;stroke-linejoin:round}
+.brand div{display:flex;align-items:center;gap:9px}
+.bd{font-family:'Jost','Futura','Century Gothic',sans-serif;color:#0B2A4A;height:100%}
+.bd *{box-sizing:border-box}
+.pc{min-height:100%;padding:0 20px 20px;display:flex;flex-direction:column}
+.band{margin:0 -20px;padding-top:10px}
+.band i{display:block;height:7px;background:#0B2A4A}
+.band i+i{height:4px;margin-top:3px;background:#5BB4E5}
+.band i+i+i{height:4px;margin-top:3px;background:#FF8A3D}
+.brand{display:flex;align-items:center;justify-content:space-between;margin-top:14px;font-weight:600;font-size:14px;letter-spacing:.22em}
+.brand span{font-size:10.5px;letter-spacing:.2em;color:#2F5A80}
+.eb{font-size:11px;letter-spacing:.26em;color:#2F5A80;font-weight:600;margin-top:20px}
+.h1{margin:4px 0 16px;font-size:27px;font-weight:600;line-height:1.08}
+.tk{position:relative;display:flex;gap:11px;align-items:center;min-height:118px;padding:11px 12px 11px 14px;background:#FBF6EA;border-radius:14px;box-shadow:inset 0 0 0 1.5px #0B2A4A;margin-bottom:12px;cursor:pointer}
+.tk:active{box-shadow:inset 0 0 0 2.5px #FF8A3D}
+.tk::before,.tk::after{content:'';position:absolute;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:#F1E6C9;box-shadow:inset 0 0 0 1.5px #0B2A4A}
+.tk::before{left:-8px;clip-path:inset(0 0 0 50%)}
+.tk::after{right:-8px;clip-path:inset(0 50% 0 0)}
+.gate{flex:none;width:44px;text-align:center;border-right:1.5px dashed #0B2A4A;padding-right:11px;font-size:9.5px;letter-spacing:.18em;font-weight:600;line-height:1.1;color:#2F5A80}
+.gate b{display:block;font-size:24px;letter-spacing:0;color:#0B2A4A}
+.st b{display:block;font-size:22px;font-weight:600;letter-spacing:.1em}
+.st span{font-size:12px;color:#2F5A80}
+.btn2{margin-top:auto;height:54px;border-radius:27px;box-shadow:inset 0 0 0 2.5px #0B2A4A;font-weight:600;letter-spacing:.16em;font-size:15px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.tk{display:block;min-height:0;cursor:default;padding:14px 18px}.tk:active{box-shadow:inset 0 0 0 1.5px #0B2A4A}
+.tk>b{display:block;font-size:11px;letter-spacing:.2em;font-weight:600;color:#2F5A80;margin-bottom:8px}
+.it{display:grid;grid-template-columns:1fr 1fr;gap:7px 12px;font-size:15px;line-height:1.25;font-weight:500}
+.fr{font-size:14px;line-height:1.4}
+.pr{display:flex;align-items:baseline;gap:10px;margin:6px 2px 0}.pr b{font-size:34px;font-weight:600;line-height:1}.pr span{font-size:14px;color:#2F5A80}
+.say{min-height:20px;margin:8px 2px 0;font-size:13.5px;line-height:1.4;color:#2F5A80}
+.btn1{margin-top:auto;height:62px;border-radius:31px;background:#0B2A4A;color:#F1E6C9;font-weight:600;letter-spacing:.16em;font-size:17px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.btn1.off{opacity:.45}.btn2{margin-top:12px;height:62px}
+.lnk{margin-top:14px;text-align:center;font-size:13.5px;text-decoration:underline;color:#2F5A80;padding:6px;cursor:pointer}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="bd">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="tailG" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#FF8A3D" stop-opacity=".95"/><stop offset=".45" stop-color="#FFFFFF" stop-opacity=".8"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
+<g id="ptsG"><polygon class="pl" points="200,200 200.0,30.0 182.4,157.5"/><polygon class="pd" points="200,200 200.0,30.0 217.6,157.5"/><polygon class="pl" points="200,200 273.5,126.5 217.6,157.5"/><polygon class="pd" points="200,200 273.5,126.5 242.5,182.4"/><polygon class="pl" points="200,200 370.0,200.0 242.5,182.4"/><polygon class="pd" points="200,200 370.0,200.0 242.5,217.6"/><polygon class="pl" points="200,200 273.5,273.5 242.5,217.6"/><polygon class="pd" points="200,200 273.5,273.5 217.6,242.5"/><polygon class="pl" points="200,200 200.0,370.0 217.6,242.5"/><polygon class="pd" points="200,200 200.0,370.0 182.4,242.5"/><polygon class="pl" points="200,200 126.5,273.5 182.4,242.5"/><polygon class="pd" points="200,200 126.5,273.5 157.5,217.6"/><polygon class="pl" points="200,200 30.0,200.0 157.5,217.6"/><polygon class="pd" points="200,200 30.0,200.0 157.5,182.4"/><polygon class="pl" points="200,200 126.5,126.5 157.5,182.4"/><polygon class="pd" points="200,200 126.5,126.5 182.4,157.5"/></g>
+<g id="starFull"><g class="k1"><use href="#ptsG"/></g><g class="k2"><use href="#ptsG"/></g><use href="#ptsG"/></g>
+<g id="core"><circle cx="200" cy="200" r="42" fill="#FFFFFF"/><circle cx="200" cy="200" r="34" fill="#0B2A4A"/><circle cx="200" cy="200" r="22" fill="#FF8A3D"/></g>
+</defs></svg>
+<div class="pc">
+<div class="band"><i></i><i></i><i></i></div>
+<div class="brand"><div><svg width="24" height="24" viewBox="0 0 400 400" style="overflow:visible"><use href="#starFull"/><use href="#core"/></svg>HANDLOFT</div><span>UPGRADE</span></div>
+<div class="eb">FULL HANDLOFT</div>
+<div class="h1" id="h">One payment opens every sign</div>
+<div class="tk"><b>WHAT IT OPENS</b><div class="it"><span>Call app</span><span>Music</span><span>Maps</span><span>Send to the TV</span><span>Big video</span><span>Voice typing</span><span>My Signs</span></div></div>
+<div class="tk"><b>ALWAYS FREE</b><div class="fr">Point, tap, wink, move the page, Back, Home, volume and pause.</div></div>
+<div class="pr" id="pr"><b id="price"></b><span>One time. No subscription.</span></div>
+<p class="say" id="say"></p>
+<div class="btn1" id="buy">GET IT</div>
+<div class="btn2" id="back">NOT NOW</div>
+<div class="lnk" id="restore">Restore purchase</div>
+</div></div>
+<script>
+window.ES={"UPGRADE":"MEJORA","FULL HANDLOFT":"HANDLOFT COMPLETO","One payment opens every sign":"Un solo pago abre todos los gestos","This sign is part of full Handloft":"Este gesto es parte de Handloft completo","Full Handloft is yours":"Handloft completo es tuyo",
+"WHAT IT OPENS":"LO QUE ABRE","Call app":"App de llamada","Music":"Música","Maps":"Mapas","Send to the TV":"Enviar a la tele","Big video":"Video grande","Voice typing":"Escribir con la voz","My Signs":"Mis gestos",
+"ALWAYS FREE":"SIEMPRE GRATIS","Point, tap, wink, move the page, Back, Home, volume and pause.":"Apuntar, hacer clic, guiñar, mover la pantalla, Atrás, Inicio, volumen y pausa.",
+"One time. No subscription.":"Un solo pago. Sin suscripción.","GET IT":"COMPRAR","NOT NOW":"AHORA NO","CLOSE":"CERRAR","Restore purchase":"Restaurar compra",
+"Every sign is open for now. Free days left: ":"Por ahora todos los gestos están abiertos. Días gratis que quedan: ",
+"Waiting for Google Play. Check your internet and that the Play Store is signed in.":"Esperando a Google Play. Revisa tu internet y que hayas iniciado sesión en Play Store.",
+"Your payment is on its way. Every sign opens when Google confirms it.":"Tu pago va en camino. Todos los gestos se abren cuando Google lo confirme.",
+"Thank you! Every sign is open.":"¡Gracias! Todos los gestos están abiertos.","Looking for your purchase…":"Buscando tu compra…","No purchase found on this Google account.":"No hay ninguna compra en esta cuenta de Google."};
+</script>
+<script src="../i18n.js"></script>
+<script>
+var $=function(id){return document.getElementById(id)}, S={}, note="", opened=Date.now();
+function read(){ try{ S=JSON.parse(HL.state()); }catch(e){ return; }
+  $("h").textContent=T(S.full?"Full Handloft is yours":S.sign?"This sign is part of full Handloft":"One payment opens every sign");
+  $("pr").hidden=S.full||!S.price; $("price").textContent=S.price;
+  $("buy").hidden=S.full||S.pending; $("buy").classList.toggle("off",!S.price); $("restore").hidden=S.full;
+  $("back").textContent=T(S.full||S.pending?"CLOSE":"NOT NOW"); $("back").style.marginTop=S.full||S.pending?"auto":"";
+  $("say").textContent=S.full?T("Thank you! Every sign is open."):S.pending?T("Your payment is on its way. Every sign opens when Google confirms it."):note?T(note):
+    !S.price&&Date.now()-opened>2500?T("Waiting for Google Play. Check your internet and that the Play Store is signed in."):S.days>0?T("Every sign is open for now. Free days left: ")+S.days+".":""; }
+$("buy").onclick=function(){ HL.buy(); };
+$("back").onclick=function(){ HL.close(); };
+$("restore").onclick=function(){ note="Looking for your purchase…"; HL.restore(); read();
+  setTimeout(function(){ note="No purchase found on this Google account."; read(); setTimeout(function(){ note=""; read(); },5000); },3000); };
+translate(); read(); setInterval(read,500);
+</script>
+</body>
+</html>
