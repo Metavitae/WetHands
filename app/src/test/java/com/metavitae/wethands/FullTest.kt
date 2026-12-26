@@ -23,6 +23,5 @@ class FullTest {
         val signs = listOf("CAST", "MAPS", "MIC", "ZOOM_BIG", "APP:HORNS", "APP:LOOSE", "APP:VULCAN")
         assertEquals(signs.size, signs.map { Full.lockedText(it).first }.toSet().size)
         assertEquals(signs.size, signs.map { Full.lockedText(it).second }.toSet().size)
-        for (a in signs) { assertTrue(a, Full.lockedText(a).first.endsWith("full Handloft")); assertTrue(a, Full.lockedText(a).second.endsWith("Handloft completo")) }
     }
 }

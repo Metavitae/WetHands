@@ -966,7 +966,6 @@ class HandService : AccessibilityService(), LifecycleOwner {
         buzz()
     }
 
-    private var lockedToast: android.widget.Toast? = null
     private fun shut(action: String) = !Full.open(this) && Full.paid(action, caster.casting())
 
     /** BACK or HOME, as if the phone's own button was pressed; CAST = to the TV or stop. */
@@ -974,11 +973,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
         if (shut(which)) {   // Play app, free days over: a soft note, and once a day the screen that says what the payment opens; else a short message
             sounds.play(Sounds.S.LOST)
             if (Full.askNow(this)) runCatching { startActivity(Intent(this, FullActivity::class.java).putExtra(FullActivity.SIGN, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            else {
-                lockedToast?.cancel()   // the newest sign's words, never a queue of old ones
-                val (en, es) = Full.lockedText(which)
-                lockedToast = android.widget.Toast.makeText(this, Lang.t(en, es), android.widget.Toast.LENGTH_SHORT).also { it.show() }
-            }
+            else LockedCard.show(this, which)
             return
         }
         if (which == "CAST") { caster.toggle(); sounds.play(Sounds.S.CAST); buzz(); return }
