@@ -25,6 +25,20 @@ object Full {
     fun paid(action: String, casting: Boolean): Boolean =
         action.startsWith("APP:") || action == "MAPS" || action == "MIC" || action == "ZOOM_BIG" || action == "CAST" && !casting
 
+    /**
+     * What a locked sign says, every time (founder, Dec 26: after NOT NOW "the sign doesn't respond", it looked broken).
+     * English to Spanish.
+     */
+    fun lockedText(action: String): Pair<String, String> = when (action) {
+        "APP:LOOSE" -> "The call app is part of full Handloft" to "La app de llamadas es parte de Handloft completo"
+        "APP:HORNS" -> "Music is part of full Handloft" to "La música es parte de Handloft completo"
+        "MAPS" -> "Maps are part of full Handloft" to "Los mapas son parte de Handloft completo"
+        "CAST" -> "Sending to the TV is part of full Handloft" to "Enviar a la tele es parte de Handloft completo"
+        "ZOOM_BIG" -> "Big video is part of full Handloft" to "El video grande es parte de Handloft completo"
+        "MIC" -> "Voice typing is part of full Handloft" to "Dictar por voz es parte de Handloft completo"
+        else -> "This sign is part of full Handloft" to "Este gesto es parte de Handloft completo"
+    }
+
     fun begin(c: Context) { if (BuildConfig.PLAY && prefs(c).getLong("start", 0L) == 0L) prefs(c).edit().putLong("start", System.currentTimeMillis()).apply() }
     fun days(c: Context) = daysLeft(prefs(c).getLong("start", 0L), System.currentTimeMillis())
     fun bought(c: Context) = prefs(c).getBoolean("bought", false)
