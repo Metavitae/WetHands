@@ -139,7 +139,6 @@ class TestActivity : ComponentActivity() {
 
     override fun onDestroy() {
         tts?.shutdown(); tts = null
-        forget()
         super.onDestroy()
     }
 
@@ -253,7 +252,8 @@ class TestActivity : ComponentActivity() {
 
     private var results: List<String> = emptyList()
 
-    /** Where a self-test's steps are written. Play app (Dec 26, no logs kept): the cache, deleted as soon as the results are on screen. */
+    /** Where a self-test's steps are written. Play app (Dec 26, no logs kept): the cache, deleted as soon as the results
+     *  are on screen. A test left halfway keeps its scores there, so it can go on later. */
     private val resultsDir: File? get() = if (BuildConfig.PLAY) cacheDir else getExternalFilesDir(null)
     private fun forget() { if (BuildConfig.PLAY) File(cacheDir, "tests.csv").delete() }
 
