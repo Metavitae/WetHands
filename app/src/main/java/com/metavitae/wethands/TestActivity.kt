@@ -139,6 +139,7 @@ class TestActivity : ComponentActivity() {
 
     override fun onDestroy() {
         tts?.shutdown(); tts = null
+        forget()
         super.onDestroy()
     }
 
@@ -252,10 +253,15 @@ class TestActivity : ComponentActivity() {
 
     private var results: List<String> = emptyList()
 
+    /** Where a self-test's steps are written. Play app (Dec 26, no logs kept): the cache, deleted as soon as the results are on screen. */
+    private val resultsDir: File? get() = if (BuildConfig.PLAY) cacheDir else getExternalFilesDir(null)
+    private fun forget() { if (BuildConfig.PLAY) File(cacheDir, "tests.csv").delete() }
+
     private fun done() {
         HandService.instance?.testSink = null
         results = report()
         speak(Lang.t("Test finished. ", "Prueba terminada. ") + score() + ".")
+        forget()
         // tester build: today's test is sent at once (it is what counts for the thank-you), with its results as the note
         if (BuildConfig.TESTER) { Tester.countDays(this); Tester.send(this, "selftest", results.joinToString("\n")) {} }
         phase = Phase.DONE
@@ -266,7 +272,7 @@ class TestActivity : ComponentActivity() {
         val svc = HandService.instance
         val turn = if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) "landscape" else "portrait"
         val ver = packageManager.getPackageInfo(packageName, 0).versionName
-        val f = File(getExternalFilesDir(null), "tests.csv")
+        val f = File(resultsDir, "tests.csv")
         val head = if (f.exists()) "" else "time,run,phone,version,distance,turn,code,expected,got,pass,seconds,miss_px,strays,hand_size,hand_cm\n"
         // the thumb's angle with Home and the hitchhiker, to tune the 35° rule from real hands
         val got = r.got + if (step.expect == "HOME" || step.expect == "MAPS") " (thumb %.0f°)".format(Locale.US, svc?.lastThumbAngle ?: -1f)
@@ -286,7 +292,7 @@ class TestActivity : ComponentActivity() {
      * results-<run>.txt next to tests.csv, so it can be read later.
      */
     private fun report(): List<String> {
-        val dir = getExternalFilesDir(null)
+        val dir = resultsDir
         val mine = runCatching { File(dir, "tests.csv").readLines().filter { it.split(",").getOrNull(1) == run } }.getOrDefault(emptyList())
         // columns: time,run,phone,version,distance,turn,code,expected,got,pass,seconds,miss_px,strays,hand_size,hand_cm (got is
         // quoted; hand_cm since v0.62: files started before it keep the old header line, the extra cell is still there)
@@ -309,7 +315,7 @@ class TestActivity : ComponentActivity() {
         // normal use in the 30 minutes before the test: which signs fired (the founder says which he didn't mean)
         val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
         val start = rows.firstOrNull()?.let { runCatching { fmt.parse(it[0])?.time }.getOrNull() }
-        if (start != null) {
+        if (start != null && !BuildConfig.PLAY) {
             val acts = setOf("tap", "page up", "page down", "page left", "page right", "back", "home", "cast", "sleep", "wake",
                 "volume up", "volume down", "hitchhiker", "horns", "bird", "vulcan", "call", "mic", "big", "small", "thumb between")
             val counts = runCatching { File(dir, "taps.csv").readLines() }.getOrDefault(emptyList()).mapNotNull { l ->
@@ -318,7 +324,7 @@ class TestActivity : ComponentActivity() {
             }.groupingBy { it }.eachCount()
             out += "In the 30 minutes before: " + if (counts.isEmpty()) "nothing fired." else counts.entries.joinToString(", ") { "${it.key} ${it.value}" } + "."
         }
-        runCatching { File(dir, "results-$run.txt").writeText(out.joinToString("\n") + "\n") }
+        if (!BuildConfig.PLAY) runCatching { File(dir, "results-$run.txt").writeText(out.joinToString("\n") + "\n") }
         return out
     }
 
@@ -336,12 +342,12 @@ class TestActivity : ComponentActivity() {
     /** Pass/fail counts of this run, read back from the file. */
     /** "24 of 25", in the phone's language. */
     private fun score(): String {
-        val mine = runCatching { File(getExternalFilesDir(null), "tests.csv").readLines().filter { it.split(",").getOrNull(1) == run } }.getOrDefault(emptyList())
+        val mine = runCatching { File(resultsDir, "tests.csv").readLines().filter { it.split(",").getOrNull(1) == run } }.getOrDefault(emptyList())
         return Lang.t("${mine.count { it.contains(",PASS,") }} of ${mine.size}", "${mine.count { it.contains(",PASS,") }} de ${mine.size}")
     }
 
     private fun summary(): String {
-        val f = File(getExternalFilesDir(null), "tests.csv")
+        val f = File(resultsDir, "tests.csv")
         val mine = runCatching { f.readLines().filter { it.split(",").getOrNull(1) == run } }.getOrDefault(emptyList())
         val pass = mine.count { it.contains(",PASS,") }
         val failed = mine.filter { it.contains(",FAIL,") }.map { it.split(",")[6] }

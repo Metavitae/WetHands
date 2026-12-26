@@ -98,14 +98,14 @@ class TeachWinkActivity : ComponentActivity() {
         val st = teach.step
         val n = when (st) { WinkTeach.Step.TOP -> 1; WinkTeach.Step.BOTTOM -> 2; WinkTeach.Step.EYE_A -> 3; WinkTeach.Step.EYE_B -> 4; WinkTeach.Step.DONE -> 4 }
         val say = when (st) {
-            WinkTeach.Step.TOP -> Lang.t("Point at the orange circle at the top and hold. Eyes open. No tapping.", "Apunta al círculo naranja de arriba y quédate. Ojos abiertos. Sin picar.")
-            WinkTeach.Step.BOTTOM -> Lang.t("Now point at the circle at the bottom and hold. Eyes open. No tapping.", "Ahora apunta al círculo de abajo y quédate. Ojos abiertos. Sin picar.")
+            WinkTeach.Step.TOP -> Lang.t("Point at the orange circle at the top and hold. Eyes open. No tapping.", "Apunta al círculo naranja de arriba y quédate. Ojos abiertos. Sin hacer clic.")
+            WinkTeach.Step.BOTTOM -> Lang.t("Now point at the circle at the bottom and hold. Eyes open. No tapping.", "Ahora apunta al círculo de abajo y quédate. Ojos abiertos. Sin hacer clic.")
             WinkTeach.Step.EYE_A -> Lang.t("Keep pointing. Wink one eye, 3 times.", "Sigue apuntando. Guiña un ojo, 3 veces.")
             WinkTeach.Step.EYE_B -> Lang.t("Now the other eye, 3 times.", "Ahora el otro ojo, 3 veces.")
             WinkTeach.Step.DONE -> Lang.t("Winks are on.", "Los guiños están activados.")
         }
         val hint = when {
-            st == WinkTeach.Step.DONE -> Lang.t("Point, then wink: it taps where the star is. Switch WINKS off on Home any time.", "Apunta y guiña: pica donde está la estrella. Apaga GUIÑOS en Inicio cuando quieras.")
+            st == WinkTeach.Step.DONE -> Lang.t("Point, then wink: it taps where the star is. Switch WINKS off on Home any time.", "Apunta y guiña: hace clic donde está la estrella. Apaga GUIÑOS en Inicio cuando quieras.")
             s == null -> Lang.t("Handloft isn't running. Turn it on in Accessibility first.", "Handloft no está activo. Actívalo primero en Accesibilidad.")
             faceHidden -> Lang.t("Hold your hand a bit further from the phone, so the camera sees your face.", "Aleja un poco la mano del teléfono, para que la cámara vea tu cara.")
             noFace -> Lang.t("Point with your hand so the star shows. Your face is only read while you point.", "Apunta con la mano para que salga la estrella. Tu cara solo se lee mientras apuntas.")

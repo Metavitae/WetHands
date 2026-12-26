@@ -1331,6 +1331,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
     /** a line in taps.csv from another screen (the wink teach step) */
     fun note(kind: String, text: String) = main.post { record(kind, "", "", text) }
     private fun record(kind: String, where: String, app: String, result: String) {
+        if (BuildConfig.PLAY) return   // Dec 26 (founder): the Play app keeps no usage log, not in a file and not in the phone's own log
         // Last column: hand size (wrist to middle knuckle, share of the picture), to tune what "too close" is.
         // Then the picture's brightness (0-255), to see which light loses the hand.
         // then (Oct 27): the hand's distance from the phone in cm, worked out from its size (see [cmFor])
@@ -1339,8 +1340,6 @@ class HandService : AccessibilityService(), LifecycleOwner {
         Log.i(TAG, line)
         runCatching {
             val f = File(getExternalFilesDir(null), "taps.csv")
-            // Play app: the log never grows past about 2 MB (the newest part and one older part)
-            if (BuildConfig.PLAY && f.length() > 1_000_000) f.renameTo(File(f.parentFile, "taps-old.csv").also { it.delete() })
             f.appendText(line + "\n")
         }
     }
@@ -1402,7 +1401,7 @@ class HandService : AccessibilityService(), LifecycleOwner {
             .setSmallIcon(R.drawable.ic_tile_star)
             .setContentTitle(if (pointer.asleep) Lang.t("Handloft is asleep", "Handloft está dormido") else Lang.t("Handloft is watching your hand", "Handloft está viendo tu mano"))
             .setContentText(if (pointer.asleep) Lang.t("Hold a fist for 1.5 seconds to wake it.", "Mantén el puño 1.5 segundos para despertarlo.")
-                else Lang.t("Point to move the star, victory sign to tap, fist held 1.5 s to pause.", "Apunta para mover la estrella, haz la V para picar, puño 1.5 s para pausar."))
+                else Lang.t("Point to move the star, victory sign to tap, fist held 1.5 s to pause.", "Apunta para mover la estrella, haz la V para hacer clic, puño 1.5 s para pausar."))
             .setContentIntent(open)
             .addAction(Notification.Action.Builder(null, Lang.t("Stop", "Detener"), stop).build())
             .setOngoing(true)

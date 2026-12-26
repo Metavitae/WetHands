@@ -73,7 +73,7 @@ svg.big{position:absolute;left:50%;top:6%;width:200px;height:200px;margin-left:-
 <!-- start: the two chapters -->
 <div class="screen" id="sStart">
   <h1>Learn the signs</h1>
-  <p class="lead">Put the phone in its stand and sit about an arm's length away. The teacher shows each sign; make it and watch what happens. Nothing on your phone changes.</p>
+  <p class="lead">Put the phone in its stand and sit about an arm's length away. The tutorial shows each sign; make it and watch what happens. Nothing on your phone changes.</p>
   <div class="choice" id="cBasics" data-go="basics"><div><b>BASICS</b><span>Point, tap, pages, Back, Home, pause, rest. About 4 minutes.</span></div><div class="ck" id="kBasics"></div></div>
   <div class="choice" id="cMore" data-go="more"><div><b>MORE SIGNS</b><span>Volume, cast, big screen, maps, call, music, microphone.</span></div><div class="ck" id="kMore"></div></div>
   <div class="choice" id="cFace" data-go="face"><div><b>FACE SIGN</b><span>Wink to tap where you point. Your hand stays up.</span></div><div class="ck" id="kFace"></div></div>
@@ -103,10 +103,10 @@ svg.big{position:absolute;left:50%;top:6%;width:200px;height:200px;margin-left:-
 <script>
 window.ES={
 "PRACTICE":"PRÁCTICA","CLOSE":"CERRAR","Learn the signs":"Aprende los gestos",
-"Put the phone in its stand and sit about an arm's length away. The teacher shows each sign; make it and watch what happens. Nothing on your phone changes.":"Pon el teléfono en su soporte y siéntate a un brazo de distancia. La maestra te muestra cada gesto; hazlo y mira lo que pasa. En tu teléfono no cambia nada.",
-"BASICS":"LO BÁSICO","Point, tap, pages, Back, Home, pause, rest. About 4 minutes.":"Apuntar, picar, páginas, Atrás, Inicio, pausa, descanso. Unos 4 minutos.",
+"Put the phone in its stand and sit about an arm's length away. The tutorial shows each sign; make it and watch what happens. Nothing on your phone changes.":"Pon tu teléfono en una base y siéntate a un brazo de distancia. El tutorial te muestra cada gesto; hazlo y mira lo que pasa. En tu teléfono no cambia nada.",
+"BASICS":"LO BÁSICO","Point, tap, pages, Back, Home, pause, rest. About 4 minutes.":"Apuntar, hacer clic, páginas, Atrás, Inicio, pausa, descanso. Unos 4 minutos.",
 "MORE SIGNS":"MÁS GESTOS","Volume, cast, big screen, maps, call, music, microphone.":"Volumen, transmitir, pantalla grande, mapa, llamar, música, micrófono.",
-"FACE SIGN":"GESTO DE LA CARA","Wink to tap where you point. Your hand stays up.":"Guiña para picar donde apuntas. Tu mano sigue arriba.",
+"FACE SIGN":"GESTO DE LA CARA","Wink to tap where you point. Your hand stays up.":"Guiña para hacer clic donde apuntas. Tu mano sigue arriba.",
 "Face sign done!":"¡Gesto de la cara, listo!","You can wink whenever you point. Practice again any time from Home.":"Puedes guiñar cuando apuntas. Practica cuando quieras desde Inicio.",
 "First switch on Handloft in Accessibility (see Home).":"Primero activa Handloft en Accesibilidad (mira Inicio).",
 "Get in place. Tap with your finger to cancel.":"Ponte en tu lugar. Toca con el dedo para cancelar.",
@@ -124,7 +124,7 @@ var LESSONS=[
  {id:"point",img:"point",name:t("POINT","APUNTAR"),need:3,fx:"dots",
   say:t("Point at the screen with your index finger. The star follows it. Move the star onto each glowing dot.","Apunta a la pantalla con el índice. La estrella lo sigue. Lleva la estrella a cada punto que brilla."),
   hint:t("Move slowly. The star follows the tip of your index finger.","Muévete despacio. La estrella sigue la punta de tu índice.")},
- {id:"tap",img:"victory",name:t("TAP","PICAR"),need:3,fx:"balloons",act:["TAP"],
+ {id:"tap",img:"victory",name:t("TAP","HACER CLIC"),need:3,fx:"balloons",act:["TAP"],
   say:t("Put the star on a balloon, then make the V, fingers apart. That's a tap.","Pon la estrella sobre un globo y haz la V, con los dedos separados. Eso es un toque."),
   hint:t("Fingers clearly apart, like a V, and hold it a moment.","Los dedos bien separados, como una V, y mantenla un momento.")},
  {id:"page",img:"ok",name:t("PAGES","PÁGINAS"),need:3,fx:"book",act:["UP","DOWN","LEFT","RIGHT"],
@@ -165,7 +165,7 @@ var LESSONS=[
   hint:t("Fist upright, knuckles one above the other, nothing sticking out.","El puño derecho, los nudillos uno sobre otro, nada afuera.")},
  // FACE SIGN (Nov 23): the wink works only while pointing (head TILT was tried and removed the same day)
  {id:"wink",img:"wink",name:t("WINK","GUIÑO"),need:3,fx:"balloons",act:["WINK"],face:true,
-  say:t("Point so the star sits on a balloon, then wink one eye. The wink taps right where the star is.","Apunta para que la estrella quede sobre un globo y guiña un ojo. El guiño pica justo donde está la estrella."),
+  say:t("Point so the star sits on a balloon, then wink one eye. The wink taps right where the star is.","Apunta para que la estrella quede sobre un globo y guiña un ojo. El guiño hace clic justo donde está la estrella."),
   hint:t("Keep pointing while you wink. Close one eye firmly, the other one open.","Sigue apuntando mientras guiñas. Cierra bien un ojo y deja el otro abierto.")}
 ];
 var BASICS=LESSONS.slice(0,7), MORE=LESSONS.slice(7,14), FACE=LESSONS.slice(14);
@@ -276,7 +276,7 @@ window.seen=function(s){
   if(now-lastTip<8000) return;
   var tp="";
   if(now-lastHand>2500) tp=t("Show your hand to the camera.","Muestra tu mano a la cámara.");
-  else if(cur.face && s.sign!=="POINT" && cur.id==="wink") tp=t("Point first. A wink taps only while you point.","Primero apunta. El guiño solo pica mientras apuntas.");
+  else if(cur.face && s.sign!=="POINT" && cur.id==="wink") tp=t("Point first. A wink taps only while you point.","Primero apunta. El guiño solo hace clic mientras apuntas.");
   else if(s.arm>60) tp=t("Raise your arm: hand up, fingers toward the sky.","Levanta el brazo: la mano arriba, los dedos hacia el cielo.");
   else if(s.cm>170) tp=t("Come a little closer.","Acércate un poco.");
   else if(now-startedAt>7000) tp=cur.hint;
